@@ -1,0 +1,18 @@
+# covers: boot through the logos to the title
+# The game's state variables, logged for the state coverage (wii/jeopardy/states.h;
+# run-tests.sh finds state variables in an N64 ELF, which is not built here).
+watch 800560f8 4 D_800560F8
+watch 80059998 4 D_80059998
+watch 80058858 4 D_80058858
+shot 100
+shot 200
+shot 300
+shot 400
+shot 500
+shot 600
+shot 800
+shot 1000
+shot 1200
+shot 1400
+shot 1600
+shot 1800

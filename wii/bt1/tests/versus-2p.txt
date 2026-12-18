@@ -1,0 +1,51 @@
+# covers: two players: Game Setup with Players set to 2 (D-pad: five up, right, five down), Start Game, the choices that follow (A on both controllers), the split-screen battle (frames are retraces). The poke at 1880 gives the random seed the value the original has then (the menus step it a different number of times), so the battles can be compared
+press 300 6 START
+press 400 6 START
+press 500 6 START
+press 700 6 B
+shot 820
+press 900 12 DU
+press 950 12 DU
+press 1000 12 DU
+press 1050 12 DU
+press 1100 12 DU
+shot 1140
+press 1150 12 DR
+shot 1190
+press 1200 12 DD
+press 1250 12 DD
+press 1300 12 DD
+press 1350 12 DD
+press 1400 12 DD
+shot 1450
+press 1470 6 A
+press 1480 6 A 2
+shot 1590
+press 1620 6 A
+press 1630 6 A 2
+shot 1740
+press 1770 6 A
+press 1780 6 A 2
+shot 1890
+poke 1880 80139610 ef55d90e
+press 1920 6 A
+press 1930 6 A 2
+shot 2040
+press 2070 6 A
+press 2080 6 A 2
+shot 2190
+press 2220 6 A
+press 2230 6 A 2
+shot 2340
+press 2370 6 A
+press 2380 6 A 2
+shot 2490
+press 2520 6 A
+press 2530 6 A 2
+shot 2640
+stick 2670 300 0 80
+stick 2670 300 0 80 2
+press 2770 300 Z
+press 2770 300 Z 2
+shot 2820
+shot 2970

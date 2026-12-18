@@ -1,0 +1,17 @@
+# Findings of wii/tools/static_checks.py that were looked at and are fine.
+# Format: <check> <file> <symbol>   # why
+
+# libultra's Controller Pak internals (src/ultra/io). The port does not build
+# src/ultra: the runtime supplies osPfs*, and reports no Pak.
+arg-count include/PRinternal/controller.h __osPfsReleasePages
+arg-count include/PRinternal/controller.h __osPfsSelectBank
+
+# The runtime has its own osViModeTable (shim_libultra.c). The game only passes
+# an entry's address to osViSetMode, which the runtime ignores.
+placement - osViModeTable
+
+# libultra's sprintf walks its arguments from the MIPS stack, but src/ultra
+# is not built (only gu and the Pak code): the C library's sprintf is used.
+stack-varargs src/ultra/libc/sprintf.c sprintf
+# src/ultra/audio is not built either: the runtime's audio library is used.
+no-return src/ultra/audio/load.c alLoadParam

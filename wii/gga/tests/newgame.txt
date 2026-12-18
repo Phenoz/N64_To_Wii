@@ -1,0 +1,38 @@
+# covers: a Controller Pak inserted, the title, the Rumble Pak notice, the file select, a new game (exploring: A every 150 frames)
+pak
+press 800 3 START
+press 1100 3 A
+press 1300 3 A
+press 1500 3 A
+press 1650 3 A
+press 1800 3 A
+press 1950 3 A
+press 2100 3 A
+press 2250 3 A
+press 2400 3 A
+press 2550 3 A
+press 2700 3 A
+press 2850 3 A
+press 3000 3 A
+press 3150 3 A
+press 3300 3 A
+press 3450 3 A
+press 3600 3 A
+press 3750 3 A
+press 3900 3 A
+press 4050 3 A
+press 4200 3 A
+press 4350 3 A
+press 4500 3 A
+shot 1450
+shot 1650
+shot 1800
+shot 2100
+shot 2400
+shot 2700
+shot 3000
+shot 3300
+shot 3600
+shot 3900
+shot 4200
+shot 4600

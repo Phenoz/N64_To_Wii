@@ -1,0 +1,12 @@
+# covers: a fresh Controller Pak: START at the title, "Create BattleTanx Note" with an empty pak, A creates it, Game Setup, then a campaign start (frames are retraces)
+pak
+press 300 6 START
+press 400 6 START
+press 500 6 START
+press 700 6 A
+press 900 6 DU
+press 1000 6 A
+shot 750
+shot 950
+shot 1150
+shot 1300

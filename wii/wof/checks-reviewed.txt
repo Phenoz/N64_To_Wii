@@ -1,0 +1,13 @@
+# Findings of wii/tools/static_checks.py that were looked at and are fine.
+# Format: <check> <file> <symbol>   # why
+
+# Four arguments, the third a u64 (D_8005A390): two words on both sides
+# (a2:a3 on the N64, r5:r6 on the Wii), so the callee's five s32 are the
+# original's (the ROM's code at 0x8002674C passes D_8005A390, D_8005A394,
+# D_8005A398).
+arg-count src/main/func_800263DC.c func_800323C4
+# The audio loader's units (alLoadParam): the runtime's synthesizer, not built.
+no-return src/main/func_8003A698.c alLoadParam
+no-return src/main/func_8003A86C.c alLoadParam
+no-return src/main/func_8003AC18.c alLoadParam
+no-return src/main/func_8003AD44.c alLoadParam

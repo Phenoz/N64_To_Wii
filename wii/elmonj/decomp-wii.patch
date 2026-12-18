@@ -1,0 +1,148 @@
+diff --git a/include/libmus/player.h b/include/libmus/player.h
+index e5b3fa1..94e3f49 100644
+--- a/include/libmus/player.h
++++ b/include/libmus/player.h
+@@ -225,7 +225,11 @@ void func_8004DE70(s32 arg0, s32 arg1, s32 arg2);
+ void func_8004DEFC(s32 arg0);
+ u8 *func_8004DF20(channel_t *v, u8 *p);
+ void MusSetMasterVolume(s32 arg0, s32 arg1);
++#ifdef TARGET_WII
++s32 MusStartSong(s32 arg0);
++#else
+ s32 MusStartSong(void);
++#endif
+ s32 MusStartSongFromMarker(s32 id, s32 marker);
+ s32 MusStartEffect(s32 arg0);
+ s32 MusStartEffect2(s32 idx, s32 arg1, s32 arg2, s32 search, s32 arg4);
+@@ -238,7 +242,11 @@ s32 MusHandleSetPan(s32 id, s16 val);
+ s32 MusHandleSetFreqOffset(s32 id, f32 val);
+ s32 MusHandleSetTempo(s32 id, s32 v);
+ s32 MusHandleSetReverb(s32 id, s32 val);
++#ifdef TARGET_WII
++void MusPtrBankInitialize(s32 arg0, s32 arg1);
++#else
+ void MusPtrBankInitialize(s32 arg0);
++#endif
+ void *MusPtrBankSetSingle(void *arg0);
+ void MusPtrBankSetCurrent(void *arg0);
+ s32 MusPtrBankGetCurrent(void);
+diff --git a/src/game/func_80013410.c b/src/game/func_80013410.c
+index 4280efd..48ff72f 100644
+--- a/src/game/func_80013410.c
++++ b/src/game/func_80013410.c
+@@ -36,6 +36,12 @@ void func_80013410(void *arg0) {
+                     D_80109DF6 = 0x7FFF;
+                     osSetTimer(D_8012F118, (s64)(*(SndCmd *(*))&D_8011551C)->unk_04 * 46875, 0, D_8013EEF8, NULL);
+                 }
++#ifdef TARGET_WII
++                /* The main thread can clear the list while this one waits
++                   for the stream's ROM read: stepping past NULL left 8,
++                   read as a list next time (Letter Adventure's too). */
++                if ((*(SndCmd *(*))&D_8011551C) != NULL)
++#endif
+                 (*(SndCmd *(*))&D_8011551C)++;
+             }
+         }
+diff --git a/src/game/func_8001FDA0.c b/src/game/func_8001FDA0.c
+index c4e334d..b1c6b8c 100644
+--- a/src/game/func_8001FDA0.c
++++ b/src/game/func_8001FDA0.c
+@@ -59,6 +59,16 @@ void func_8001FDA0(f32 m[4][4], AnimTrack *track, u32 t) {
+         scale[2] = b->v[2];
+     }
+ 
++#ifdef TARGET_WII
++    /* Casts as assignment targets (a GCC 2 extension) are errors now. */
++    c = (VecKey *)track->rot;
++    n = track->numRot;
++    for (i = 1; i < n && ((RotKey *)c + 1)->time <= t; i++, c = (VecKey *)((RotKey *)c + 1)) {
++    }
++    b = c;
++    if (i != n && ((RotKey *)c)->time < t) {
++        a = (VecKey *)((RotKey *)b + 1);
++#else
+     (RotKey *)c = track->rot;
+     n = track->numRot;
+     for (i = 1; i < n && ((RotKey *)c + 1)->time <= t; i++, ((RotKey *)c)++) {
+@@ -66,6 +76,7 @@ void func_8001FDA0(f32 m[4][4], AnimTrack *track, u32 t) {
+     b = c;
+     if (i != n && ((RotKey *)c)->time < t) {
+         (RotKey *)a = (RotKey *)b + 1;
++#endif
+         f = (f32)(t - ((RotKey *)b)->time) / (f32)(((RotKey *)a)->time - ((RotKey *)b)->time);
+         frac = f;
+         u = 1.0f - f;
+diff --git a/src/game/func_8004EBE4.c b/src/game/func_8004EBE4.c
+index 984fbd6..6a7c78b 100644
+--- a/src/game/func_8004EBE4.c
++++ b/src/game/func_8004EBE4.c
+@@ -2,8 +2,14 @@
+ 
+ 
+ /* calls 8004E9E0, then latches arg into D_800A056C if it is unset */
++#ifdef TARGET_WII
++/* The pointer and wave banks are passed on in the registers they came in. */
++void MusPtrBankInitialize(s32 arg0, s32 arg1) {
++    ((void (*)(s32, s32))func_80050350)(arg0, arg1);
++#else
+ void MusPtrBankInitialize(s32 arg0) {
+     ((void (*)(void))func_80050350)();
++#endif
+     if (D_800A056C == 0) {
+         D_800A056C = arg0;
+     }
+diff --git a/src/game/func_800508B8.c b/src/game/func_800508B8.c
+index c3a8ab1..8428ab9 100644
+--- a/src/game/func_800508B8.c
++++ b/src/game/func_800508B8.c
+@@ -12,7 +12,11 @@ void func_8005057C(void);
+ 
+ /* initialises an object from a definition and assigns it the next serial id, which it returns */
+ s32 func_800508B8(channel_t *o, Def *d, s32 idx, s32 a3, s32 a4, s32 a5) {
++#ifdef TARGET_WII
++    ((void (*)(channel_t *))func_8005057C)(o); /* o is still in a0 on the N64 */
++#else
+     func_8005057C();
++#endif
+     o->fx_number = idx;
+     o->fx_addr = d;
+     o->volscale = a3;
+diff --git a/src/libmus/func_8004E320.c b/src/libmus/func_8004E320.c
+index abb8498..b99e6a4 100644
+--- a/src/libmus/func_8004E320.c
++++ b/src/libmus/func_8004E320.c
+@@ -3,10 +3,18 @@
+ /* extern */
+                              /* extern */
+ 
++#ifdef TARGET_WII
++/* The song's address is passed on in the register it came in. */
++s32 MusStartSong(s32 arg0) {
++    s32 temp_v0_7;
++
++    temp_v0_7 = player_text_329C(arg0);
++#else
+ s32 MusStartSong(void) {
+     s32 temp_v0_7;
+ 
+     temp_v0_7 = player_text_329C();
++#endif
+     MusHandleUnPause(temp_v0_7);
+     return temp_v0_7;
+ }
+diff --git a/src/libmus/func_8004E350.c b/src/libmus/func_8004E350.c
+index 5325c4e..e5d43b6 100644
+--- a/src/libmus/func_8004E350.c
++++ b/src/libmus/func_8004E350.c
+@@ -7,7 +7,11 @@
+ extern SeqCmdFunc D_80077620[];
+ 
+ s32 MusStartSongFromMarker(s32 id, s32 marker) {
++#ifdef TARGET_WII
++    s32 h = ((s32 (*)(s32))func_80050B10)(id); /* id is still in a0 on the N64 */
++#else
+     s32 h = ((s32 (*)(void))func_80050B10)();
++#endif
+     channel_t *p = mus_channels;
+     s32 i;
+     u8 *s;

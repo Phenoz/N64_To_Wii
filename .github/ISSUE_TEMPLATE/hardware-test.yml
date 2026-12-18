@@ -1,0 +1,89 @@
+name: Hardware test report
+description: You played a port on a real Wii (or Wii U in Wii mode). Good or bad, tell us.
+labels: ["hardware test"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing. Please do **not** attach screenshots or videos of the game, ROMs or built files. Describe what you saw instead.
+  - type: dropdown
+    id: game
+    attributes:
+      label: Game
+      options:
+        - Harvest Moon 64
+        - Snowboard Kids
+        - Snowboard Kids 2
+        - Pilotwings 64
+        - Diddy Kong Racing
+        - Perfect Dark
+        - Banjo-Kazooie
+        - BattleTanx
+        - "BattleTanx: Global Assault"
+        - Goemon's Great Adventure
+        - "Tony Hawk's Pro Skater"
+        - "Turok 2: Seeds of Evil"
+        - "Jeopardy!"
+        - "Wheel of Fortune"
+        - "Rugrats: Scavenger Hunt"
+        - "Sesame Street: Elmo's Letter Adventure"
+        - "Sesame Street: Elmo's Number Journey"
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Version
+      description: The commit you built from (`git rev-parse --short HEAD`).
+    validations:
+      required: true
+  - type: dropdown
+    id: console
+    attributes:
+      label: Console
+      options:
+        - Wii
+        - Wii mini
+        - Wii U (Wii mode)
+    validations:
+      required: true
+  - type: dropdown
+    id: video
+    attributes:
+      label: Video output
+      options:
+        - 480i
+        - 480p
+        - 240p (settings menu)
+    validations:
+      required: true
+  - type: input
+    id: controller
+    attributes:
+      label: Controller(s)
+      placeholder: GameCube pad, Classic Controller, Wii Remote + Nunchuk, Wii Remote sideways
+  - type: input
+    id: settings
+    attributes:
+      label: Settings changed from the defaults
+      placeholder: e.g. split=smooth, draw=far, fps=60
+  - type: textarea
+    id: played
+    attributes:
+      label: What you played
+      description: Modes, levels, how long, how many players.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: How it went
+      description: Crashes, freezes, slowdowns, wrong graphics or sound, controls. "Everything worked" is a useful report too.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: n64rt-log.txt
+      description: If the game crashed or froze, paste the log from the game's folder on the SD card (it contains no game data).
+      render: text

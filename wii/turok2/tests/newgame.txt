@@ -1,0 +1,26 @@
+# covers: a new game: the title menu, Single, New Game, the Rumble Pak notice, the intro cinematic (Adon) and the first level, the Port of Adia: standing, walking forward (C-up), strafing (C-left, C-right) and firing (Z) (frames are gFrameCount)
+pak
+# As boot.txt: end the boot pak check and the legal screen at the same frames on both sides.
+poke 3 8011ad40 0
+poke 50 8011ac80 41280000
+press 1600 4 START
+press 1700 4 A
+press 1850 4 A
+press 2000 4 A
+shot 1650
+shot 1800
+shot 1950
+shot 2150
+# The intro cinematic steps by osGetTime and reaches the level about 150
+# frames later in the port (tests/README.md); both stand at the start from
+# frame 4100, so the walk starts after that.
+shot 4150
+press 4200 40 CU
+shot 4250
+press 4260 20 CL
+shot 4290
+press 4300 20 CR
+shot 4330
+press 4340 6 Z
+shot 4350
+shot 4380

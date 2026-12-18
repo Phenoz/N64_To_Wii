@@ -1,0 +1,27 @@
+# covers: title, file menu (new file 1), vehicle and class select (hang glider, beginner), pilot select (Lark), class overview, test 1 details, the flight with A pressed during it, landing and the results
+press 1200 3 START
+shot 1190
+press 1400 3 A
+shot 1390
+press 1600 3 A
+shot 1590
+press 1800 3 A
+shot 1790
+press 2000 3 A
+shot 1990
+press 2200 3 A
+shot 2190
+shot 2390
+press 2400 3 A
+shot 2590
+press 2600 3 A
+shot 2790
+press 2800 3 A
+shot 2990
+shot 3300
+shot 3800
+shot 4300
+shot 4800
+press 5200 3 A
+shot 5190
+shot 5500

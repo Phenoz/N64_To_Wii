@@ -1,0 +1,23 @@
+# covers: boot through the logos to the title, START through the level menu into the first level
+press 1400 6 START
+press 1700 6 START
+press 2000 6 START
+press 2300 6 START
+shot 200
+shot 400
+shot 600
+shot 800
+shot 1000
+shot 1200
+shot 1400
+shot 1600
+shot 1800
+shot 2000
+shot 2200
+shot 2400
+shot 2600
+shot 2800
+shot 3000
+shot 3200
+shot 3400
+shot 3600

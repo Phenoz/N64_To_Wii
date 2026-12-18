@@ -1,0 +1,66 @@
+# covers: a Daily Double: found under NOTABLE NAMES for $200, its wager screen (the scores, the minimum and maximum), $300 entered on the keypad (3, 0, 0; A enters a digit, Z the wager), the clue with the answer keyboard at once (no buzzing), a wrong response (POE) submitted, the wager taken off (-$300) and the board again
+# The game's state variables, logged for the state coverage (wii/jeopardy/states.h;
+# run-tests.sh finds state variables in an N64 ELF, which is not built here).
+watch 800560f8 4 D_800560F8
+watch 80059998 4 D_80059998
+watch 80058858 4 D_80058858
+# The same game on both sides, as round.txt.
+poke 1290 D_80072198 2c5e3a17
+poke 1290 D_800E1008+0x38c 2
+poke 1290 D_800E1008+0x30c 3
+press 1300 4 A
+# The Daily Double is drawn as the round starts (a tile index, row * 6 +
+# column): put it on NOTABLE NAMES for $200 (row 1, column 0) before Player 1
+# selects it.
+poke 4380 D_800DFE08 6
+press 4400 4 DD
+press 4460 4 A
+# The wager screen (the original at 4519), cursor on 0: 3, 0, 0, then Z.
+press 4600 4 DR
+press 4620 4 DR
+press 4640 4 DR
+press 4660 4 A
+press 4680 4 DL
+press 4700 4 DL
+press 4720 4 DL
+press 4740 4 A
+press 4760 4 A
+press 4800 4 Z
+# The clue and the keyboard (the original at 4802), 60 seconds: a wrong
+# response, P O E, then Z.
+press 4900 4 DD
+press 4920 4 DR
+press 4940 4 DR
+press 4960 4 A
+press 4980 4 DL
+press 5000 4 A
+press 5020 4 DU
+press 5040 4 DR
+press 5060 4 DR
+press 5080 4 DR
+press 5100 4 A
+# The seed again while both wait at the keyboard: after a wrong response the
+# game draws whether the host is shown (func_8002DEE8), and the original's
+# few longer steps since the last seed left the draws apart.
+poke 5150 D_80072198 2c5e3a17
+poke 5150 D_800E1008+0x38c 2
+poke 5150 D_800E1008+0x30c 3
+press 5160 4 Z
+shot 4480
+shot 4540
+shot 4600
+shot 4670
+shot 4750
+shot 4790
+shot 4830
+shot 4880
+shot 4960
+shot 5060
+shot 5140
+shot 5180
+shot 5250
+shot 5350
+shot 5500
+shot 5700
+shot 5900
+shot 6100

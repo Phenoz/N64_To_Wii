@@ -1,0 +1,36 @@
+# covers: Adventure: a new file, the opening and Taj (as adventure), then, driving on the hub island, the game's level teleport (as Future Fun Land's) into Ancient Lake: an Adventure race (A held)
+press 350 3 START
+press 550 3 A
+press 750 3 A
+press 950 3 A
+press 1150 3 A
+press 1250 3 A
+press 1450 3 A
+press 1650 3 A
+press 1850 3 A
+press 2050 3 A
+press 2250 3 START
+press 2450 3 START
+press 2650 3 A
+press 3700 700 A
+press 4500 3 A
+press 4600 3 A
+press 4700 600 A
+pokeb 5400 gNextMap 5
+pokeb 5400 gLevelLoadType 4
+pokeb 5400 gLevelLoadTimer+1 1
+press 5650 3 A
+press 5850 3 A
+press 6050 3 A
+press 6250 1200 A
+shot 5300
+shot 5450
+shot 5650
+shot 5850
+shot 6050
+shot 6250
+shot 6450
+shot 6650
+shot 6850
+shot 7050
+shot 7250

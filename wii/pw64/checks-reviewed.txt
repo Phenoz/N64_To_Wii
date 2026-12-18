@@ -1,0 +1,17 @@
+# Findings of wii/tools/static_checks.py that were looked at and are fine.
+# Format: <check> <file> <symbol>   # why
+
+# gUVBlockOffsets.UVSX[arg0]: the only caller (snd.c) passes 0.
+short-array src/kernel/audio_manager.c UVSX
+# Unk80362690.unkC: really one element (unk98 follows at 0xC + 0x8C); unk9C is 0.
+short-array src/app/ball_target.c unkC
+# Called with one argument, defined with none: the extra argument is ignored.
+arg-count src/kernel/system.c app_entrypoint
+# libultra's table; the runtime's video code does not use the game's copy.
+placement - osViModeTable
+# no-return: ALFilter handlers' results are ignored
+no-return src/libultra/audio/load.c alLoadParam
+
+# The debug overlay's on-screen print (performance counters): every caller
+# passes one value, which is arg1 itself, the only one it reads.
+stack-varargs src/kernel/debug.c uvDbg_80233FC8

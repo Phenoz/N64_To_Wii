@@ -1,0 +1,12 @@
+# covers: logos, title and attract mode
+shot 60
+shot 150
+shot 300
+shot 450
+shot 600
+shot 800
+shot 1000
+shot 1200
+press 1250 4 START
+shot 1350
+shot 1500

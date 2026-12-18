@@ -1,0 +1,34 @@
+# Reviewed static_checks.py findings for BattleTanx (see the tool's docstring).
+
+# libultra's own version guards (BUILD_VERSION): the build sees one prototype.
+arg-count src/libultra/include/PRinternal/controller.h __osPfsReleasePages
+arg-count src/libultra/include/PRinternal/controller.h __osPfsSelectBank
+# The original (0x800AB614) is `jr ra; move v0, zero`: arguments unused.
+arg-count src/code/render/load_table_texture_block.c func_800AB614
+# Written only while pointCount is 0 (append stops at 1), so index 0.
+short-array src/code/effects/face_effect_away_from_target.c points
+# Reached by byte arithmetic (bank * sizeof + (u8 *)banks), not by indexing.
+short-array src/code/render/emit_object_matrix_commands.c banks
+# Same pattern (append stops once pointCount is 1): only index 0 is written.
+short-array src/code/entities/append_entity_point_record.c points
+short-array src/code/gameplay/assign_group_object_points.c points
+# spawn_effect_kind_19 and spawn_color_effect (s8 parameters) only store them as bytes,
+# so an unnarrowed 0xFF/0x84 from the caller makes no difference.
+param-type src/code/effects/begin_radius_notification.c func_800F2E50:1
+param-type src/code/effects/begin_radius_notification.c func_800F2E50:2
+param-type src/code/effects/begin_radius_notification.c func_800F2E50:3
+param-type src/code/effects/begin_radius_notification.c func_800F3014:1
+param-type src/code/effects/begin_radius_notification.c func_800F3014:2
+param-type src/code/effects/handle_breakable_object_event.c func_800F2E50:1
+param-type src/code/effects/handle_breakable_object_event.c func_800F2E50:2
+param-type src/code/effects/spawn_area_marker_effects.c func_800F2E50:1
+param-type src/code/effects/spawn_area_marker_effects.c func_800F2E50:2
+param-type src/code/effects/trigger_slot_area_burst.c func_800F2E50:1
+param-type src/code/effects/trigger_slot_area_burst.c func_800F2E50:2
+param-type src/code/effects/trigger_slot_point_burst.c func_800F2E50:1
+param-type src/code/effects/trigger_slot_point_burst.c func_800F2E50:2
+param-type src/code/gameplay/update_tank_drive.c func_800F2E50:1
+param-type src/code/gameplay/update_tank_drive.c func_800F2E50:2
+param-type src/code/gameplay/update_tank_drive.c func_800F2E50:3
+# no-return: ALFilter handlers' results are ignored
+no-return src/libultra/al_load.c alLoadParam

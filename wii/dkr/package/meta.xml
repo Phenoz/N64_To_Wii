@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>Diddy Kong Racing</name>
+  <coder>n64toWii</coder>
+  <version>0.1</version>
+  <short_description>Native port (needs your own ROM)</short_description>
+  <long_description>A native Wii build of the Diddy Kong Racing decompilation (work in progress). It contains no ROM data: put your own US (Rev 1) ROM (.z64) on the SD card as  n64wii/dkr/dkr.z64
+
+Saves are written to  n64wii/dkr/dkr.sra
+
+Settings menu: HOME on a Wii Remote or Classic Controller, or L + R + Z on a GameCube pad.</long_description>
+  <ahb_access/>
+</app>

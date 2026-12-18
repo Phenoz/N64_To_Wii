@@ -1,0 +1,43 @@
+# covers: Battle Race, 1 player, Night Highway: course select, start and first stretch
+press 1650 4 START
+press 1720 3 A
+press 1780 3 A
+press 1840 3 A
+press 1900 3 A
+press 1960 3 A
+press 2020 3 A
+press 2080 3 A
+press 2120 3 DU
+press 2160 3 A
+press 2220 3 A
+press 2280 3 A
+press 2340 3 A
+press 2400 3 A
+press 2450 2 DD
+press 2470 2 DD
+press 2490 2 DD
+press 2540 3 A
+press 2600 3 A
+press 2660 3 A
+press 2720 3 A
+press 2780 3 A
+press 2840 3 A
+press 2900 3 A
+press 2960 3 A
+press 3020 3 A
+press 3080 3 A
+press 3140 3 A
+press 3200 3 A
+press 3260 3 A
+press 3320 3 A
+press 3380 3 A
+press 3440 3 A
+shot 2530
+shot 2600
+shot 2870
+shot 2960
+shot 3020
+shot 3080
+shot 3200
+shot 3320
+shot 3440

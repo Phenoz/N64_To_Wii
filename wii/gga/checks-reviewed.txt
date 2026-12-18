@@ -1,0 +1,16 @@
+# Findings of wii/tools/static_checks.py that were looked at and are fine.
+# Format: <check> <file> <symbol>   # why
+
+# Calls by name into overlays 8-10, which share 0x801738A0: the decomp named
+# each after the overlay that is loaded where the call runs (the logo task
+# runs from overlay 8; tlb_0323's model animation runs with overlay 10
+# loaded). The Wii build links every overlay, so the names are what is
+# called.
+overlay-call src/gameproc.c logoProc
+overlay-call src/tlb/tlb_0323_1.c vanimeMakeVtx
+
+# Declared with 15 parameters in aniatk.c, defined with 16 in acoll.c: the
+# 16th is named "unused" and never read.
+arg-count src/aniatk.c _atkLinkAdd
+# no-return: callers ignore the determinant (the comment above it says the original never returned it)
+no-return src/mathutil.c fmtxInv

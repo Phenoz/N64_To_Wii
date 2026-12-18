@@ -1,0 +1,27 @@
+# covers: START at the title (pressed every 100 retraces, as the title comes at different times), the menus after it (frames are retraces)
+press 300 6 START
+press 400 6 START
+press 500 6 START
+press 600 6 START
+press 700 6 START
+press 800 6 START
+press 900 6 START
+press 1000 6 START
+press 1100 6 START
+press 1200 6 START
+press 1300 6 START
+press 1400 6 START
+press 1500 6 START
+shot 350
+shot 450
+shot 550
+shot 650
+shot 750
+shot 850
+shot 950
+shot 1050
+shot 1150
+shot 1250
+shot 1350
+shot 1450
+shot 1550

@@ -1,0 +1,37 @@
+# covers: buying a board: money and stock set on the save (poke), Free Style level 2 for 12000G; the price panel crashed on a real Wii
+# port-only
+press 1650 4 START
+press 1720 3 A
+press 1780 3 A
+press 1840 3 A
+press 1900 3 A
+press 1960 3 A
+press 2020 3 A
+press 2080 3 A
+press 2120 3 DU
+press 2160 3 A
+press 2220 3 A
+press 2280 3 A
+press 2340 3 A
+press 2440 2 DD
+press 2460 2 DD
+press 2480 2 DD
+press 2530 3 A
+poke 2400 80121d8c 000f423f
+poke 2400 800eca30 ffffffff
+press 2600 3 A
+press 2680 3 A
+press 2740 2 DD
+press 2790 3 A
+press 2850 3 A
+press 2900 120 A
+press 3060 3 A
+press 3120 3 A
+press 3180 3 A
+press 3240 3 A
+press 3300 3 A
+press 3360 3 A
+shot 2770
+shot 2830
+shot 2920
+shot 3160

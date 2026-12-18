@@ -1,0 +1,32 @@
+# covers: the title, START, the title menu (Multi greyed out with one controller; the cursor moving down), Options and B back (the cursor returns to Single), Enter Cheat: the letter grid, the cursor moving and a letter typed (frames are gFrameCount)
+pak
+# As boot.txt: end the boot pak check and the legal screen at the same frames on both sides.
+poke 3 8011ad40 0
+poke 50 8011ac80 41280000
+shot 1500
+press 1600 4 START
+shot 1650
+press 1660 4 DD
+shot 1680
+press 1690 4 DD
+shot 1710
+press 1720 4 DD
+shot 1740
+press 1750 4 A
+shot 1800
+shot 1850
+press 1860 4 B
+shot 1900
+press 1910 4 DD
+shot 1930
+press 1940 4 A
+shot 1990
+press 2000 4 B
+shot 2050
+press 2060 4 DU
+press 2080 4 DU
+press 2100 4 DU
+press 2120 4 DU
+shot 2140
+press 2150 4 A
+shot 2220

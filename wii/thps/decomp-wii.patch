@@ -1,0 +1,3714 @@
+diff --git a/src/funcs/func_800223C0.c b/src/funcs/func_800223C0.c
+index b566f06..123c989 100644
+--- a/src/funcs/func_800223C0.c
++++ b/src/funcs/func_800223C0.c
+@@ -1,4 +1,5 @@
+ #include "common.h"
++/* TARGET_WII pass func_80041F80: the original leaves a1 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     f32 m[16];
+@@ -6,7 +7,11 @@ typedef struct {
+ } Xform223C0;
+ 
+ void func_80041EC0(void *, void *);
++#ifdef TARGET_WII
++void func_80041F80(void *, s32 *);
++#else
+ void func_80041F80(void *);
++#endif
+ void func_8009D3F0(void *, f32);
+ 
+ void func_800223C0(s32 arg0, s32 *arg1) {
+@@ -25,7 +30,11 @@ void func_800223C0(s32 arg0, s32 *arg1) {
+     x.v[0] = a;
+     x.v[1] = b;
+     x.v[2] = c;
++#ifdef TARGET_WII
++    func_80041F80(&x, arg1);
++#else
+     func_80041F80(&x);
++#endif
+     func_8009D3F0(&x, ang);
+     func_80041EC0(arg1, &x);
+     arg1[5] = (s32) (x.v[0] * 4096.0f);
+diff --git a/src/funcs/func_80024980.c b/src/funcs/func_80024980.c
+index e166c6c..072f65d 100644
+--- a/src/funcs/func_80024980.c
++++ b/src/funcs/func_80024980.c
+@@ -1,6 +1,11 @@
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_80039500(void *);                            /* extern */
++#else
+ s32 func_80039500();                            /* extern */
++#endif
+ s32 func_800A72C0(void *);                      /* extern */
+ s32 func_800A73EC(void *, s32);             /* extern */
+ s32 func_800A7AF8(void *, s32, s32, s32, s32); /* extern */
+@@ -10,7 +15,11 @@ extern s32 D_80017018;
+ void *func_80024980(void *arg0) {
+     void *temp_s0;
+ 
++#ifdef TARGET_WII
++    func_80039500(arg0);
++#else
+     func_80039500();
++#endif
+     (*(void **)((u8 *)(arg0) + 0x2C)) = &D_80017018;
+     temp_s0 = arg0 + 0x30;
+     func_800A72C0(temp_s0);
+diff --git a/src/funcs/func_80024BC4.c b/src/funcs/func_80024BC4.c
+index ad86d5f..e054e34 100644
+--- a/src/funcs/func_80024BC4.c
++++ b/src/funcs/func_80024BC4.c
+@@ -4,19 +4,33 @@ typedef struct {
+     f32 x, y, z;
+ } Vec3_24BC4;
+ 
++#ifdef TARGET_WII
++void func_8009C8EC(f32 *, f32 *);
++#else
+ void func_8009C8EC(f32 *);
++#endif
+ void func_8009D8B4(f32 *, Vec3_24BC4 *);
+ void func_800A6D38(void *, s32, f32 *);
+ extern u32 D_800F5664;
+ 
++#ifdef TARGET_WII
++/* The matrix copied is the caller's second argument (func_800280AC passes
++   arg0 + 0x2290), which the N64 code leaves in a1. */
++void func_80024BC4(void *arg0, f32 *src) {
++#else
+ void func_80024BC4(void *arg0) {
++#endif
+     f32 mtx[16];
+     Vec3_24BC4 v;
+     f32 *m;
+ 
+     if (D_800F5664 < *(u32 *)((u8 *)arg0 + 0x88)) {
+         m = mtx;
++#ifdef TARGET_WII
++        func_8009C8EC(m, src);
++#else
+         func_8009C8EC(m);
++#endif
+         v.z = 2.0f;
+         v.y = 2.0f;
+         v.x = 2.0f;
+diff --git a/src/funcs/func_80024FAC.c b/src/funcs/func_80024FAC.c
+index 509d0da..e03375c 100644
+--- a/src/funcs/func_80024FAC.c
++++ b/src/funcs/func_80024FAC.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 -fno-schedule-insns -fno-schedule-insns2 */
+ #include "common.h"
++/* TARGET_WII pass func_8003519C: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     s16 delta;
+@@ -29,7 +30,11 @@ typedef struct {
+ 
+ extern f32 D_800F5668;
+ void func_80024D20(Obj *);
++#ifdef TARGET_WII
++void func_8003519C(Obj *);
++#else
+ void func_8003519C(void);
++#endif
+ void func_8009C8EC(void *, void *);
+ void func_8009D8B4(void *, f32 *);
+ 
+@@ -55,7 +60,11 @@ void func_80024FAC(Obj *arg0) {
+     arg0->f468 = t;
+     zero = 0.0f;
+     if (t <= zero) {
++#ifdef TARGET_WII
++        func_8003519C(arg0);
++#else
+         func_8003519C();
++#endif
+         if (arg0 != NULL) {
+             arg0->vt[1].fn((u8 *)arg0 + arg0->vt[1].delta, 3);
+         }
+diff --git a/src/funcs/func_80025430.c b/src/funcs/func_80025430.c
+index 86fe8ea..b35b675 100644
+--- a/src/funcs/func_80025430.c
++++ b/src/funcs/func_80025430.c
+@@ -8,6 +8,11 @@ typedef struct {
+ typedef struct {
+     f32 m[12];
+     IVec25430 pos;
++#ifdef TARGET_WII
++    /* func_8009CAD0 (identity) writes a whole 4 x 4: on the N64 the 16th
++       float went to spare stack. */
++    f32 w;
++#endif
+ } Frame25430;
+ 
+ typedef struct {
+diff --git a/src/funcs/func_80025A60.c b/src/funcs/func_80025A60.c
+index a02370b..b6c722d 100644
+--- a/src/funcs/func_80025A60.c
++++ b/src/funcs/func_80025A60.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 -fno-schedule-insns -fno-schedule-insns2 */
+ #include "common.h"
++/* TARGET_WII pass func_8003519C: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     f32 x, y, z;
+@@ -37,7 +38,11 @@ typedef struct {
+     f32 timer;
+ } Obj25A60;
+ 
++#ifdef TARGET_WII
++void func_8003519C(Obj25A60 *);
++#else
+ void func_8003519C(void);
++#endif
+ void func_8009CBB4(Mtx25A60 *, f32);
+ void func_8009D3F0(Mtx25A60 *, f32);
+ void func_8009D624(Mtx25A60 *, f32);
+@@ -60,7 +65,11 @@ void func_80025A60(Obj25A60 *o) {
+     dt = D_800F5668;
+     o->timer -= dt;
+     if (o->timer <= 0.0f) {
++#ifdef TARGET_WII
++        func_8003519C(o);
++#else
+         func_8003519C();
++#endif
+         if (o != NULL) {
+             o->vt->fn((u8 *)o + o->vt->off, 3);
+         }
+diff --git a/src/funcs/func_80026588.c b/src/funcs/func_80026588.c
+index 9c309da..92c9ef3 100755
+--- a/src/funcs/func_80026588.c
++++ b/src/funcs/func_80026588.c
+@@ -1,10 +1,15 @@
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ s32 func_80026494(void *, s32);             /* extern */
+ s32 func_80033D70(s32);                     /* extern */
+ s32 func_8003925C(void *);                      /* extern */
+ s32 func_800392E4(void *);                      /* extern */
++#ifdef TARGET_WII
++s32 func_80039500(void *);                            /* extern */
++#else
+ s32 func_80039500();                            /* extern */
++#endif
+ s32 func_800A72C0(void *);                      /* extern */
+ s32 func_800A73EC(void *, s32);             /* extern */
+ s32 func_800A7AF8(void *, s32, s32, s32, s32); /* extern */
+@@ -15,7 +20,11 @@ void *func_80026588(void *arg0) {
+     void *temp_s1;
+     void *temp_s2;
+ 
++#ifdef TARGET_WII
++    func_80039500(arg0);
++#else
+     func_80039500();
++#endif
+     (*(void **)((u8 *)(arg0) + 0x2C)) = &D_800171C8;
+     temp_s1 = arg0 + 0x34;
+     func_800392E4(temp_s1);
+diff --git a/src/funcs/func_80027644.c b/src/funcs/func_80027644.c
+index b3ca11b..eebecb4 100644
+--- a/src/funcs/func_80027644.c
++++ b/src/funcs/func_80027644.c
+@@ -8,6 +8,11 @@ typedef struct {
+ typedef struct {
+     f32 m[12];
+     Vec27644 pos;
++#ifdef TARGET_WII
++    /* func_8009CAD0 (identity) writes a whole 4 x 4: on the N64 the 16th
++       float went to spare stack. */
++    f32 w;
++#endif
+ } Frame27644;
+ 
+ #define F(o) (*(f32 *)((u8 *)arg0 + (o)))
+diff --git a/src/funcs/func_800280AC.c b/src/funcs/func_800280AC.c
+index c7f4739..f6aace2 100644
+--- a/src/funcs/func_800280AC.c
++++ b/src/funcs/func_800280AC.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 -fno-schedule-insns -fno-schedule-insns2 */
+ #include "common.h"
++/* TARGET_WII pass func_8004A544: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ s32 func_80024BBC(s32);                         /* extern */
+ s32 func_80024BC4(s32, s32);                    /* extern */
+@@ -7,7 +8,11 @@ s32 func_800269C4(s32);                         /* extern */
+ s32 func_80026B88(s32);                         /* extern */
+ s32 func_80026D2C(s32);                         /* extern */
+ s32 func_80027D80(s32);                         /* extern */
++#ifdef TARGET_WII
++s32 func_8004A544(s32);                            /* extern */
++#else
+ s32 func_8004A544();                            /* extern */
++#endif
+ s32 func_8004C880(s32);                         /* extern */
+ s32 func_8005C864(s32);                         /* extern */
+ extern s32 D_800D2838;
+@@ -18,7 +23,11 @@ void func_800280AC(s32 arg0) {
+ 
+     D_800D2838 = arg0;
+     if (D_800E9038 == 0) {
++#ifdef TARGET_WII
++        func_8004A544(arg0);
++#else
+         func_8004A544();
++#endif
+     }
+     func_8004C880(arg0);
+     func_800269C4(arg0);
+diff --git a/src/funcs/func_800290E0.c b/src/funcs/func_800290E0.c
+index 19ea878..209594b 100644
+--- a/src/funcs/func_800290E0.c
++++ b/src/funcs/func_800290E0.c
+@@ -1,6 +1,11 @@
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_80039500(void *);                            /* extern */
++#else
+ s32 func_80039500();                            /* extern */
++#endif
+ s32 func_8003A8B4(void *);                   /* extern */
+ s32 func_8003BDC0(void *);                      /* extern */
+ s32 func_8003C1A4(void *, s32, void *, s32, void *, s32, void *, s32, void *, s32, void *, s32); /* extern */
+@@ -25,7 +30,11 @@ void *func_800290E0(void *arg0) {
+     void *temp_s4;
+     void *str;
+ 
++#ifdef TARGET_WII
++    func_80039500(arg0);
++#else
+     func_80039500();
++#endif
+     (*(void **)((u8 *)(arg0) + 0x2C)) = &D_80017410;
+     temp_s2 = arg0 + 0x38;
+     func_8003BDC0(temp_s2);
+diff --git a/src/funcs/func_80029660.c b/src/funcs/func_80029660.c
+index cc9b930..70a4ff2 100644
+--- a/src/funcs/func_80029660.c
++++ b/src/funcs/func_80029660.c
+@@ -1,7 +1,12 @@
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ s32 func_80029B84(void *, s32);
++#ifdef TARGET_WII
++void func_80039500(void *);
++#else
+ void func_80039500(void);
++#endif
+ void func_8003A880(void *);
+ void func_8008B490(void *, void *, s32);
+ void func_8008BB2C(void *, s32);
+@@ -45,7 +50,11 @@ S80029660 *func_80029660(S80029660 *arg0) {
+     f32 f;
+     void *q;
+ 
++#ifdef TARGET_WII
++    func_80039500(arg0);
++#else
+     func_80039500();
++#endif
+     arg0->p2C = &D_80019060;
+     func_800B198C(arg0->a30);
+     func_800A5F10(arg0->a48);
+diff --git a/src/funcs/func_80029EC0.c b/src/funcs/func_80029EC0.c
+index 0b67556..5bf1bac 100644
+--- a/src/funcs/func_80029EC0.c
++++ b/src/funcs/func_80029EC0.c
+@@ -1,7 +1,12 @@
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ s32 func_800242CC();                            /* extern */
++#ifdef TARGET_WII
++s32 func_80039500(void *);                            /* extern */
++#else
+ s32 func_80039500();                            /* extern */
++#endif
+ s32 func_800A72C0(void *);                      /* extern */
+ s32 func_800A73EC(void *, s32);             /* extern */
+ s32 func_800A773C(void *, f32, f32);
+@@ -18,7 +23,11 @@ void *func_80029EC0(void *arg0, s32 arg1) {
+     void *temp_s0;
+     void *var_s1;
+ 
++#ifdef TARGET_WII
++    func_80039500(arg0);
++#else
+     func_80039500();
++#endif
+     (*(void **)((u8 *)(arg0) + 0x2C)) = &D_80019270;
+     func_800B198C(arg0 + 0x30);
+     func_800B198C(arg0 + 0x44);
+diff --git a/src/funcs/func_8002AAD0.c b/src/funcs/func_8002AAD0.c
+index d6e2291..cea1a91 100644
+--- a/src/funcs/func_8002AAD0.c
++++ b/src/funcs/func_8002AAD0.c
+@@ -1,7 +1,12 @@
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ s32 func_8002AFF4(void *);                          /* extern */
++#ifdef TARGET_WII
++s32 func_80039500(void *);                            /* extern */
++#else
+ s32 func_80039500();                            /* extern */
++#endif
+ s32 func_8003A8B4(void *);                   /* extern */
+ s32 func_8003BDC0(void *);                      /* extern */
+ s32 func_8003C1A4(void *, s32, ...);
+@@ -25,7 +30,11 @@ void *func_8002AAD0(void *arg0) {
+     void *temp_s4;
+     void *str;
+ 
++#ifdef TARGET_WII
++    func_80039500(arg0);
++#else
+     func_80039500();
++#endif
+     (*(void **)((u8 *)(arg0) + 0x2C)) = &D_800192F0;
+     temp_s0 = arg0 + 0x30;
+     func_8003BDC0(temp_s0);
+diff --git a/src/funcs/func_8002B1A4.c b/src/funcs/func_8002B1A4.c
+index 0779d11..c65d136 100644
+--- a/src/funcs/func_8002B1A4.c
++++ b/src/funcs/func_8002B1A4.c
+@@ -1,8 +1,13 @@
+ #include "common.h"
++/* TARGET_WII pass func_8002B030: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ void func_80005720(void *, s32, s32);
+ u32 func_8000574C(char *);
++#ifdef TARGET_WII
++void func_8002B030(s32 *);
++#else
+ void func_8002B030(void);
++#endif
+ void func_8002C0C0(char *);
+ void func_80065FA8(void);
+ extern u16 D_800D0FD8;
+@@ -20,7 +25,11 @@ s32 func_8002B1A4(s32 *arg0) {
+     char *base;
+ 
+     r = 0;
++#ifdef TARGET_WII
++    func_8002B030(arg0);
++#else
+     func_8002B030();
++#endif
+     if (D_800EA550 == 0 && arg0[0x4C / 4] == 0) {
+         a = arg0[0x50 / 4];
+         if (a != 0) {
+diff --git a/src/funcs/func_8002C170.c b/src/funcs/func_8002C170.c
+index 8fbdd9a..16aa3c4 100644
+--- a/src/funcs/func_8002C170.c
++++ b/src/funcs/func_8002C170.c
+@@ -1,6 +1,11 @@
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_80039500(void *);                            /* extern */
++#else
+ s32 func_80039500();                            /* extern */
++#endif
+ s32 func_8003A8B4(void *);                   /* extern */
+ s32 func_8003BDC0(void *);                      /* extern */
+ s32 func_8003C1A4(void *, s32, char *, s32, char *, s32, char *, s32); /* extern */
+@@ -24,7 +29,11 @@ void *func_8002C170(void *arg0) {
+     void *temp_s3;
+     void *temp_s4;
+ 
++#ifdef TARGET_WII
++    func_80039500(arg0);
++#else
+     func_80039500();
++#endif
+     (*(void **)((u8 *)(arg0) + 0x2C)) = &D_800194A0;
+     temp_s4 = arg0 + 0x34;
+     func_800B198C(temp_s4);
+diff --git a/src/funcs/func_8002C7C0.c b/src/funcs/func_8002C7C0.c
+index 12f8739..e1724fc 100644
+--- a/src/funcs/func_8002C7C0.c
++++ b/src/funcs/func_8002C7C0.c
+@@ -1,6 +1,11 @@
+ #include "common.h"
++/* TARGET_WII pass func_8002C660: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++void func_8002C660(s32);
++#else
+ void func_8002C660(void);
++#endif
+ void func_80039E60(s32, s32, s32);
+ s32 func_800B4264(u8, s32);
+ extern u8 D_800D0FC0[];
+@@ -8,13 +13,21 @@ extern s32 D_800D3694;
+ extern s32 D_800D3698;
+ extern s32 D_800EA550;
+ 
++#ifdef TARGET_WII
++s32 func_8002C7C0(s32 thps_a0) {
++#else
+ s32 func_8002C7C0(void) {
++#endif
+     s32 ret;
+     s32 flag;
+     u8 *p;
+ 
+     ret = 0;
++#ifdef TARGET_WII
++    func_8002C660(thps_a0);
++#else
+     func_8002C660();
++#endif
+     flag = 0;
+     p = D_800D0FC0;
+     if (func_800B4264(p[2], 0x4000) != 0 || func_800B4264(p[3], 0x4000) != 0) {
+diff --git a/src/funcs/func_8002C950.c b/src/funcs/func_8002C950.c
+index b613fa2..44c35a1 100644
+--- a/src/funcs/func_8002C950.c
++++ b/src/funcs/func_8002C950.c
+@@ -1,6 +1,11 @@
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++void func_80039500(u8 *);
++#else
+ void func_80039500(void);
++#endif
+ void func_800B198C(void *);
+ void func_800A5F10(void *);
+ void func_800A72C0(void *);
+@@ -89,7 +94,11 @@ u8 *func_8002C950(u8 *arg0) {
+     Rec8002C950 *p;
+     s32 v;
+ 
++#ifdef TARGET_WII
++    func_80039500(arg0);
++#else
+     func_80039500();
++#endif
+     *(u8 **)(arg0 + 0x2C) = D_800199C8;
+     func_800B198C(arg0 + 0x30);
+     func_800B198C(arg0 + 0x44);
+diff --git a/src/funcs/func_8002EC80.c b/src/funcs/func_8002EC80.c
+index e41869f..7021b07 100755
+--- a/src/funcs/func_8002EC80.c
++++ b/src/funcs/func_8002EC80.c
+@@ -1,10 +1,15 @@
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ void func_800057E4(void *, void *, s32);
+ void func_800242CC(void);
+ void func_8002EFA0(void *);
+ void func_80030120(void *, s32, s32, s32, s32);
++#ifdef TARGET_WII
++void func_80039500(void *);
++#else
+ void func_80039500(void);
++#endif
+ void func_8003A69C(void *);
+ void func_8003A8B4(void *);
+ void func_8003E1C8(void);
+@@ -85,7 +90,11 @@ S2EC80 *func_8002EC80(S2EC80 *arg0) {
+     char *str;
+     T154 *tbl;
+ 
++#ifdef TARGET_WII
++    func_80039500(arg0);
++#else
+     func_80039500();
++#endif
+     arg0->p2C = &D_80019AD8;
+     func_800B198C(arg0->a30);
+     func_800B198C(arg0->a44);
+diff --git a/src/funcs/func_80034390.c b/src/funcs/func_80034390.c
+index 17cd990..4e65794 100644
+--- a/src/funcs/func_80034390.c
++++ b/src/funcs/func_80034390.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 -fno-schedule-insns -fno-schedule-insns2 */
+ #include "common.h"
++/* TARGET_WII pass func_800340A0: the original leaves a1 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     u32 w0;
+@@ -17,7 +18,11 @@ typedef struct {
+     VEnt80034390 *vt;
+ } VObj80034390;
+ 
++#ifdef TARGET_WII
++void func_800340A0(void *, s32);
++#else
+ void func_800340A0(void *);
++#endif
+ void func_800382A4(void *, void *, s32);
+ void func_8009B32C(void *);
+ void func_80033E70(void *, s32);
+@@ -52,7 +57,11 @@ void func_80034390(void *arg0, s32 arg1) {
+     D_800F36A4 = h + 3;
+     h[2].w0 = 0xDB04001C;
+     h[2].w1 = 0xFFFF;
++#ifdef TARGET_WII
++    func_800340A0(arg0, arg1);
++#else
+     func_800340A0(arg0);
++#endif
+     if (D_800DE9A8 == 1) {
+         {
+             Gfx80034390 *_g = (Gfx80034390 *)(D_800F36A4++);
+diff --git a/src/funcs/func_8003460C.c b/src/funcs/func_8003460C.c
+index d2f86d0..cd7e84f 100644
+--- a/src/funcs/func_8003460C.c
++++ b/src/funcs/func_8003460C.c
+@@ -62,7 +62,15 @@ extern s32 D_800D36EC;
+ extern Ent8003460C D_800F78C0[];
+ 
+ void func_8003460C(void) {
++#ifdef TARGET_WII
++    /* The original's matrix is 0x30 bytes and `save`, next on its stack, is
++       its translation row; the identity and rotation builders write 16
++       floats, the last a 1.0. GCC on the Wii lays the stack out its own way
++       (objects were drawn at the origin): a whole 4 x 4, the row written in. */
++    f32 mtx[16];
++#else
+     u8 mtx[0x30];
++#endif
+     Vec3f_8003460C save;
+     Vec3f_8003460C v;
+     Vec3f_8003460C sv;
+@@ -177,6 +185,11 @@ void func_8003460C(void) {
+             save.x *= 0.0625f;
+             save.y *= 0.0625f;
+             save.z *= 0.0625f;
++#ifdef TARGET_WII
++            mtx[12] = save.x;
++            mtx[13] = save.y;
++            mtx[14] = save.z;
++#endif
+             func_800A6D38(e->mtx, 0, pm);
+             e->x98 = save;
+             if (e->xD0 >= 0) {
+diff --git a/src/funcs/func_80034C44.c b/src/funcs/func_80034C44.c
+index 9ab697f..27832ca 100644
+--- a/src/funcs/func_80034C44.c
++++ b/src/funcs/func_80034C44.c
+@@ -31,7 +31,14 @@ extern Obj34C44 D_800FA140[];
+ extern f32 D_800FA590;
+ 
+ void func_80034C44(s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5) {
++#ifdef TARGET_WII
++    /* The original's matrix is 12 floats and `pos`, next on its stack, is its
++       translation row (pos = t below); the rotation builder's 1.0 completes
++       it. GCC on the Wii lays the stack out its own way: a whole 4 x 4. */
++    f32 m[16];
++#else
+     f32 m[12];
++#endif
+     Vec34C44 pos;
+     Vec34C44 t;
+     Vec34C44 sc;
+@@ -55,6 +62,11 @@ void func_80034C44(s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5) {
+     t.y = arg2;
+     t.z = z;
+     pos = t;
++#ifdef TARGET_WII
++    m[12] = pos.x;
++    m[13] = pos.y;
++    m[14] = pos.z;
++#endif
+     sc.x = arg3;
+     sc.y = arg3;
+     sc.z = arg3;
+diff --git a/src/funcs/func_80035720.c b/src/funcs/func_80035720.c
+index 91fab4e..31094a9 100644
+--- a/src/funcs/func_80035720.c
++++ b/src/funcs/func_80035720.c
+@@ -1,4 +1,5 @@
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     u8 pad[0x14];
+@@ -21,7 +22,11 @@ extern u8 D_800D0FC0[];
+ extern s32 D_800E929C[];
+ extern E78 D_800D5C1C[];
+ extern s32 D_800FA610;
++#ifdef TARGET_WII
++void func_80039500(u8 *);
++#else
+ void func_80039500(void);
++#endif
+ void func_8002C12C(void *);
+ void func_8008BB50(void *);
+ void func_800A73EC(void *, s32);
+@@ -46,7 +51,11 @@ u8 *func_80035720(u8 *arg0) {
+     s32 j;
+     s32 one;
+ 
++#ifdef TARGET_WII
++    func_80039500(arg0);
++#else
+     func_80039500();
++#endif
+     *(void **)(arg0 + 0x2C) = D_80019DF0;
+     func_8002C12C(arg0 + 0x58);
+     *(s32 *)(arg0 + 0x44) = 0;
+diff --git a/src/funcs/func_80037DC8.c b/src/funcs/func_80037DC8.c
+index 24a60d8..b84acee 100644
+--- a/src/funcs/func_80037DC8.c
++++ b/src/funcs/func_80037DC8.c
+@@ -99,7 +99,15 @@ void func_80037DC8(Lvl80037DC8 *arg0, s32 arg1) {
+     u8 buf[8];
+     Vec3f_80037DC8 rot;
+     Vec3f_80037DC8 pos;
++#ifdef TARGET_WII
++    /* The original declares the matrix 4 x 3 and gets its translation row
++       from `copy`, the next thing on its stack (copy = pos below). GCC on
++       the Wii lays the stack out its own way: there the row came from v, the
++       scale. A whole 4 x 4 matrix, with the row written into it. */
++    f32 mtx[4][4];
++#else
+     f32 mtx[4][3];
++#endif
+     Vec3f_80037DC8 copy;
+     Vec3f_80037DC8 v;
+     void *hdr;
+@@ -172,7 +180,11 @@ void func_80037DC8(Lvl80037DC8 *arg0, s32 arg1) {
+         e->x3A = e->x2 = rec->x16;
+         e->x3E = 2;
+         e->x3F = 0;
++#ifdef TARGET_WII
++        ident_((f32 (*)[3])mtx);
++#else
+         ident_(mtx);
++#endif
+         n_adj = 10;
+         k = 0;
+         while (1) {
+@@ -187,7 +199,11 @@ void func_80037DC8(Lvl80037DC8 *arg0, s32 arg1) {
+         v.x = 0.0625f;
+         v.y = 0.0625f;
+         v.z = 0.0625f;
++#ifdef TARGET_WII
++        scale_((f32 (*)[3])mtx, &v);
++#else
+         scale_(mtx, &v);
++#endif
+         pos.x *= 0.0625f;
+         pos.y *= 0.0625f;
+         pos.z *= 0.0625f;
+@@ -210,7 +226,15 @@ void func_80037DC8(Lvl80037DC8 *arg0, s32 arg1) {
+             pos.z = 32000.0f;
+         }
+         copy = pos;
++#ifdef TARGET_WII
++        mtx[3][0] = copy.x;
++        mtx[3][1] = copy.y;
++        mtx[3][2] = copy.z;
++        mtx[3][3] = 1.0f;
++        tofix_((f32 (*)[3])mtx, arg0->x2C + i * 64);
++#else
+         tofix_(mtx, arg0->x2C + i * 64);
++#endif
+         {
+             f32 k16 = 16.0f;
+             f32 x = pos.x * k16;
+diff --git a/src/funcs/func_800391B4.c b/src/funcs/func_800391B4.c
+index 0a0fb84..f1a23d3 100644
+--- a/src/funcs/func_800391B4.c
++++ b/src/funcs/func_800391B4.c
+@@ -1,9 +1,22 @@
+ #include "common.h"
++/* TARGET_WII pass func_800847E8: the original leaves a1 as this function received it (static_checks arg-count). */
+ 
+ extern s32 D_800E8A20;
++#ifdef TARGET_WII
++extern s32 func_800847E8(void *, s32);
++#else
+ extern s32 func_800847E8(void *);
++#endif
+ extern void func_80037DC8(s32, s32);
+ 
++#ifdef TARGET_WII
++void func_800391B4(s32 arg0, s32 thps_a1) {
++#else
+ void func_800391B4(s32 arg0) {
++#endif
++#ifdef TARGET_WII
++    func_80037DC8(arg0, func_800847E8(&D_800E8A20, thps_a1));
++#else
+     func_80037DC8(arg0, func_800847E8(&D_800E8A20));
++#endif
+ }
+diff --git a/src/funcs/func_8003A900.c b/src/funcs/func_8003A900.c
+index 3851331..41345a0 100644
+--- a/src/funcs/func_8003A900.c
++++ b/src/funcs/func_8003A900.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 -fno-schedule-insns -fno-schedule-insns2 */
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     u8 pad0[0x2C];
+@@ -26,7 +27,11 @@ typedef struct {
+     s32 v710;
+ } O3A900;
+ 
++#ifdef TARGET_WII
++void func_80039500(O3A900 *);
++#else
+ void func_80039500(void);
++#endif
+ void func_800B198C(void *);
+ void func_8003BDC0(void *);
+ void func_8003A69C(void *);
+@@ -46,7 +51,11 @@ extern u8 D_800D0FC3;
+ extern void *D_800DDC80[];
+ 
+ O3A900 *func_8003A900(O3A900 *o) {
++#ifdef TARGET_WII
++    func_80039500(o);
++#else
+     func_80039500();
++#endif
+     o->p2C = D_80019FC0;
+     func_800B198C(o->a34);
+     func_8003BDC0(o->a48);
+diff --git a/src/funcs/func_8003BA00.c b/src/funcs/func_8003BA00.c
+index f760be2..d26fec7 100644
+--- a/src/funcs/func_8003BA00.c
++++ b/src/funcs/func_8003BA00.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 -fno-schedule-insns -fno-schedule-insns2 */
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     u8 pad[0xD0];
+@@ -7,7 +8,11 @@ typedef struct {
+ } D3F34;
+ 
+ void func_800242CC(void);
++#ifdef TARGET_WII
++void func_80039500(u8 *);
++#else
+ void func_80039500(void);
++#endif
+ void func_8003A880(D3F34 *);
+ void func_8008B490(void *, void *, s32);
+ void func_8008BB2C(void *, s32);
+@@ -36,7 +41,11 @@ u8 *func_8003BA00(u8 *arg0) {
+     f32 g;
+     D3F34 *st;
+ 
++#ifdef TARGET_WII
++    func_80039500(arg0);
++#else
+     func_80039500();
++#endif
+     *(u8 **)(arg0 + 0x2C) = D_8001A090;
+     func_800B198C(arg0 + 0x30);
+     func_800A72C0(arg0 + 0x44);
+diff --git a/src/funcs/func_8003BDC0.c b/src/funcs/func_8003BDC0.c
+index 37ed3b3..3faa2a3 100644
+--- a/src/funcs/func_8003BDC0.c
++++ b/src/funcs/func_8003BDC0.c
+@@ -1,11 +1,16 @@
+ #include "common.h"
++/* TARGET_WII pass func_800A72C0: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ s32 func_8003C8F4(void *, s32);             /* extern */
+ s32 func_8008B490(void *, void *, s32);  /* extern */
+ s32 func_8008BB2C(void *, s32);          /* extern */
+ s32 func_8008BB50(void *);                   /* extern */
+ s32 func_8009E0F0(void *, s32, s32);    /* extern */
++#ifdef TARGET_WII
++s32 func_800A72C0(void *);                            /* extern */
++#else
+ s32 func_800A72C0();                            /* extern */
++#endif
+ s32 func_800A73EC(void *, s32);             /* extern */
+ 
+ void *func_8003BDC0(void *arg0) {
+@@ -18,7 +23,11 @@ void *func_8003BDC0(void *arg0) {
+     u32 m;
+     u32 v;
+ 
++#ifdef TARGET_WII
++    func_800A72C0(arg0);
++#else
+     func_800A72C0();
++#endif
+     func_8008BB50(&sp10);
+     func_800A73EC(arg0, 0x501);
+     func_8008B490(&sp10, arg0, 0x501);
+diff --git a/src/funcs/func_8003C1A4.c b/src/funcs/func_8003C1A4.c
+index 933fbdf..21a6ed3 100644
+--- a/src/funcs/func_8003C1A4.c
++++ b/src/funcs/func_8003C1A4.c
+@@ -1,5 +1,8 @@
+ /* cflags: -fexpensive-optimizations */
+ #include "common.h"
++#ifdef TARGET_WII
++#include <stdarg.h>
++#endif
+ 
+ typedef struct {
+     u8 data[0x30];
+@@ -39,7 +42,15 @@ void func_8003C1A4(Obj *obj, s32 count, ...) {
+     s32 off;
+     void *arg;
+ 
++#ifdef TARGET_WII
++    /* The items (text, value pairs) after count, walked from the MIPS stack
++       on the N64. */
++    va_list va;
++    va_start(va, count);
++    (void)ap; (void)t2;
++#else
+     ap = (char *)&count + 4;
++#endif
+     max = -1;
+     for (i = 0, one = 1, p = obj, off = 0x26C; i < 16; i++) {
+         func_8009E0F0((u8 *)obj + off, 0, 0x30);
+@@ -56,9 +67,14 @@ void func_8003C1A4(Obj *obj, s32 count, ...) {
+         if (!(j < count)) {
+             break;
+         }
++#ifdef TARGET_WII
++        (void)t;
++        arg = va_arg(va, void *);
++#else
+         t = (char *)(((s32)ap + 3) & -4);
+         ap = t + 4;
+         arg = *(void **)t;
++#endif
+         n = func_8000574C(arg);
+         if (arg != NULL) {
+             func_8009E0F0(&obj->slots[obj->x241], 0, 0x30);
+@@ -70,14 +86,21 @@ void func_8003C1A4(Obj *obj, s32 count, ...) {
+             if (max < n) {
+                 max = n;
+             }
++#ifdef TARGET_WII
++            v = va_arg(va, s32);
++#else
+             t2 = (char *)(((s32)(t + 4) + 3) & -4);
+             ap = t2 + 4;
+             v = *(s32 *)t2;
++#endif
+             obj->slots[obj->x241].x34 = v;
+             obj->x241++;
+         }
+         j++;
+     }
++#ifdef TARGET_WII
++    va_end(va);
++#endif
+     obj->slots[0].x30 = 2;
+     obj->x240 = 0;
+ }
+diff --git a/src/funcs/func_8003C6B4.c b/src/funcs/func_8003C6B4.c
+index d5f8d78..581669f 100644
+--- a/src/funcs/func_8003C6B4.c
++++ b/src/funcs/func_8003C6B4.c
+@@ -1,4 +1,5 @@
+ #include "common.h"
++/* TARGET_WII pass func_8003C354: the original leaves a0, a1 as this function received them (static_checks arg-count). */
+ 
+ typedef struct {
+     s32 val;
+@@ -19,13 +20,25 @@ typedef struct {
+     Elem8003C6B4 elems[1];
+ } Obj8003C6B4;
+ 
++#ifdef TARGET_WII
++s32 func_8003C354(Obj8003C6B4 *, s32);
++#else
+ s32 func_8003C354(void);
++#endif
+ 
++#ifdef TARGET_WII
++s32 func_8003C6B4(Obj8003C6B4 *arg0, s32 thps_a1) {
++#else
+ s32 func_8003C6B4(Obj8003C6B4 *arg0) {
++#endif
+     s32 r;
+     s32 i;
+ 
++#ifdef TARGET_WII
++    r = func_8003C354(arg0, thps_a1);
++#else
+     r = func_8003C354();
++#endif
+     if (arg0->u244.b[1] == 6) {
+         if (arg0->u244.b[2] != 0) {
+             return arg0->w248;
+diff --git a/src/funcs/func_8003C97C.c b/src/funcs/func_8003C97C.c
+index 3bcd388..76460ca 100644
+--- a/src/funcs/func_8003C97C.c
++++ b/src/funcs/func_8003C97C.c
+@@ -1,7 +1,20 @@
+ #include "common.h"
++/* TARGET_WII pass func_800A73EC: the original leaves a0, a1 as this function received them (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++void func_800A73EC(s32, s32);
++#else
+ void func_800A73EC(void);
++#endif
+ 
++#ifdef TARGET_WII
++void func_8003C97C(s32 thps_a0, s32 thps_a1) {
++#else
+ void func_8003C97C(void) {
++#endif
++#ifdef TARGET_WII
++    func_800A73EC(thps_a0, thps_a1);
++#else
+     func_800A73EC();
++#endif
+ }
+diff --git a/src/funcs/func_8003E054.c b/src/funcs/func_8003E054.c
+index 6917e9c..ccb82d7 100644
+--- a/src/funcs/func_8003E054.c
++++ b/src/funcs/func_8003E054.c
+@@ -1,10 +1,19 @@
+ #include "common.h"
++/* TARGET_WII pass func_800B43F0: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_800B43F0(s32);                                /* extern */
++#else
+ s32 func_800B43F0();                                /* extern */
++#endif
+ s32 func_800B4480(s32);                             /* extern */
+ 
+ s32 func_8003E054(s32 arg0) {
++#ifdef TARGET_WII
++    if (func_800B43F0(arg0) != 0) {
++#else
+     if (func_800B43F0() != 0) {
++#endif
+         return -1;
+     }
+     return func_800B4480(arg0) != 0;
+diff --git a/src/funcs/func_8003E2E0.c b/src/funcs/func_8003E2E0.c
+index f6bda37..4cdd5e6 100644
+--- a/src/funcs/func_8003E2E0.c
++++ b/src/funcs/func_8003E2E0.c
+@@ -1,6 +1,11 @@
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++void func_80039500(u8 *);
++#else
+ void func_80039500(void);
++#endif
+ void func_8003A69C(void *);
+ void func_8003A8B4(void *);
+ void func_8003E910(u8 *);
+@@ -61,7 +66,11 @@ u8 *func_8003E2E0(u8 *arg0) {
+     f32 f;
+     s32 i;
+ 
++#ifdef TARGET_WII
++    func_80039500(arg0);
++#else
+     func_80039500();
++#endif
+     *(u8 **)(arg0 + 0x2C) = D_8001A430;
+     func_800A72C0(arg0 + 0x74);
+     func_800B198C(arg0 + 0x2B4);
+diff --git a/src/funcs/func_8003FEF4.c b/src/funcs/func_8003FEF4.c
+index 40d0d96..4773d44 100644
+--- a/src/funcs/func_8003FEF4.c
++++ b/src/funcs/func_8003FEF4.c
+@@ -1,10 +1,19 @@
+ #include "common.h"
++/* TARGET_WII pass func_800B4510: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_800B4510(s32);                                /* extern */
++#else
+ s32 func_800B4510();                                /* extern */
++#endif
+ s32 func_800B45A0(s32);                             /* extern */
+ 
+ s32 func_8003FEF4(s32 arg0) {
++#ifdef TARGET_WII
++    if (func_800B4510(arg0) != 0) {
++#else
+     if (func_800B4510() != 0) {
++#endif
+         return -1;
+     }
+     return func_800B45A0(arg0) != 0;
+diff --git a/src/funcs/func_8003FF2C.c b/src/funcs/func_8003FF2C.c
+index 36cf8e7..502fed9 100644
+--- a/src/funcs/func_8003FF2C.c
++++ b/src/funcs/func_8003FF2C.c
+@@ -1,10 +1,19 @@
+ #include "common.h"
++/* TARGET_WII pass func_800B43F0: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_800B43F0(s32);                                /* extern */
++#else
+ s32 func_800B43F0();                                /* extern */
++#endif
+ s32 func_800B4480(s32);                             /* extern */
+ 
+ s32 func_8003FF2C(s32 arg0) {
++#ifdef TARGET_WII
++    if (func_800B43F0(arg0) != 0) {
++#else
+     if (func_800B43F0() != 0) {
++#endif
+         return -1;
+     }
+     return func_800B4480(arg0) != 0;
+diff --git a/src/funcs/func_8003FFF0.c b/src/funcs/func_8003FFF0.c
+index 1e596ca..6165d6c 100644
+--- a/src/funcs/func_8003FFF0.c
++++ b/src/funcs/func_8003FFF0.c
+@@ -1,5 +1,6 @@
+ /* cflags: -fcse-follow-jumps -fexpensive-optimizations */
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     u8 pad0[4];
+@@ -87,7 +88,11 @@ typedef struct {
+ 
+ void func_800057E4(char *, char *, s32);
+ void func_800242CC(void);
++#ifdef TARGET_WII
++void func_80039500(Obj3FFF0 *);
++#else
+ void func_80039500(void);
++#endif
+ void func_8003A69C(void *);
+ void func_8003A8B4(void *);
+ void func_80041AAC(Obj3FFF0 *);
+@@ -128,7 +133,11 @@ Obj3FFF0 *func_8003FFF0(Obj3FFF0 *o) {
+     Big3FFF0 *b;
+     s32 t;
+ 
++#ifdef TARGET_WII
++    func_80039500(o);
++#else
+     func_80039500();
++#endif
+     o->p2C = &D_8001A5F0;
+     func_800A72C0(o->a3C);
+     func_800B198C(&o->t308);
+diff --git a/src/funcs/func_80042168.c b/src/funcs/func_80042168.c
+index 23ab3fb..6be0886 100644
+--- a/src/funcs/func_80042168.c
++++ b/src/funcs/func_80042168.c
+@@ -1,8 +1,22 @@
+ #include "common.h"
+ 
++#ifdef TARGET_WII
++#include <stdarg.h>
++int vsprintf(char *, const char *, va_list);
++/* sprintf returning its buffer: on the N64 the format and the values pass
++   through in their registers; here they go through a va_list. */
++s32 func_80042168(s32 arg0, const char *fmt, ...) {
++    va_list va;
++    va_start(va, fmt);
++    vsprintf((char *)arg0, fmt, va);
++    va_end(va);
++    return arg0;
++}
++#else
+ void func_800057E4(s32);
+ 
+ s32 func_80042168(s32 arg0) {
+     func_800057E4(arg0);
+     return arg0;
+ }
++#endif
+diff --git a/src/funcs/func_80042190.c b/src/funcs/func_80042190.c
+index a39d8f7..d286f00 100644
+--- a/src/funcs/func_80042190.c
++++ b/src/funcs/func_80042190.c
+@@ -1,6 +1,11 @@
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_80039500(void *);                            /* extern */
++#else
+ s32 func_80039500();                            /* extern */
++#endif
+ s32 func_8003BDC0(void *);                      /* extern */
+ s32 func_8003C1A4(void *, s32, ...);
+ s32 func_800B198C(void *);                      /* extern */
+@@ -24,7 +29,11 @@ void *func_80042190(void *arg0) {
+     void *temp_s4;
+     char *s;
+ 
++#ifdef TARGET_WII
++    func_80039500(arg0);
++#else
+     func_80039500();
++#endif
+     (*(void **)((u8 *)(arg0) + 0x2C)) = &D_8001A770;
+     temp_s2 = arg0 + 0x34;
+     func_8003BDC0(temp_s2);
+diff --git a/src/funcs/func_8004269C.c b/src/funcs/func_8004269C.c
+index e8d2c78..5a9ba83 100644
+--- a/src/funcs/func_8004269C.c
++++ b/src/funcs/func_8004269C.c
+@@ -1,6 +1,11 @@
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_80039500(void *);                            /* extern */
++#else
+ s32 func_80039500();                            /* extern */
++#endif
+ s32 func_8003BDC0(void *);                      /* extern */
+ s32 func_8003C1A4(void *, s32, ...);
+ s32 func_800B198C(void *);                      /* extern */
+@@ -24,7 +29,11 @@ void *func_8004269C(void *arg0) {
+     void *temp_s4;
+     char *s;
+ 
++#ifdef TARGET_WII
++    func_80039500(arg0);
++#else
+     func_80039500();
++#endif
+     (*(void **)((u8 *)(arg0) + 0x2C)) = &D_8001A750;
+     temp_s2 = arg0 + 0x34;
+     func_8003BDC0(temp_s2);
+diff --git a/src/funcs/func_800463CC.c b/src/funcs/func_800463CC.c
+index 76d584f..bb5ac9c 100644
+--- a/src/funcs/func_800463CC.c
++++ b/src/funcs/func_800463CC.c
+@@ -1,7 +1,20 @@
+ #include "common.h"
++/* TARGET_WII pass func_800460B8: the original leaves a1, a2, a3 as this function received them (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++void func_800460B8(void *, s32, s32, s32);
++#else
+ void func_800460B8(void *);
++#endif
+ 
++#ifdef TARGET_WII
++void func_800463CC(void *arg0, s32 thps_a1, s32 thps_a2, s32 thps_a3) {
++#else
+ void func_800463CC(void *arg0) {
++#endif
++#ifdef TARGET_WII
++    func_800460B8((u8 *)arg0 + 0xA1C, thps_a1, thps_a2, thps_a3);
++#else
+     func_800460B8((u8 *)arg0 + 0xA1C);
++#endif
+ }
+diff --git a/src/funcs/func_800463E8.c b/src/funcs/func_800463E8.c
+index 3e246b7..20593a9 100644
+--- a/src/funcs/func_800463E8.c
++++ b/src/funcs/func_800463E8.c
+@@ -1,10 +1,23 @@
+ #include "common.h"
++/* TARGET_WII pass func_800461E8: the original leaves a1 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++extern void func_800461E8(void *, s32);
++#else
+ extern void func_800461E8(void *);
++#endif
+ extern void func_8006D1A0(void *);
+ 
++#ifdef TARGET_WII
++void func_800463E8(void *arg0, s32 thps_a1) {
++#else
+ void func_800463E8(void *arg0) {
++#endif
++#ifdef TARGET_WII
++    func_800461E8((u8 *)arg0 + 0xA1C, thps_a1);
++#else
+     func_800461E8((u8 *)arg0 + 0xA1C);
++#endif
+     *(s32 *)((u8 *)arg0 + 0xED4) = 0;
+     func_8006D1A0(arg0);
+ }
+diff --git a/src/funcs/func_8004A544.c b/src/funcs/func_8004A544.c
+index 8ae0291..2e7e63b 100644
+--- a/src/funcs/func_8004A544.c
++++ b/src/funcs/func_8004A544.c
+@@ -1,4 +1,5 @@
+ #include "common.h"
++/* TARGET_WII pass func_8004A314: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     s32 x, y, z;
+@@ -61,7 +62,11 @@ void func_80046D00(V3S *);
+ V3 func_80046E04(V3 *, s32 *);
+ V3 func_80046FBC(V3 *, V3 *);
+ void func_800472C0(V3 *, V3 *);
++#ifdef TARGET_WII
++void func_8004A314(Obj4A544 *);
++#else
+ void func_8004A314(void);
++#endif
+ 
+ void func_8004A544(Obj4A544 *o) {
+     s32 n;
+@@ -69,7 +74,11 @@ void func_8004A544(Obj4A544 *o) {
+     V3S *a;
+ 
+     if (o->flags & 2) {
++#ifdef TARGET_WII
++        func_8004A314(o);
++#else
+         func_8004A314();
++#endif
+         o->vt->e4.fn((u8 *)o + o->vt->e4.adj);
+         if (o->b169 < 2) {
+             o->h22E = o->h21C;
+diff --git a/src/funcs/func_8004ADC4.c b/src/funcs/func_8004ADC4.c
+index 22119db..ae05fdc 100644
+--- a/src/funcs/func_8004ADC4.c
++++ b/src/funcs/func_8004ADC4.c
+@@ -1,13 +1,22 @@
+ #include "common.h"
++/* TARGET_WII pass func_8005CDF0: the original leaves a0, a1 as this function received them (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++void func_8005CDF0(u8 *, s32);
++#else
+ void func_8005CDF0(void);
++#endif
+ void func_8005DE04(void *);
+ void func_8005E45C(void *);
+ void func_8005D2A0(void *);
+ 
+ void func_8004ADC4(u8 *arg0, s32 arg1) {
+     if (*(s32 *)(arg0 + 0x280) == 0) {
++#ifdef TARGET_WII
++        func_8005CDF0(arg0, arg1);
++#else
+         func_8005CDF0();
++#endif
+         *(s32 *)(arg0 + 0x288) = arg1;
+     }
+     func_8005DE04(arg0);
+diff --git a/src/funcs/func_8004AEF0.c b/src/funcs/func_8004AEF0.c
+index 9ff86cb..6a36327 100644
+--- a/src/funcs/func_8004AEF0.c
++++ b/src/funcs/func_8004AEF0.c
+@@ -1,9 +1,18 @@
+ #include "common.h"
++/* TARGET_WII pass func_8004AEE0: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_8004AEE0(void *);                                /* extern */
++#else
+ s32 func_8004AEE0();                                /* extern */
++#endif
+ 
+ void func_8004AEF0(void *arg0) {
++#ifdef TARGET_WII
++    if (func_8004AEE0(arg0) == 0) {
++#else
+     if (func_8004AEE0() == 0) {
++#endif
+         (*(u16 *)((u8 *)(arg0) + 0x52)) = (u16) ((*(u16 *)((u8 *)(arg0) + 0x52)) | 0x40);
+     }
+ }
+diff --git a/src/funcs/func_8004B264.c b/src/funcs/func_8004B264.c
+index 62ae558..57b0a96 100644
+--- a/src/funcs/func_8004B264.c
++++ b/src/funcs/func_8004B264.c
+@@ -1,6 +1,11 @@
+ #include "common.h"
++/* TARGET_WII pass func_8004B0BC: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_8004B0BC(void *);                            /* extern */
++#else
+ s32 func_8004B0BC();                            /* extern */
++#endif
+ extern s32 D_800D6184;
+ 
+ void func_8004B264(void *arg0, void **arg1) {
+@@ -8,7 +13,11 @@ void func_8004B264(void *arg0, void **arg1) {
+     void *temp_v1_2;
+ 
+     if (((*(u16 *)((u8 *)(arg0) + 0x52)) & 1) && (arg1 != &D_800D6184)) {
++#ifdef TARGET_WII
++        func_8004B0BC(arg0);
++#else
+         func_8004B0BC();
++#endif
+     }
+     temp_v1 = (*(void **)((u8 *)(arg0) + 0x1C));
+     if (temp_v1 != NULL) {
+diff --git a/src/funcs/func_8004B4F8.c b/src/funcs/func_8004B4F8.c
+index 87a6cf6..18e6338 100644
+--- a/src/funcs/func_8004B4F8.c
++++ b/src/funcs/func_8004B4F8.c
+@@ -1,7 +1,20 @@
+ #include "common.h"
++/* TARGET_WII pass func_8005EA48: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++extern void func_8005EA48(s32);
++#else
+ extern void func_8005EA48(void);
++#endif
+ 
++#ifdef TARGET_WII
++void func_8004B4F8(s32 thps_a0) {
++#else
+ void func_8004B4F8(void) {
++#endif
++#ifdef TARGET_WII
++    func_8005EA48(thps_a0);
++#else
+     func_8005EA48();
++#endif
+ }
+diff --git a/src/funcs/func_8004C4E4.c b/src/funcs/func_8004C4E4.c
+index 63918f4..33776e5 100644
+--- a/src/funcs/func_8004C4E4.c
++++ b/src/funcs/func_8004C4E4.c
+@@ -1,13 +1,26 @@
+ #include "common.h"
++/* TARGET_WII pass func_8004B468: the original leaves a1 as this function received it (static_checks arg-count). */
+ 
+ extern u8 D_800D61E0[];
++#ifdef TARGET_WII
++void func_8004B468(void *, s32);
++#else
+ void func_8004B468(void *);
++#endif
+ void func_8005DEBC(void *, void *);
+ 
++#ifdef TARGET_WII
++void func_8004C4E4(u8 *arg0, s32 thps_a1) {
++#else
+ void func_8004C4E4(u8 *arg0) {
++#endif
+     u8 *base;
+ 
++#ifdef TARGET_WII
++    func_8004B468(arg0, thps_a1);
++#else
+     func_8004B468(arg0);
++#endif
+     base = D_800D61E0;
+     func_8005DEBC(arg0, base + *(s32 *)(arg0 + 0x3E0) * 0x14);
+ }
+diff --git a/src/funcs/func_8004C544.c b/src/funcs/func_8004C544.c
+index 3e30606..55b98cb 100644
+--- a/src/funcs/func_8004C544.c
++++ b/src/funcs/func_8004C544.c
+@@ -1,9 +1,18 @@
+ #include "common.h"
++/* TARGET_WII pass func_8004AEE0: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_8004AEE0(void *);                                /* extern */
++#else
+ s32 func_8004AEE0();                                /* extern */
++#endif
+ 
+ void func_8004C544(void *arg0) {
++#ifdef TARGET_WII
++    if (func_8004AEE0(arg0) == 0) {
++#else
+     if (func_8004AEE0() == 0) {
++#endif
+         (*(u16 *)((u8 *)(arg0) + 0x52)) = (u16) ((*(u16 *)((u8 *)(arg0) + 0x52)) | 0x40);
+         (*(u16 *)((u8 *)(arg0) + 0)) = (u16) ((*(u16 *)((u8 *)(arg0) + 0)) | 1);
+     }
+diff --git a/src/funcs/func_8004C9E8.c b/src/funcs/func_8004C9E8.c
+index e4190ca..a891967 100644
+--- a/src/funcs/func_8004C9E8.c
++++ b/src/funcs/func_8004C9E8.c
+@@ -1,7 +1,12 @@
+ #include "common.h"
++/* TARGET_WII pass func_8005C444: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ s32 func_800463E8(void *, s32);             /* extern */
++#ifdef TARGET_WII
++s32 func_8005C444(void *);                            /* extern */
++#else
+ s32 func_8005C444();                            /* extern */
++#endif
+ s32 func_8006A16C(s32);                             /* extern */
+ extern s32 D_800DE7A0;
+ 
+@@ -19,7 +24,11 @@ void func_8004C9E8(void *arg0) {
+         (*(s32 *)((u8 *)(arg0) + 0x2F8)) = 0;
+         (*(s32 *)((u8 *)(arg0) + 0x2F4)) = 0xF;
+         if (temp_v1 != 2) {
++#ifdef TARGET_WII
++            func_8005C444(arg0);
++#else
+             func_8005C444();
++#endif
+         }
+         (*(s32 *)((u8 *)(arg0) + 0x444)) = 0;
+         temp_a0 = (*(s32 *)((u8 *)(arg0) + 0x510));
+diff --git a/src/funcs/func_80052828.c b/src/funcs/func_80052828.c
+index 7dd049a..559b41f 100644
+--- a/src/funcs/func_80052828.c
++++ b/src/funcs/func_80052828.c
+@@ -276,7 +276,13 @@ L2:
+ }
+ 
+ static inline V3_52828 *sub_52828(void *a, void *b) {
++#ifdef TARGET_WII
++    /* Returned by address and copied at once by every caller. A local's
++       address is not valid after the return: GCC returns a null pointer. */
++    static V3_52828 r;
++#else
+     V3_52828 r;
++#endif
+ 
+     func_80046FBC(&r, a, b);
+     return &r;
+diff --git a/src/funcs/func_800543F8.c b/src/funcs/func_800543F8.c
+index c39f346..9c858ce 100644
+--- a/src/funcs/func_800543F8.c
++++ b/src/funcs/func_800543F8.c
+@@ -86,7 +86,11 @@ void func_80022FCC(void *, void *);
+ s32 func_800470A8(void *, void *);
+ void func_80058D54(u8 *);
+ void func_8004D398(u8 *, s32);
++#ifdef TARGET_WII
++void func_800696B0(s32, u8 *, s32);
++#else
+ void func_800696B0(s32, u8 *);
++#endif
+ void func_8004BD2C(u8 *);
+ void func_80039E60(s32, s32, s32);
+ s32 func_80049D60(s32);
+@@ -215,7 +219,13 @@ L2:
+ }
+ 
+ static inline V3_800543F8 *sub_800543F8(void *a, void *b) {
++#ifdef TARGET_WII
++    /* Returned by address and copied at once by every caller. A local's
++       address is not valid after the return: GCC returns a null pointer. */
++    static V3_800543F8 r;
++#else
+     V3_800543F8 r;
++#endif
+ 
+     func_80046FBC(&r, a, b);
+     return &r;
+@@ -384,7 +394,12 @@ G2:
+                 }
+                 b = bonus_800543F8(c, sum, I32(0xDA4) * 2);
+                 if (b > 0) {
++#ifdef TARGET_WII
++                    /* The original passes the bonus on in a2. */
++                    func_800696B0(I32(0x510), c, b);
++#else
+                     func_800696B0(I32(0x510), c);
++#endif
+                 }
+             }
+             func_8004D048(c, 5, 0x1633);
+diff --git a/src/funcs/func_8005C494.c b/src/funcs/func_8005C494.c
+index ad0de44..4dd5aa8 100644
+--- a/src/funcs/func_8005C494.c
++++ b/src/funcs/func_8005C494.c
+@@ -1,9 +1,18 @@
+ #include "common.h"
++/* TARGET_WII pass func_8004D2D4: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++extern void func_8004D2D4(s32);
++#else
+ extern void func_8004D2D4(void);
++#endif
+ extern void func_8004A204(s32, s32, s32, s32, s32);
+ 
+ void func_8005C494(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4) {
++#ifdef TARGET_WII
++    func_8004D2D4(a0);
++#else
+     func_8004D2D4();
++#endif
+     func_8004A204(a0, a1, a2, a3, a4);
+ }
+diff --git a/src/funcs/func_8005C500.c b/src/funcs/func_8005C500.c
+index f10e633..db3d34b 100644
+--- a/src/funcs/func_8005C500.c
++++ b/src/funcs/func_8005C500.c
+@@ -1,9 +1,18 @@
+ #include "common.h"
++/* TARGET_WII pass func_8004D2D4: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++extern void func_8004D2D4(s32);
++#else
+ extern void func_8004D2D4(void);
++#endif
+ extern void func_8004A204(s32, s32, s32, s32, s32);
+ 
+ void func_8005C500(s32 a0, s32 a1, s32 a2, s32 a3) {
++#ifdef TARGET_WII
++    func_8004D2D4(a0);
++#else
+     func_8004D2D4();
++#endif
+     func_8004A204(a0, a1, a2, a3, -1);
+ }
+diff --git a/src/funcs/func_8005C5BC.c b/src/funcs/func_8005C5BC.c
+index fd2e186..b3212a8 100644
+--- a/src/funcs/func_8005C5BC.c
++++ b/src/funcs/func_8005C5BC.c
+@@ -1,9 +1,18 @@
+ #include "common.h"
++/* TARGET_WII pass func_8004D2D4: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++void func_8004D2D4(s32);
++#else
+ void func_8004D2D4(void);
++#endif
+ void func_8004A204(s32, s32, s32, s32, s32);
+ 
+ void func_8005C5BC(s32 arg0, s32 arg1) {
++#ifdef TARGET_WII
++    func_8004D2D4(arg0);
++#else
+     func_8004D2D4();
++#endif
+     func_8004A204(arg0, arg1, 0, -1, -1);
+ }
+diff --git a/src/funcs/func_8005C77C.c b/src/funcs/func_8005C77C.c
+index 1fa7b2b..9391b58 100644
+--- a/src/funcs/func_8005C77C.c
++++ b/src/funcs/func_8005C77C.c
+@@ -1,7 +1,20 @@
+ #include "common.h"
++/* TARGET_WII pass func_8004638C: the original leaves a0, a1 as this function received them (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++extern void func_8004638C(s32, s32);
++#else
+ extern void func_8004638C(void);
++#endif
+ 
++#ifdef TARGET_WII
++void func_8005C77C(s32 thps_a0, s32 thps_a1) {
++#else
+ void func_8005C77C(void) {
++#endif
++#ifdef TARGET_WII
++    func_8004638C(thps_a0, thps_a1);
++#else
+     func_8004638C();
++#endif
+ }
+diff --git a/src/funcs/func_8005CCD8.c b/src/funcs/func_8005CCD8.c
+index 508bf65..b155ff7 100644
+--- a/src/funcs/func_8005CCD8.c
++++ b/src/funcs/func_8005CCD8.c
+@@ -1,11 +1,20 @@
+ #include "common.h"
++/* TARGET_WII pass func_80082CB0: the original leaves a0, a1 as this function received them (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_80082CB0(void *, s32);                            /* extern */
++#else
+ s32 func_80082CB0();                            /* extern */
++#endif
+ extern void *D_800D6180;
+ extern u16 D_800D7234;
+ extern void *D_800DAD8C;
+ 
++#ifdef TARGET_WII
++void func_8005CCD8(void *arg0, s32 thps_a1) {
++#else
+ void func_8005CCD8(void *arg0) {
++#endif
+     u16 temp_v0;
+     void *var_v0;
+     void *var_v0_2;
+@@ -37,5 +46,9 @@ void func_8005CCD8(void *arg0) {
+         }
+     }
+     (*(u16 *)((u8 *)(arg0) + 0x8A)) = (u16) D_800D7234;
++#ifdef TARGET_WII
++    func_80082CB0(arg0, thps_a1);
++#else
+     func_80082CB0();
++#endif
+ }
+diff --git a/src/funcs/func_80062EBC.c b/src/funcs/func_80062EBC.c
+index acc5852..269b322 100644
+--- a/src/funcs/func_80062EBC.c
++++ b/src/funcs/func_80062EBC.c
+@@ -9,10 +9,21 @@ typedef struct {
+ extern s32 D_800DE318;
+ extern Slot D_800DADA4[];
+ extern s32 D_800DAD94;
++#ifdef TARGET_WII
++extern void func_80062A90(s32, s32, s32);
++#else
+ extern void func_80062A90(void);
++#endif
+ 
+ void func_80062EBC(void) {
+     while (D_800DE318 != 0 || D_800DADA4[D_800DAD94].b != 0) {
++#ifdef TARGET_WII
++        /* The original leaves whatever it has in a0-a2. Nothing reads them:
++           func_80062A90 only passes a2 on, to func_8008486C, which takes two
++           arguments. */
++        func_80062A90(0, 0, 0);
++#else
+         func_80062A90();
++#endif
+     }
+ }
+diff --git a/src/funcs/func_80065910.c b/src/funcs/func_80065910.c
+index 9dbe588..1b0de7a 100644
+--- a/src/funcs/func_80065910.c
++++ b/src/funcs/func_80065910.c
+@@ -1,4 +1,5 @@
+ #include "common.h"
++/* TARGET_WII pass func_8004706C: the original leaves a1 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     f32 x;
+@@ -8,7 +9,11 @@ typedef struct {
+ 
+ Vec3 func_80046E04(Vec3 *, f32 *);
+ Vec3 func_80046FBC(Vec3 *, Vec3 *);
++#ifdef TARGET_WII
++s32 func_8004706C(Vec3 *, Vec3 *);
++#else
+ s32 func_8004706C(Vec3 *);
++#endif
+ 
+ void func_80065910(u8 *arg0, Vec3 *arg1, f32 arg2) {
+     Vec3 *p;
+@@ -16,7 +21,11 @@ void func_80065910(u8 *arg0, Vec3 *arg1, f32 arg2) {
+     Vec3 d;
+ 
+     p = (Vec3 *)(arg0 + 0x2FC);
++#ifdef TARGET_WII
++    if (func_8004706C(p, arg1) != 0) {
++#else
+     if (func_8004706C(p) != 0) {
++#endif
+         *p = *arg1;
+         d = func_80046FBC(p, (Vec3 *)(arg0 + 4));
+         r = func_80046E04(&d, &arg2);
+diff --git a/src/funcs/func_800659B8.c b/src/funcs/func_800659B8.c
+index f3ffcf3..9452a8d 100644
+--- a/src/funcs/func_800659B8.c
++++ b/src/funcs/func_800659B8.c
+@@ -1,4 +1,5 @@
+ #include "common.h"
++/* TARGET_WII pass func_8004706C: the original leaves a1 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     s32 x;
+@@ -6,10 +7,18 @@ typedef struct {
+     s32 z;
+ } V3;
+ 
++#ifdef TARGET_WII
++s32 func_8004706C(void *, V3 *);
++#else
+ s32 func_8004706C(void *);
++#endif
+ 
+ void func_800659B8(u8 *a, V3 *b) {
++#ifdef TARGET_WII
++    if (func_8004706C(a + 0x2FC, b)) {
++#else
+     if (func_8004706C(a + 0x2FC)) {
++#endif
+         *(V3 *)(a + 0x2FC) = *b;
+         *(s32 *)(a + 0x2A4) |= 1;
+     }
+diff --git a/src/funcs/func_80065BF4.c b/src/funcs/func_80065BF4.c
+index f10c290..22405b3 100644
+--- a/src/funcs/func_80065BF4.c
++++ b/src/funcs/func_80065BF4.c
+@@ -1,10 +1,15 @@
+ #include "common.h"
++/* TARGET_WII pass func_80072DFC: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ s32 func_8004B204(void *, s32);                     /* extern */
+ s32 func_8004B22C(void *, s32);                 /* extern */
+ s32 func_8004B30C(void *, void *);           /* extern */
+ s32 func_8004B468(void *, s32);                 /* extern */
++#ifdef TARGET_WII
++s32 func_80072DFC(void *);                            /* extern */
++#else
+ s32 func_80072DFC();                            /* extern */
++#endif
+ extern s32 D_8001CB18;
+ extern s32 D_800D6180;
+ extern s32 D_800D61A0;
+@@ -13,7 +18,11 @@ extern s32 D_800DACB8;
+ void *func_80065BF4(void *arg0, s32 arg1, s16 arg2) {
+     void *head;
+ 
++#ifdef TARGET_WII
++    func_80072DFC(arg0);
++#else
+     func_80072DFC();
++#endif
+     (*(void **)((u8 *)(arg0) + 0x48)) = &D_8001CB18;
+     (*(s32 *)((u8 *)(arg0) + 0x310)) = (s32) D_800D61A0;
+     func_8004B468(arg0, D_800DACB8);
+diff --git a/src/funcs/func_800670E8.c b/src/funcs/func_800670E8.c
+index 60a65f7..44ff2a9 100644
+--- a/src/funcs/func_800670E8.c
++++ b/src/funcs/func_800670E8.c
+@@ -1,8 +1,13 @@
+ #include "common.h"
++/* TARGET_WII pass func_80066C40: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ u32 func_80047C34(s32, void *);                     /* extern */
+ s32 func_800669CC(void *);                      /* extern */
++#ifdef TARGET_WII
++s32 func_80066C40(void *);                            /* extern */
++#else
+ s32 func_80066C40();                            /* extern */
++#endif
+ extern void *D_800D61A8;
+ extern s32 D_800DE524;
+ extern s32 D_800DE7A0;
+@@ -13,7 +18,11 @@ void func_800670E8(void *arg0) {
+     s32 mask;
+     void *temp_v0;
+ 
++#ifdef TARGET_WII
++    func_80066C40(arg0);
++#else
+     func_80066C40();
++#endif
+     if (D_800DE9A8 == 1) {
+         if (!((*(u16 *)((u8 *)(arg0) + 0)) & 1)) {
+             var_v0 = (u32) (*(u32 *)((u8 *)(arg0) + 0x164)) < 0x1F41U;
+diff --git a/src/funcs/func_80068E6C.c b/src/funcs/func_80068E6C.c
+index d9c5597..ade2f86 100644
+--- a/src/funcs/func_80068E6C.c
++++ b/src/funcs/func_80068E6C.c
+@@ -1,7 +1,12 @@
+ #include "common.h"
++/* TARGET_WII pass func_8009E334: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ extern u8 *D_800DC5C0;
++#ifdef TARGET_WII
++void func_8009E334(u8 *);
++#else
+ void func_8009E334(void);
++#endif
+ 
+ void func_80068E6C(u8 *arg0, s32 arg1) {
+     u8 *p;
+@@ -17,6 +22,10 @@ void func_80068E6C(u8 *arg0, s32 arg1) {
+         *(u8 **)(p + 0x1C) = *(u8 **)(arg0 + 0x1C);
+     }
+     if (arg1 & 1) {
++#ifdef TARGET_WII
++        func_8009E334(arg0);
++#else
+         func_8009E334();
++#endif
+     }
+ }
+diff --git a/src/funcs/func_8006A16C.c b/src/funcs/func_8006A16C.c
+index 2c9eaaf..e5f3617 100644
+--- a/src/funcs/func_8006A16C.c
++++ b/src/funcs/func_8006A16C.c
+@@ -1,14 +1,27 @@
+ #include "common.h"
++/* TARGET_WII pass func_800635D8: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_800635D8(s32);                                /* extern */
++#else
+ s32 func_800635D8();                                /* extern */
++#endif
+ extern void *D_800DC5E0;
+ 
++#ifdef TARGET_WII
++s32 func_8006A16C(s32 thps_a0) {
++#else
+ s32 func_8006A16C(void) {
++#endif
+     s32 temp_a0;
+     s32 var_v0;
+     void *var_v1;
+ 
++#ifdef TARGET_WII
++    temp_a0 = func_800635D8(thps_a0);
++#else
+     temp_a0 = func_800635D8();
++#endif
+     var_v1 = D_800DC5E0;
+     if (var_v1 != NULL) {
+ loop_1:
+diff --git a/src/funcs/func_8006A1C0.c b/src/funcs/func_8006A1C0.c
+index 53e8def..797749a 100644
+--- a/src/funcs/func_8006A1C0.c
++++ b/src/funcs/func_8006A1C0.c
+@@ -1,7 +1,12 @@
+ #include "common.h"
++/* TARGET_WII pass func_8009E334: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ extern u8 *D_800DC5E0;
++#ifdef TARGET_WII
++void func_8009E334(u8 *);
++#else
+ void func_8009E334(void);
++#endif
+ 
+ void func_8006A1C0(u8 *arg0, s32 arg1) {
+     u8 *prev = NULL;
+@@ -16,6 +21,10 @@ void func_8006A1C0(u8 *arg0, s32 arg1) {
+         D_800DC5E0 = *(u8 **)(arg0 + 0xC);
+     }
+     if (arg1 & 1) {
++#ifdef TARGET_WII
++        func_8009E334(arg0);
++#else
+         func_8009E334();
++#endif
+     }
+ }
+diff --git a/src/funcs/func_8006C7D4.c b/src/funcs/func_8006C7D4.c
+index e8273d6..28e068f 100644
+--- a/src/funcs/func_8006C7D4.c
++++ b/src/funcs/func_8006C7D4.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 -fno-schedule-insns -fno-schedule-insns2 */
+ #include "common.h"
++/* TARGET_WII pass func_80073340: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ s32 func_80022F6C(s32, s32, s32, s32);
+ void func_80024B88(void *, s32, s32, s32);
+@@ -12,7 +13,11 @@ void func_800654C8(void);
+ void func_8006A994(s32);
+ void func_8006AB44(void *, s32, s32, s32);
+ void func_8006B78C(void *, s32);
++#ifdef TARGET_WII
++void func_80073340(u8 *);
++#else
+ void func_80073340(void);
++#endif
+ void func_8007D6B8(s16 *);
+ void func_8007D6E0(s16 *);
+ void func_800916B0(void *);
+@@ -64,7 +69,11 @@ void func_8006C7D4(u8 *arg0) {
+     s32 a;
+     s32 b;
+ 
++#ifdef TARGET_WII
++    func_80073340(arg0);
++#else
+     func_80073340();
++#endif
+     if (arg0 == D_800D61A8) {
+         s = &D_800DC618;
+     } else {
+diff --git a/src/funcs/func_8006FBE0.c b/src/funcs/func_8006FBE0.c
+index 439cc1b..0f52f38 100644
+--- a/src/funcs/func_8006FBE0.c
++++ b/src/funcs/func_8006FBE0.c
+@@ -1,4 +1,5 @@
+ #include "common.h"
++/* TARGET_WII pass func_80072DFC: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     u8 pad0[4];
+@@ -26,7 +27,11 @@ typedef struct {
+     u16 unk2;
+ } Info6FBE0;
+ 
++#ifdef TARGET_WII
++void func_80072DFC(Obj6FBE0 *);
++#else
+ void func_80072DFC(void);
++#endif
+ void func_8004B468();
+ void func_8004B30C();
+ void func_8004AE2C(Obj6FBE0 *, s32, s32);
+@@ -56,7 +61,11 @@ Obj6FBE0 *func_8006FBE0(Obj6FBE0 *a0, s32 arg1, s32 a2, s32 arg3) {
+     id = arg1;
+     arg2 = a2;
+     id3 = arg3;
++#ifdef TARGET_WII
++    func_80072DFC(a0);
++#else
+     func_80072DFC();
++#endif
+     arg0->unk48 = &D_8001CFC0;
+     arg0->unk3A = id3;
+     snd = -1;
+diff --git a/src/funcs/func_800721DC.c b/src/funcs/func_800721DC.c
+index 396685a..17c5899 100644
+--- a/src/funcs/func_800721DC.c
++++ b/src/funcs/func_800721DC.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 -fno-schedule-insns -fno-schedule-insns2 */
+ #include "common.h"
++/* TARGET_WII pass func_8004AE80: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct State800721DC {
+     u16 unk0;
+@@ -31,7 +32,11 @@ typedef struct State800721DC {
+     s32 unk328;
+ } State800721DC;
+ 
++#ifdef TARGET_WII
++void func_8004AE80(State800721DC *);                                  /* extern */
++#else
+ void func_8004AE80();                                  /* extern */
++#endif
+ s32 func_8004B204(void *, s32);                     /* extern */
+ s32 func_8004B22C(void *, s32);                       /* extern */
+ void func_8004B30C(void *, void *);                       /* extern */
+@@ -44,7 +49,11 @@ extern u8 D_800DDC60;
+ State800721DC *func_800721DC(State800721DC *arg0, s32 arg1, s16 arg2) {
+     s32 temp_v0;
+ 
++#ifdef TARGET_WII
++    func_8004AE80(arg0);
++#else
+     func_8004AE80();
++#endif
+     arg0->unk48 = &D_8001D2E0;
+     D_800DDC50 += 1;
+     arg0->unk15E = 0xFFFF;
+diff --git a/src/funcs/func_8007CBC8.c b/src/funcs/func_8007CBC8.c
+index 5a668c9..fdd51eb 100644
+--- a/src/funcs/func_8007CBC8.c
++++ b/src/funcs/func_8007CBC8.c
+@@ -1,10 +1,19 @@
+ #include "common.h"
++/* TARGET_WII pass func_80079E9C: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_80079E9C(void *);                            /* extern */
++#else
+ s32 func_80079E9C();                            /* extern */
++#endif
+ extern u8 D_8001E170;
+ 
+ void *func_8007CBC8(void *arg0) {
++#ifdef TARGET_WII
++    func_80079E9C(arg0);
++#else
+     func_80079E9C();
++#endif
+     (*(u8 **)((u8 *)arg0 + 0x44)) = &D_8001E170;
+     return arg0;
+ }
+diff --git a/src/funcs/func_8007D134.c b/src/funcs/func_8007D134.c
+index b273629..072f2c3 100644
+--- a/src/funcs/func_8007D134.c
++++ b/src/funcs/func_8007D134.c
+@@ -1,17 +1,26 @@
+ #include "common.h"
++/* TARGET_WII pass func_80079E18: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     s32 x, y, z;
+ } Vec3i_8007D134;
+ 
+ s32 func_80049D60(s32);
++#ifdef TARGET_WII
++void func_80079E18(u8 *);
++#else
+ void func_80079E18();
++#endif
+ extern s32 D_8001E200;
+ 
+ void *func_8007D134(u8 *arg0, Vec3i_8007D134 *arg1, u8 arg2, u8 arg3, u8 arg4, s32 arg5, s32 arg6, s32 arg7, s32 arg8, s32 arg9, s32 arg10) {
+     s32 n;
+ 
++#ifdef TARGET_WII
++    func_80079E18(arg0);
++#else
+     func_80079E18();
++#endif
+     *(s32 **)(arg0 + 0x44) = &D_8001E200;
+     *(Vec3i_8007D134 *)(arg0 + 0x18) = *arg1;
+     if (arg7 != 0) {
+diff --git a/src/funcs/func_8007E5FC.c b/src/funcs/func_8007E5FC.c
+index b05e35b..12f69ea 100644
+--- a/src/funcs/func_8007E5FC.c
++++ b/src/funcs/func_8007E5FC.c
+@@ -1,7 +1,20 @@
+ #include "common.h"
++/* TARGET_WII pass func_8005EA48: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++extern void func_8005EA48(s32);
++#else
+ extern void func_8005EA48(void);
++#endif
+ 
++#ifdef TARGET_WII
++void func_8007E5FC(s32 thps_a0) {
++#else
+ void func_8007E5FC(void) {
++#endif
++#ifdef TARGET_WII
++    func_8005EA48(thps_a0);
++#else
+     func_8005EA48();
++#endif
+ }
+diff --git a/src/funcs/func_80082AC4.c b/src/funcs/func_80082AC4.c
+index 5339aaa..3ca0e21 100644
+--- a/src/funcs/func_80082AC4.c
++++ b/src/funcs/func_80082AC4.c
+@@ -7,7 +7,12 @@ s32 func_8004A89C(s32 *);                       /* extern */
+ s32 func_8004AB58();                            /* extern */
+ s32 func_8004ACF0(s32 *);                       /* extern */
+ s32 func_8004AD90(s32);                         /* extern */
++#ifdef TARGET_WII
++/* Called with what an earlier call left in a0-a2; it reads none of them. */
++s32 func_80062A90(s32, s32, s32);
++#else
+ s32 func_80062A90();                            /* extern */
++#endif
+ s32 func_80068988();                            /* extern */
+ s32 func_8006A148();                            /* extern */
+ s32 func_8006D4B0();                            /* extern */
+@@ -77,7 +82,11 @@ void func_80082AC4(void) {
+         func_80046524();
+         func_8006D4B0();
+         if (D_800DE84C == 0) {
++#ifdef TARGET_WII
++            func_80062A90(0, 0, 0);
++#else
+             func_80062A90();
++#endif
+             func_80079728();
+         }
+     }
+diff --git a/src/funcs/func_80084B2C.c b/src/funcs/func_80084B2C.c
+index 3686c35..4b164b5 100644
+--- a/src/funcs/func_80084B2C.c
++++ b/src/funcs/func_80084B2C.c
+@@ -1,9 +1,22 @@
+ /* cflags: -O2 -fno-schedule-insns -fno-schedule-insns2 */
+ #include "common.h"
++/* TARGET_WII pass func_80084AA8: the original leaves a1 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_80084AA8(s32, s32);
++#else
+ s32 func_80084AA8(s32);
++#endif
+ void func_8009B7D8(s32, s32, s32, s32);
+ 
++#ifdef TARGET_WII
++void func_80084B2C(s32 arg0, s32 thps_a1) {
++#else
+ void func_80084B2C(s32 arg0) {
++#endif
++#ifdef TARGET_WII
++    func_8009B7D8(arg0, arg0, func_80084AA8(arg0, thps_a1), 8);
++#else
+     func_8009B7D8(arg0, arg0, func_80084AA8(arg0), 8);
++#endif
+ }
+diff --git a/src/funcs/func_80086D60.c b/src/funcs/func_80086D60.c
+index e944c49..c3af986 100644
+--- a/src/funcs/func_80086D60.c
++++ b/src/funcs/func_80086D60.c
+@@ -1,14 +1,27 @@
+ #include "common.h"
++/* TARGET_WII pass func_8009FD60: the original leaves a1 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++void func_8009FD60(void *, s32);                            /* extern */
++#else
+ void func_8009FD60(void *);                            /* extern */
++#endif
+ 
++#ifdef TARGET_WII
++void func_80086D60(void *arg0, s32 thps_a1) {
++#else
+ void func_80086D60(void *arg0) {
++#endif
+     *(f32 *) ((u8 *) arg0 + 0x8) = 20.0f;
+     *(f32 *) ((u8 *) arg0 + 0xC) = 20.0f;
+     *(f32 *) ((u8 *) arg0 + 0x10) = 0.1f;
+     *(f32 *) ((u8 *) arg0 + 0x14) = 0.1f;
+     *(s32 *) ((u8 *) arg0 + 0x20) = 0;
++#ifdef TARGET_WII
++    func_8009FD60((u8 *) arg0 + 0x8C, thps_a1);
++#else
+     func_8009FD60((u8 *) arg0 + 0x8C);
++#endif
+     *(s32 *) ((u8 *) arg0 + 0x18) = 0;
+     *(s32 *) ((u8 *) arg0 + 0x4) = 1;
+ }
+diff --git a/src/funcs/func_800965D0.c b/src/funcs/func_800965D0.c
+index 70c1eec..aa62bb4 100644
+--- a/src/funcs/func_800965D0.c
++++ b/src/funcs/func_800965D0.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 -fno-schedule-insns -fno-schedule-insns2 */
+ #include "common.h"
++/* TARGET_WII pass func_8004A08C: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     s32 x, y, z;
+@@ -54,7 +55,11 @@ typedef struct {
+ } Ped_800965D0;
+ 
+ s32 func_80049D60(s32);
++#ifdef TARGET_WII
++void func_8004A08C(Ped_800965D0 *);
++#else
+ void func_8004A08C();
++#endif
+ void func_8004B30C(Ped_800965D0 *, s32 *);
+ void func_8004B468(Ped_800965D0 *, s32 *);
+ s16 func_80063654(s32, u8);
+@@ -69,7 +74,11 @@ extern s32 D_800DE7A0;
+ extern s32 D_800E93E0;
+ 
+ Ped_800965D0 *func_800965D0(Ped_800965D0 *p, u16 type, V3_800965D0 *pos, V3_800965D0 *v2, s32 a4, s32 a5, V3_800965D0 *v6, s32 a7, s16 a8) {
++#ifdef TARGET_WII
++    func_8004A08C(p);
++#else
+     func_8004A08C();
++#endif
+     p->vt = &D_800207E0;
+     p->unk238 = a4;
+     p->unk23C = a4;
+diff --git a/src/funcs/func_8009B898.c b/src/funcs/func_8009B898.c
+index 67ce812..3b1aa0a 100644
+--- a/src/funcs/func_8009B898.c
++++ b/src/funcs/func_8009B898.c
+@@ -1,7 +1,12 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_8009B988: the original leaves a0, a1 as this function received them (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_8009B988(void *, s32);
++#else
+ s32 func_8009B988();
++#endif
+ s32 func_8009B9A0(s32 **, s32, s32);
+ s32 func_8009E8F0(s32 *, s32, s32);
+ s32 func_8009ECF8(s32 *, s32);
+@@ -15,7 +20,11 @@ s32 func_8009B898(void *arg0, s32 arg1, s32 count) {
+     s32 total;
+     s32 buf;
+ 
++#ifdef TARGET_WII
++    base = *(s32 *)((u8 *)arg0 + 4) + func_8009B988(arg0, arg1);
++#else
+     base = *(s32 *)((u8 *)arg0 + 4) + func_8009B988();
++#endif
+     if (count == -1) {
+         buf = func_8009E8F0(&D_800EA110, 4, 8);
+         if (buf == 0) {
+diff --git a/src/funcs/func_8009BD70.c b/src/funcs/func_8009BD70.c
+index 7deb78b..9cac5f1 100644
+--- a/src/funcs/func_8009BD70.c
++++ b/src/funcs/func_8009BD70.c
+@@ -1,5 +1,8 @@
+ /* cflags: -O2 */
+ #include "common.h"
++#ifdef TARGET_WII
++#include <stdarg.h>
++#endif
+ 
+ #define VA_ARG(ap, T) (((T *)(ap = (char *)((__alignof__(T) > 4 ? ((s32)ap + 7) & -8 : ((s32)ap + 3) & -4) + ((sizeof(T) + 3) & -4))))[-1])
+ 
+@@ -42,7 +45,16 @@ s32 func_8009BD70(Mgr *arg0, char *name, ...) {
+     char *n;
+     s32 c;
+ 
++#ifdef TARGET_WII
++    /* The arguments walked from the stack after name: on the Wii they come
++       through the C library's va_list. */
++    va_list va;
++    va_start(va, name);
++#undef VA_ARG
++#define VA_ARG(ap, T) va_arg(va, T)
++#else
+     ap = (char *)(&name + 1);
++#endif
+     found = -1;
+     for (i = 0; i < 8; i++) {
+         s = &arg0->slots[i];
+@@ -69,10 +81,17 @@ s32 func_8009BD70(Mgr *arg0, char *name, ...) {
+         e->f1C = VA_ARG(ap, double);
+         e->f20 = VA_ARG(ap, double);
+         e->i28 = VA_ARG(ap, s32);
++#ifdef TARGET_WII
++        e->i24 = (u8)VA_ARG(ap, s32);
++#else
+         e->i24 = VA_ARG(ap, u8);
++#endif
+         e->f10 = e->f1C;
+     }
+     arg0->unkE20++;
++#ifdef TARGET_WII
++    va_end(va);
++#endif
+     return found;
+     }
+     return -1;
+diff --git a/src/funcs/func_8009C348.c b/src/funcs/func_8009C348.c
+index 6602402..5334cbe 100644
+--- a/src/funcs/func_8009C348.c
++++ b/src/funcs/func_8009C348.c
+@@ -1,12 +1,25 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800A73EC: the original leaves a1 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++extern void func_800A73EC(s32, s32);
++#else
+ extern void func_800A73EC(s32);
++#endif
+ extern void func_800A7AF8(s32, s32, s32, s32, s32);
+ extern void func_800A7B10(s32, s32, s32, s32, s32);
+ 
++#ifdef TARGET_WII
++void func_8009C348(s32 arg0, s32 thps_a1) {
++#else
+ void func_8009C348(s32 arg0) {
++#endif
++#ifdef TARGET_WII
++    func_800A73EC(arg0, thps_a1);
++#else
+     func_800A73EC(arg0);
++#endif
+     func_800A7AF8(arg0, 0, 0, 0, 0xFF);
+     func_800A7B10(arg0, 0, 0, 0, 0xFF);
+ }
+diff --git a/src/funcs/func_8009E3A0.c b/src/funcs/func_8009E3A0.c
+index 378dbd0..9634686 100644
+--- a/src/funcs/func_8009E3A0.c
++++ b/src/funcs/func_8009E3A0.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_8009E0F0: the original leaves a2 as this function received it (static_checks arg-count). */
+ 
+ typedef struct Blk {
+     s32 unk0;
+@@ -21,7 +22,11 @@ typedef struct {
+     s32 unk18;
+ } Heap;
+ 
++#ifdef TARGET_WII
++void func_8009E0F0(s32, s32, s32);
++#else
+ void func_8009E0F0(s32, s32);
++#endif
+ s32 func_8009E358(s32, s32);
+ void func_80001EC0(s32, s32, s32);
+ void func_80005070(s32, s32, s32);
+@@ -38,7 +43,11 @@ void func_8009E3A0(Heap *arg0, s32 base, s32 size) {
+     s32 mq;
+     Blk *b;
+ 
++#ifdef TARGET_WII
++    func_8009E0F0(base, 0, size);
++#else
+     func_8009E0F0(base, 0);
++#endif
+     p = (base + 3) & ~3;
+     q = p + 0x1C;
+     size -= q - base;
+diff --git a/src/funcs/func_800A0870.c b/src/funcs/func_800A0870.c
+index b7ca983..0b0c266 100644
+--- a/src/funcs/func_800A0870.c
++++ b/src/funcs/func_800A0870.c
+@@ -1,16 +1,25 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800A3194: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ extern s32 func_800A0760(u8 *, s32);
+ extern void func_800A0C6C(u8 *, s32);
++#ifdef TARGET_WII
++extern void func_800A3194(u8 *);
++#else
+ extern void func_800A3194(void);
++#endif
+ extern void func_800A3750(u8 *, s32, s32, s32, s32, u8 *, s32);
+ 
+ void func_800A0870(u8 *arg0, s32 arg1, s32 arg2) {
+     s32 v;
+ 
+     *(s32 *)(arg0 + 0x14) = 0;
++#ifdef TARGET_WII
++    func_800A3194(arg0);
++#else
+     func_800A3194();
++#endif
+     v = func_800A0760(arg0, arg1);
+     func_800A0C6C(arg0, arg2);
+     func_800A3750(arg0, v, *(s32 *)(arg0 + 0x434), 0, 0, arg0 + 0x444, 0);
+diff --git a/src/funcs/func_800A0D4C.c b/src/funcs/func_800A0D4C.c
+index 9817bc6..ce44d8b 100644
+--- a/src/funcs/func_800A0D4C.c
++++ b/src/funcs/func_800A0D4C.c
+@@ -1,7 +1,12 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800A3194: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++extern void func_800A3194(s32 *);
++#else
+ extern void func_800A3194(void);
++#endif
+ extern s32 D_800EA550;
+ 
+ s32 func_800A0D4C(s32 *arg0) {
+@@ -12,7 +17,11 @@ s32 func_800A0D4C(s32 *arg0) {
+     case 1:
+         s = *arg0;
+         if (s == 10 || s == 12) {
++#ifdef TARGET_WII
++            func_800A3194(arg0);
++#else
+             func_800A3194();
++#endif
+             D_800EA550 = 0;
+             return 1;
+         }
+@@ -24,7 +33,11 @@ s32 func_800A0D4C(s32 *arg0) {
+     default:
+         return 0;
+     }
++#ifdef TARGET_WII
++    func_800A3194(arg0);
++#else
+     func_800A3194();
++#endif
+     D_800EA550 = 0;
+     return 1;
+ }
+diff --git a/src/funcs/func_800A2438.c b/src/funcs/func_800A2438.c
+index 728d8dd..bd53586 100644
+--- a/src/funcs/func_800A2438.c
++++ b/src/funcs/func_800A2438.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800A059C: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     u32 w0;
+@@ -79,7 +80,11 @@ void func_80004ED0(void *, s32, s32);
+ void func_800057E4(char *, char *, ...);
+ void func_800074F0(void *);
+ void func_80007574(PadA2438 *);
++#ifdef TARGET_WII
++void func_800A059C(MenuA2438 *);
++#else
+ void func_800A059C(void);
++#endif
+ void func_800A05D8(MenuA2438 *);
+ s32 func_800A05F8(MenuA2438 *, s32, s32);
+ s32 func_800A0670(MenuA2438 *, s32, s32);
+@@ -124,7 +129,11 @@ void func_800A2438(MenuA2438 *m) {
+     s32 dy;
+     u8 st;
+ 
++#ifdef TARGET_WII
++    func_800A059C(m);
++#else
+     func_800A059C();
++#endif
+     func_800074F0(m->ctrl);
+     func_80004ED0(m->ctrl, 0, 1);
+     func_80007574(pads);
+diff --git a/src/funcs/func_800A3250.c b/src/funcs/func_800A3250.c
+index 49e8eac..3fb3ed7 100644
+--- a/src/funcs/func_800A3250.c
++++ b/src/funcs/func_800A3250.c
+@@ -2,7 +2,17 @@
+ #include "common.h"
+ 
+ void func_800A0C6C(u8 *, s32);
++#ifdef TARGET_WII
++/* func_800A3750 takes the float as its bits (func_800A3750.c). */
++extern void thps_800A3750_bits(void *, void *, s32, s32, s32, void *, s32) __asm__("func_800A3750");
++static void func_800A3750(void * a, void *b, s32 c, s32 d, s32 e, void *f, f32 g) {
++    union { f32 f; s32 i; } u;
++    u.f = g;
++    thps_800A3750_bits(a, b, c, d, e, f, u.i);
++}
++#else
+ void func_800A3750(void *, void *, s32, s32, s32, void *, f32);
++#endif
+ extern u8 D_8002100C[];
+ extern u8 D_80021024[];
+ extern s32 D_800EA550;
+diff --git a/src/funcs/func_800A3378.c b/src/funcs/func_800A3378.c
+index 0b3e978..5240e34 100644
+--- a/src/funcs/func_800A3378.c
++++ b/src/funcs/func_800A3378.c
+@@ -34,7 +34,17 @@ extern void func_800A0C6C(Obj800A3378 *, s32);
+ extern void func_800A0D0C(Obj800A3378 *, char *);
+ extern void func_800A2FE0(Obj800A3378 *, void *, s32, void *, s32);
+ extern void func_800A3194(Obj800A3378 *);
++#ifdef TARGET_WII
++/* func_800A3750 takes the float as its bits (func_800A3750.c). */
++extern void thps_800A3750_bits(Obj800A3378 *, void *, s32, s32, s32, void *, s32) __asm__("func_800A3750");
++static void func_800A3750(Obj800A3378 * a, void *b, s32 c, s32 d, s32 e, void *f, f32 g) {
++    union { f32 f; s32 i; } u;
++    u.f = g;
++    thps_800A3750_bits(a, b, c, d, e, f, u.i);
++}
++#else
+ extern void func_800A3750(Obj800A3378 *, char *, s32, s32, s32, void *, f32);
++#endif
+ extern char D_80020EC0[];
+ extern char D_80020EC8[];
+ extern char D_80021044[];
+diff --git a/src/funcs/func_800A3750.c b/src/funcs/func_800A3750.c
+index 3f3f0ed..e9eafc8 100644
+--- a/src/funcs/func_800A3750.c
++++ b/src/funcs/func_800A3750.c
+@@ -2,9 +2,24 @@
+ #include "common.h"
+ typedef struct { s32 a; s32 b; f32 c; } Arg3750;
+ extern s32 D_800EA550;
++#ifdef TARGET_WII
++/* arg4, a 12-byte struct by value, came in MIPS's stack slots 5-7, which the
++   callers fill as three scalars; the PowerPC passes a struct by address. The
++   float comes as its bits (most callers pass the integer 0). */
++void func_800A3750(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4a, s32 arg4b, s32 arg4c) {
++    union { s32 i; f32 f; } cbits;
++    Arg3750 arg4;
++    s32 a, b;
++    f32 c;
++    cbits.i = arg4c;
++    arg4.a = arg4a;
++    arg4.b = arg4b;
++    arg4.c = cbits.f;
++#else
+ void func_800A3750(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, Arg3750 arg4) {
+     s32 a, b;
+     f32 c;
++#endif
+     *(s32 *)(arg0 + 0x494) = arg1;
+     *(s32 *)(arg0 + 0x434) = arg2;
+     *(s32 *)(arg0 + 0x430) = arg3;
+diff --git a/src/funcs/func_800A4C84.c b/src/funcs/func_800A4C84.c
+index a9b83b6..84b437b 100644
+--- a/src/funcs/func_800A4C84.c
++++ b/src/funcs/func_800A4C84.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800A602C: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     u32 w0;
+@@ -15,13 +16,21 @@ typedef struct {
+     u16 unk650;
+ } S800A4C84;
+ 
++#ifdef TARGET_WII
++void func_800A602C(S800A4C84 *);
++#else
+ void func_800A602C(void);
++#endif
+ extern s32 D_800F32B8;
+ extern Gfx800A4C84 *D_800F36A4;
+ 
+ void func_800A4C84(S800A4C84 *arg0) {
+     if (arg0->unk17C != 0) {
++#ifdef TARGET_WII
++        func_800A602C(arg0);
++#else
+         func_800A602C();
++#endif
+         {
+             Gfx800A4C84 *_g = D_800F36A4++;
+             _g->w0 = 0xDA380007;
+diff --git a/src/funcs/func_800A5A60.c b/src/funcs/func_800A5A60.c
+index a655bba..851f517 100644
+--- a/src/funcs/func_800A5A60.c
++++ b/src/funcs/func_800A5A60.c
+@@ -1,9 +1,14 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800A5EE8: the original leaves a0, a1 as this function received them (static_checks arg-count). */
+ 
+ s32 func_8009E8F0(s32 *, s32, s32);         /* extern */
+ s32 func_8009ECF8(s32 *, s32);              /* extern */
++#ifdef TARGET_WII
++s32 func_800A5EE8(void *, s32);                                /* extern */
++#else
+ s32 func_800A5EE8();                                /* extern */
++#endif
+ s32 func_800A5F00(s32 **, s32, s32);            /* extern */
+ s32 func_800BAFDC(s32 *, s32, s32, s32, s32); /* extern */
+ extern s32 D_800EA110;
+@@ -16,7 +21,11 @@ s32 func_800A5A60(void *arg0, s32 arg1, s32 count) {
+     s32 total;
+     s32 size;
+ 
++#ifdef TARGET_WII
++    base = (*(s32 *)((u8 *)arg0 + 4)) + func_800A5EE8(arg0, arg1);
++#else
+     base = (*(s32 *)((u8 *)arg0 + 4)) + func_800A5EE8();
++#endif
+     if (count == -1) {
+         buf = func_8009E8F0(&D_800EA110, 4, 8);
+         if (buf == 0) {
+diff --git a/src/funcs/func_800A6730.c b/src/funcs/func_800A6730.c
+index 3715f4d..e03692f 100644
+--- a/src/funcs/func_800A6730.c
++++ b/src/funcs/func_800A6730.c
+@@ -1,9 +1,18 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800A6864: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_800A6864(s32);                                  /* extern */
++#else
+ s32 func_800A6864();                                  /* extern */
++#endif
+ 
+ s32 func_800A6730(s32 arg0) {
++#ifdef TARGET_WII
++    func_800A6864(arg0);
++#else
+     func_800A6864();
++#endif
+     return arg0;
+ }
+diff --git a/src/funcs/func_800A6AB0.c b/src/funcs/func_800A6AB0.c
+index 581e67f..b7943d3 100644
+--- a/src/funcs/func_800A6AB0.c
++++ b/src/funcs/func_800A6AB0.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800A6A0C: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     s32 id;
+@@ -15,7 +16,11 @@ typedef struct {
+ } Obj800A6AB0;
+ 
+ extern s32 func_8009E6B4(void *, s32, s32);
++#ifdef TARGET_WII
++extern void func_800A6A0C(Obj800A6AB0 *);
++#else
+ extern void func_800A6A0C(void);
++#endif
+ extern void *func_800B477C(void *, s32);
+ extern u8 D_800EA110[];
+ extern u8 D_800ECFE0[];
+@@ -25,7 +30,11 @@ void func_800A6AB0(Obj800A6AB0 *arg0, s32 arg1, s32 *arg2, f32 *arg3) {
+     s32 i;
+     f32 k;
+ 
++#ifdef TARGET_WII
++    func_800A6A0C(arg0);
++#else
+     func_800A6A0C();
++#endif
+     arg0->count = arg1;
+     arg0->items = (Item800A6AB0 *)func_8009E6B4(D_800EA110, arg1 * sizeof(Item800A6AB0), 4);
+     i = 0;
+diff --git a/src/funcs/func_800A95F0.c b/src/funcs/func_800A95F0.c
+index 39ffa4f..a937b9d 100644
+--- a/src/funcs/func_800A95F0.c
++++ b/src/funcs/func_800A95F0.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800A9D64: the original leaves a1 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     s32 id;
+@@ -23,13 +24,21 @@ typedef struct {
+     Ent800A95F0 ents[200];
+ } Obj800A95F0;
+ 
++#ifdef TARGET_WII
++s32 func_800A9D64(Obj800A95F0 *, s32);
++#else
+ s32 func_800A9D64(Obj800A95F0 *);
++#endif
+ s32 func_800ABEC4(s32);
+ 
+ s32 func_800A95F0(Obj800A95F0 *arg0, s32 i) {
+     s32 j = i;
+ 
++#ifdef TARGET_WII
++    if (arg0->active == 0 || func_800A9D64(arg0, i) == 0) {
++#else
+     if (arg0->active == 0 || func_800A9D64(arg0) == 0) {
++#endif
+         return 0;
+     }
+     func_800ABEC4(arg0->ents[j].unk4);
+diff --git a/src/funcs/func_800A9880.c b/src/funcs/func_800A9880.c
+index c2e43c4..7ba435c 100644
+--- a/src/funcs/func_800A9880.c
++++ b/src/funcs/func_800A9880.c
+@@ -1,14 +1,23 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800A9D64: the original leaves a0, a1 as this function received them (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_800A9D64(void *, s32);                                /* extern */
++#else
+ s32 func_800A9D64();                                /* extern */
++#endif
+ 
+ s32 func_800A9880(void *arg0, s32 arg1, s32 arg2) {
+     s32 temp_v1;
+     void *temp_v0;
+     void *temp_v1_2;
+ 
++#ifdef TARGET_WII
++    if (func_800A9D64(arg0, arg1) != 0) {
++#else
+     if (func_800A9D64() != 0) {
++#endif
+         temp_v1 = (*(s32 *)((u8 *)arg0 + 0x48));
+         if (arg2 >= temp_v1) {
+             if ((arg2 < 0xC8) && (arg1 < temp_v1)) {
+diff --git a/src/funcs/func_800A9958.c b/src/funcs/func_800A9958.c
+index 8ed5ba4..eab62a4 100644
+--- a/src/funcs/func_800A9958.c
++++ b/src/funcs/func_800A9958.c
+@@ -28,7 +28,12 @@ typedef struct {
+ 
+ s32 func_800A9588(Snd_800A9958 *, s32);
+ s32 func_800A95F0(Snd_800A9958 *, s32);
++#ifdef TARGET_WII
++/* The original calls it with a0, a1 still holding s and arg1. */
++s32 func_800A9D64(Snd_800A9958 *, s32);
++#else
+ s32 func_800A9D64();
++#endif
+ s32 func_800AB9E0(s32);
+ s32 func_800ABA60(s32, s32, s32, s32, s32);
+ void func_800ABFC4(s32, s32);
+@@ -47,7 +52,11 @@ s32 func_800A9958(Snd_800A9958 *s, s32 arg1, u8 vol, u8 pan, s32 pitch, u8 fx, u
+     if (s->unk0 == 0) {
+         goto fail;
+     }
++#ifdef TARGET_WII
++    if (func_800A9D64(s, arg1) == 0) {
++#else
+     if (func_800A9D64() == 0) {
++#endif
+         return 0;
+     }
+     if (s->unk533 != 0) {
+diff --git a/src/funcs/func_800A9B98.c b/src/funcs/func_800A9B98.c
+index 75715ae..71f9838 100644
+--- a/src/funcs/func_800A9B98.c
++++ b/src/funcs/func_800A9B98.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 -fno-schedule-insns */
+ #include "common.h"
++/* TARGET_WII pass func_800A9D64: the original leaves a0, a1 as this function received them (static_checks arg-count). */
+ 
+ typedef struct {
+     u8 pad0[0x21];
+@@ -13,10 +14,18 @@ typedef struct {
+     Slot slots[1];
+ } Obj;
+ 
++#ifdef TARGET_WII
++s32 func_800A9D64(Obj *, s32);
++#else
+ s32 func_800A9D64(void);
++#endif
+ 
+ void func_800A9B98(Obj *arg0, s32 arg1, s32 arg2) {
++#ifdef TARGET_WII
++    if (arg0->unk0 != 0 && func_800A9D64(arg0, arg1) != 0) {
++#else
+     if (arg0->unk0 != 0 && func_800A9D64() != 0) {
++#endif
+         arg0->slots[arg1].unk21 = arg2;
+     }
+ }
+diff --git a/src/funcs/func_800A9CA0.c b/src/funcs/func_800A9CA0.c
+index 67615e7..a71280c 100644
+--- a/src/funcs/func_800A9CA0.c
++++ b/src/funcs/func_800A9CA0.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800A9D64: the original leaves a1 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     s32 id;
+@@ -22,11 +23,19 @@ typedef struct {
+     Ent800A9CA0 ents[200];
+ } Obj800A9CA0;
+ 
++#ifdef TARGET_WII
++s32 func_800A9D64(Obj800A9CA0 *, s32);
++#else
+ s32 func_800A9D64(Obj800A9CA0 *);
++#endif
+ f32 func_800ABF14(s32);
+ 
+ void func_800A9CA0(Obj800A9CA0 *arg0, s32 i, s32 arg2, f32 arg3, s8 arg4) {
++#ifdef TARGET_WII
++    if (arg0->active != 0 && func_800A9D64(arg0, i) != 0) {
++#else
+     if (arg0->active != 0 && func_800A9D64(arg0) != 0) {
++#endif
+         if (arg3 == -12.0f) {
+             arg0->ents[i].unk18 = 2.0f * func_800ABF14(arg0->ents[i].id);
+         }
+diff --git a/src/funcs/func_800AA1E8.c b/src/funcs/func_800AA1E8.c
+index 53bd7fc..0528ae0 100644
+--- a/src/funcs/func_800AA1E8.c
++++ b/src/funcs/func_800AA1E8.c
+@@ -1,10 +1,16 @@
+ /* cflags: -O2 */
+ #include "common.h"
+ 
++#ifdef TARGET_WII
++/* The arguments after the last named one, walked from the MIPS stack on the
++   N64: the compiler's own varargs here. */
++#include <stdarg.h>
++#else
+ typedef char *va_list;
+ #define va_start(ap, last) (ap = (char *)&last + sizeof(last))
+ #define va_arg(ap, T) (((T *)(ap = (char *)((((s32)ap + 4 - 1) & -4) + 4)))[-1])
+ #define va_end(ap)
++#endif
+ 
+ typedef struct {
+     u8 pad0[0x6C];
+diff --git a/src/funcs/func_800AA354.c b/src/funcs/func_800AA354.c
+index 01039ac..930b7ba 100644
+--- a/src/funcs/func_800AA354.c
++++ b/src/funcs/func_800AA354.c
+@@ -1,10 +1,16 @@
+ /* cflags: -O2 */
+ #include "common.h"
+ 
++#ifdef TARGET_WII
++/* The arguments after the last named one, walked from the MIPS stack on the
++   N64: the compiler's own varargs here. */
++#include <stdarg.h>
++#else
+ typedef char *va_list;
+ #define va_start(ap, last) (ap = (char *)&last + sizeof(last))
+ #define va_arg(ap, T) (((T *)(ap = (char *)((((s32)ap + 4 - 1) & -4) + 4)))[-1])
+ #define va_end(ap)
++#endif
+ 
+ typedef struct {
+     u8 pad0[0x39C];
+diff --git a/src/funcs/func_800AA4A0.c b/src/funcs/func_800AA4A0.c
+index f7b1bb8..6c4ab15 100644
+--- a/src/funcs/func_800AA4A0.c
++++ b/src/funcs/func_800AA4A0.c
+@@ -1,10 +1,16 @@
+ /* cflags: -O2 */
+ #include "common.h"
+ 
++#ifdef TARGET_WII
++/* The arguments after the last named one, walked from the MIPS stack on the
++   N64: the compiler's own varargs here. */
++#include <stdarg.h>
++#else
+ typedef char *va_list;
+ #define va_start(ap, last) (ap = (char *)&last + sizeof(last))
+ #define va_arg(ap, T) (((T *)(ap = (char *)((((s32)ap + 4 - 1) & -4) + 4)))[-1])
+ #define va_end(ap)
++#endif
+ 
+ typedef struct {
+     u8 unk0;
+diff --git a/src/funcs/func_800AA5E4.c b/src/funcs/func_800AA5E4.c
+index 0b62419..bd08a3b 100644
+--- a/src/funcs/func_800AA5E4.c
++++ b/src/funcs/func_800AA5E4.c
+@@ -1,5 +1,8 @@
+ /* cflags: -O2 */
+ #include "common.h"
++#ifdef TARGET_WII
++#include <stdarg.h>
++#endif
+ 
+ f32 func_8009F228(void);
+ void func_800A9958(s32, s32, s32, s32, f32, s32, s32);
+@@ -16,17 +19,31 @@ void func_800AA5E4(s32 arg0, s32 arg1, f32 arg2, s32 arg3, ...) {
+     u8 *e;
+ 
+     sel = 0;
++#ifdef TARGET_WII
++    /* The choices after arg3, walked from the stack on the N64. */
++    va_list va;
++    va_start(va, arg3);
++    (void)ap;
++#else
+     ap = (char *)(&arg3 + 1);
++#endif
+     if (arg2 <= 0.0f) return;
+     if (1.0f < arg2) return;
+     t = func_8009F228();
+     if (!(t <= arg2)) return;
+     n = (s32)((t / arg2) * (f32)arg3);
+     for (i = 0; i < arg3; i++) {
++#ifdef TARGET_WII
++        sel = va_arg(va, s32);
++#else
+         ap = (char *)(((s32)ap + 3) & ~3) + 4;
+         sel = ((s32 *)ap)[-1];
++#endif
+         if (i == n) break;
+     }
++#ifdef TARGET_WII
++    va_end(va);
++#endif
+     func_800A9D64(arg0, sel);
+     e = (u8 *)arg0 + sel * 0x24;
+     if (e[0x548] == 0) {
+diff --git a/src/funcs/func_800AB75C.c b/src/funcs/func_800AB75C.c
+index be0979b..0d317d7 100644
+--- a/src/funcs/func_800AB75C.c
++++ b/src/funcs/func_800AB75C.c
+@@ -1,12 +1,25 @@
+ #include "common.h"
++/* TARGET_WII pass func_800AE1A0: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ s32 func_800AC338(s32);                               /* extern */
++#ifdef TARGET_WII
++s32 func_800AE1A0(s32);                                /* extern */
++#else
+ s32 func_800AE1A0();                                /* extern */
++#endif
+ 
++#ifdef TARGET_WII
++s32 func_800AB75C(s32 thps_a0) {
++#else
+ s32 func_800AB75C(void) {
++#endif
+     s32 temp_v0;
+ 
++#ifdef TARGET_WII
++    temp_v0 = func_800AE1A0(thps_a0);
++#else
+     temp_v0 = func_800AE1A0();
++#endif
+     func_800AC338(temp_v0);
+     return temp_v0;
+ }
+diff --git a/src/funcs/func_800AB78C.c b/src/funcs/func_800AB78C.c
+index 657368c..89c0435 100644
+--- a/src/funcs/func_800AB78C.c
++++ b/src/funcs/func_800AB78C.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800AE1A0: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct Voice800AB78C Voice800AB78C;
+ typedef u8 *(*Op800AB78C)(Voice800AB78C *, u8 *);
+@@ -35,7 +36,11 @@ struct Voice800AB78C {
+ extern void func_800AC338(s32);
+ extern void func_800AD65C(Voice800AB78C *);
+ extern void func_800AD718(Voice800AB78C *);
++#ifdef TARGET_WII
++extern s32 func_800AE1A0(s32);
++#else
+ extern s32 func_800AE1A0(void);
++#endif
+ extern Op800AB78C D_800ECB44[];
+ extern s32 D_800FC2F0;
+ extern Voice800AB78C *D_800FC2F8;
+@@ -49,7 +54,11 @@ s32 func_800AB78C(s32 arg0, s32 arg1) {
+     u8 c;
+     s32 d;
+ 
++#ifdef TARGET_WII
++    id = func_800AE1A0(arg0);
++#else
+     id = func_800AE1A0();
++#endif
+     i = 0;
+     v = D_800FC2F8;
+     for (; i < D_800FC2F0; i++, v++) {
+diff --git a/src/funcs/func_800AC234.c b/src/funcs/func_800AC234.c
+index ebea48b..f96d3f7 100644
+--- a/src/funcs/func_800AC234.c
++++ b/src/funcs/func_800AC234.c
+@@ -1,11 +1,24 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800AD9B8: the original leaves a1 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++void func_800AD9B8(s32, s32);
++#else
+ void func_800AD9B8(s32);
++#endif
+ extern s32 D_800FC318;
+ 
++#ifdef TARGET_WII
++void func_800AC234(s32 arg0, s32 thps_a1) {
++#else
+ void func_800AC234(s32 arg0) {
++#endif
++#ifdef TARGET_WII
++    func_800AD9B8(arg0, thps_a1);
++#else
+     func_800AD9B8(arg0);
++#endif
+     if (D_800FC318 == 0) {
+         D_800FC318 = arg0;
+     }
+diff --git a/src/funcs/func_800AFA10.c b/src/funcs/func_800AFA10.c
+index 376d384..424fe8f 100644
+--- a/src/funcs/func_800AFA10.c
++++ b/src/funcs/func_800AFA10.c
+@@ -1,9 +1,22 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800AF5A4: the original leaves a0, a1, a2 as this function received them (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++void func_800AF5A4(s32, s32, s32);
++#else
+ void func_800AF5A4(void);
++#endif
+ 
++#ifdef TARGET_WII
++s32 func_800AFA10(s32 thps_a0, s32 thps_a1, s32 thps_a2) {
++#else
+ s32 func_800AFA10(void) {
++#endif
++#ifdef TARGET_WII
++    func_800AF5A4(thps_a0, thps_a1, thps_a2);
++#else
+     func_800AF5A4();
++#endif
+     return 0;
+ }
+diff --git a/src/funcs/func_800B0330.c b/src/funcs/func_800B0330.c
+index d384c25..bcf1063 100644
+--- a/src/funcs/func_800B0330.c
++++ b/src/funcs/func_800B0330.c
+@@ -1,8 +1,21 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800B02E4: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_800B02E4(s32);
++#else
+ s32 func_800B02E4(void);
++#endif
+ 
++#ifdef TARGET_WII
++s32 func_800B0330(s32 thps_a0) {
++#else
+ s32 func_800B0330(void) {
++#endif
++#ifdef TARGET_WII
++    return func_800B02E4(thps_a0) & ~0xF;
++#else
+     return func_800B02E4() & ~0xF;
++#endif
+ }
+diff --git a/src/funcs/func_800B0BC0.c b/src/funcs/func_800B0BC0.c
+index 5e74662..1b76de5 100644
+--- a/src/funcs/func_800B0BC0.c
++++ b/src/funcs/func_800B0BC0.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800B0600: the original leaves a0, a1 as this function received them (static_checks arg-count). */
+ 
+ typedef struct {
+     u32 w0;
+@@ -26,14 +27,22 @@ typedef struct {
+     u8 ntaps;
+ } Rev_800B0BC0;
+ 
++#ifdef TARGET_WII
++Acmd *func_800B0600(s32, s32);
++#else
+ Acmd *func_800B0600(void);
++#endif
+ Acmd *func_800B10AC(Rev_800B0BC0 *, Tap_800B0BC0 *, s16, Acmd *);
+ Acmd *func_800B12A0(Rev_800B0BC0 *, s32, s16, s32, Acmd *);
+ Acmd *func_800B13C8(Rev_800B0BC0 *, s32, s16, Acmd *);
+ Acmd *func_800B14E0(s32, s16, Acmd *);
+ extern u8 *D_800ECC34;
+ 
++#ifdef TARGET_WII
++Acmd *func_800B0BC0(s32 thps_a0, s32 thps_a1) {
++#else
+ Acmd *func_800B0BC0(void) {
++#endif
+     Rev_800B0BC0 *r;
+     Acmd *cmd;
+     Tap_800B0BC0 *t;
+@@ -54,7 +63,11 @@ Acmd *func_800B0BC0(void) {
+     i = 0;
+     r = *(Rev_800B0BC0 **)(*(u8 **)(D_800ECC34 + 0x48) + 0x20);
+     last = 0;
++#ifdef TARGET_WII
++    cmd = func_800B0600(thps_a0, thps_a1);
++#else
+     cmd = func_800B0600();
++#endif
+     { Acmd *_a = cmd++; _a->w0 = 0x0C00DA83; _a->w1 = 0x07C007C0; }
+     { Acmd *_a = cmd++; _a->w0 = 0x0C005A82; _a->w1 = 0x093007C0; }
+     cmd = func_800B13C8(r, r->cur, 0x7C0, cmd);
+diff --git a/src/funcs/func_800B1590.c b/src/funcs/func_800B1590.c
+index edf3654..6a90d88 100644
+--- a/src/funcs/func_800B1590.c
++++ b/src/funcs/func_800B1590.c
+@@ -1,12 +1,25 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800B15E0: the original leaves a0, a1 as this function received them (static_checks arg-count). */
+ 
+ typedef struct { u32 w0, w1; } Gfx8;
++#ifdef TARGET_WII
++extern Gfx8 *func_800B15E0(s32, s32);
++#else
+ extern Gfx8 *func_800B15E0(void);
++#endif
+ extern u8 *D_800ECC34;
+ 
++#ifdef TARGET_WII
++Gfx8 *func_800B1590(s32 thps_a0, s32 thps_a1) {
++#else
+ Gfx8 *func_800B1590(void) {
++#endif
++#ifdef TARGET_WII
++    Gfx8 *g = func_800B15E0(thps_a0, thps_a1);
++#else
+     Gfx8 *g = func_800B15E0();
++#endif
+     {
+         Gfx8 *_g = g++;
+         _g->w0 = 0xD000000;
+diff --git a/src/funcs/func_800B1660.c b/src/funcs/func_800B1660.c
+index 3fb294c..7d03745 100644
+--- a/src/funcs/func_800B1660.c
++++ b/src/funcs/func_800B1660.c
+@@ -1,11 +1,24 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800B06A0: the original leaves a1, a2 as this function received them (static_checks arg-count). */
+ 
+ typedef struct { u8 pad[0x24]; s32 arr[1]; } S1660;
++#ifdef TARGET_WII
++extern void func_800B06A0(void *, s32, s32);
++#else
+ extern void func_800B06A0(void *);
++#endif
+ extern u8 *D_800ECC34;
+ 
++#ifdef TARGET_WII
++s32 func_800B1660(s16 i, s32 thps_a1, s32 thps_a2) {
++#else
+ s32 func_800B1660(s16 i) {
++#endif
++#ifdef TARGET_WII
++    func_800B06A0(&(*(S1660 **)(D_800ECC34 + 0x48))->arr[i], thps_a1, thps_a2);
++#else
+     func_800B06A0(&(*(S1660 **)(D_800ECC34 + 0x48))->arr[i]);
++#endif
+     return (*(S1660 **)(D_800ECC34 + 0x48))->arr[i];
+ }
+diff --git a/src/funcs/func_800B198C.c b/src/funcs/func_800B198C.c
+index 8e03cf6..2d75f7c 100644
+--- a/src/funcs/func_800B198C.c
++++ b/src/funcs/func_800B198C.c
+@@ -1,11 +1,20 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800B1A10: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_800B1A10(void *);                            /* extern */
++#else
+ s32 func_800B1A10();                            /* extern */
++#endif
+ extern u8 D_80021F08;
+ 
+ void *func_800B198C(void *arg0) {
+     (*(u8 **)((u8 *)arg0 + 0x10)) = &D_80021F08;
++#ifdef TARGET_WII
++    func_800B1A10(arg0);
++#else
+     func_800B1A10();
++#endif
+     return arg0;
+ }
+diff --git a/src/funcs/func_800B2660.c b/src/funcs/func_800B2660.c
+index 5495062..dbcf0d1 100644
+--- a/src/funcs/func_800B2660.c
++++ b/src/funcs/func_800B2660.c
+@@ -1,7 +1,20 @@
+ #include "common.h"
++/* TARGET_WII pass func_8009B650: the original leaves a0, a1 as this function received them (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++extern void func_8009B650(s32, s32);
++#else
+ extern void func_8009B650(void);
++#endif
+ 
++#ifdef TARGET_WII
++void func_800B2660(s32 thps_a0, s32 thps_a1) {
++#else
+ void func_800B2660(void) {
++#endif
++#ifdef TARGET_WII
++    func_8009B650(thps_a0, thps_a1);
++#else
+     func_8009B650();
++#endif
+ }
+diff --git a/src/funcs/func_800B2790.c b/src/funcs/func_800B2790.c
+index a4abb30..35a612b 100644
+--- a/src/funcs/func_800B2790.c
++++ b/src/funcs/func_800B2790.c
+@@ -1,9 +1,22 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800B267C: the original leaves a1 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_800B267C(s32, s32);
++#else
+ s32 func_800B267C(s32);
++#endif
+ void func_800B272C(s32, s32);
+ 
++#ifdef TARGET_WII
++void func_800B2790(s32 arg0, s32 thps_a1) {
++#else
+ void func_800B2790(s32 arg0) {
++#endif
++#ifdef TARGET_WII
++    func_800B272C(arg0, func_800B267C(arg0, thps_a1));
++#else
+     func_800B272C(arg0, func_800B267C(arg0));
++#endif
+ }
+diff --git a/src/funcs/func_800B4888.c b/src/funcs/func_800B4888.c
+index 431cd66..1f8541c 100644
+--- a/src/funcs/func_800B4888.c
++++ b/src/funcs/func_800B4888.c
+@@ -1,13 +1,26 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800B46EC: the original leaves a0, a1 as this function received them (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++s32 func_800B46EC(s32, s32);                                /* extern */
++#else
+ s32 func_800B46EC();                                /* extern */
++#endif
+ s32 func_800B4818(s32, s32);                          /* extern */
+ 
++#ifdef TARGET_WII
++void func_800B4888(s32 arg0, s32 thps_a1) {
++#else
+ void func_800B4888(s32 arg0) {
++#endif
+     s32 temp_v0;
+ 
++#ifdef TARGET_WII
++    temp_v0 = func_800B46EC(arg0, thps_a1);
++#else
+     temp_v0 = func_800B46EC();
++#endif
+     if (temp_v0 != 0) {
+         func_800B4818(arg0, temp_v0);
+     }
+diff --git a/src/funcs/func_800B7460.c b/src/funcs/func_800B7460.c
+index 28fb77b..50d6f35 100644
+--- a/src/funcs/func_800B7460.c
++++ b/src/funcs/func_800B7460.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 -fno-schedule-insns */
+ #include "common.h"
++/* TARGET_WII pass func_800B7420: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct Chunk {
+     void *data;
+@@ -20,7 +21,11 @@ typedef struct {
+     void *base;
+ } Writer;
+ 
++#ifdef TARGET_WII
++s32 func_800B7420(ChunkList *);
++#else
+ s32 func_800B7420(void);
++#endif
+ s32 *func_8009E6B4(void *, s32, s32);
+ s32 *func_8009E8F0(void *, s32, s32);
+ void func_800B760C(Writer *, s32);
+@@ -39,7 +44,11 @@ s32 *func_800B7460(ChunkList *arg0, s32 arg1, s32 arg2) {
+     Writer *pw;
+     s32 sz;
+ 
++#ifdef TARGET_WII
++    size = func_800B7420(arg0);
++#else
+     size = func_800B7420();
++#endif
+     if (arg1 != 0) {
+         buf = func_8009E8F0(D_800EA110, size, arg2);
+     } else {
+diff --git a/src/funcs/func_800BBDE0.c b/src/funcs/func_800BBDE0.c
+index 3d2fd70..aba982b 100644
+--- a/src/funcs/func_800BBDE0.c
++++ b/src/funcs/func_800BBDE0.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800BBE4C: the original leaves a0, a1 as this function received them (static_checks arg-count). */
+ 
+ typedef struct {
+     u8 pad0[0xC];
+@@ -8,10 +9,22 @@ typedef struct {
+ } Seg;
+ 
+ void func_80003520(s32, Seg *);
++#ifdef TARGET_WII
++Seg *func_800BBE4C(s32, s32);
++#else
+ Seg *func_800BBE4C(void);
++#endif
+ 
++#ifdef TARGET_WII
++void func_800BBDE0(s32 arg0, s32 thps_a1) {
++#else
+ void func_800BBDE0(s32 arg0) {
++#endif
++#ifdef TARGET_WII
++    Seg *s = func_800BBE4C(arg0, thps_a1);
++#else
+     Seg *s = func_800BBE4C();
++#endif
+     s32 a;
+ 
+     if (s == NULL) {
+diff --git a/src/funcs/func_800BC9EC.c b/src/funcs/func_800BC9EC.c
+index 01d3077..a4c2090 100644
+--- a/src/funcs/func_800BC9EC.c
++++ b/src/funcs/func_800BC9EC.c
+@@ -1,10 +1,23 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800BD680: the original leaves a1 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++extern void func_800BD680(u8 *, s32);
++#else
+ extern void func_800BD680(u8 *);
++#endif
+ extern void func_800BD05C(u8 *);
+ 
++#ifdef TARGET_WII
++void func_800BC9EC(u8 *a0, s32 thps_a1) {
++#else
+ void func_800BC9EC(u8 *a0) {
++#endif
++#ifdef TARGET_WII
++    func_800BD680(a0 + 0x1EC, thps_a1);
++#else
+     func_800BD680(a0 + 0x1EC);
++#endif
+     func_800BD05C(a0);
+ }
+diff --git a/src/funcs/func_800BD05C.c b/src/funcs/func_800BD05C.c
+index f642f48..bf5fe58 100644
+--- a/src/funcs/func_800BD05C.c
++++ b/src/funcs/func_800BD05C.c
+@@ -1,5 +1,6 @@
+ /* cflags: -O2 */
+ #include "common.h"
++/* TARGET_WII pass func_800BD030: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     void **items;
+@@ -64,7 +65,11 @@ void func_80011680(f32);
+ void func_800116E0(s32);
+ void func_800BC8B8(Mgr_800BD05C *);
+ void func_800BCFF0(Mgr_800BD05C *, Obj_800BD05C *);
++#ifdef TARGET_WII
++void func_800BD030(Mgr_800BD05C *);
++#else
+ void func_800BD030(void);
++#endif
+ s64 func_800BD540(void);
+ void func_800BD6F4(Q_800BD05C *);
+ extern s32 D_800F56BC;
+@@ -95,7 +100,11 @@ void func_800BD05C(Mgr_800BD05C *m) {
+     force = 0;
+     if (m->unk264 != NULL) {
+         if (m->q1EC.count != 0 && m->unk264->unk80 == 0 && m->unk25C == 0) {
++#ifdef TARGET_WII
++            func_800BD030(m);
++#else
+             func_800BD030();
++#endif
+         }
+     } else {
+         q = &m->q1EC;
+diff --git a/src/funcs/func_800BD488.c b/src/funcs/func_800BD488.c
+index 44e6d4b..11e49ca 100644
+--- a/src/funcs/func_800BD488.c
++++ b/src/funcs/func_800BD488.c
+@@ -1,7 +1,20 @@
+ #include "common.h"
++/* TARGET_WII pass func_800BC0F4: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++extern void func_800BC0F4(s32);
++#else
+ extern void func_800BC0F4(void);
++#endif
+ 
++#ifdef TARGET_WII
++void func_800BD488(s32 thps_a0) {
++#else
+ void func_800BD488(void) {
++#endif
++#ifdef TARGET_WII
++    func_800BC0F4(thps_a0);
++#else
+     func_800BC0F4();
++#endif
+ }
+diff --git a/src/funcs/func_800C0E00.c b/src/funcs/func_800C0E00.c
+index 4def78b..7c91e89 100644
+--- a/src/funcs/func_800C0E00.c
++++ b/src/funcs/func_800C0E00.c
+@@ -1,7 +1,20 @@
+ #include "common.h"
++/* TARGET_WII pass func_8009E30C: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++extern void func_8009E30C(s32);
++#else
+ extern void func_8009E30C(void);
++#endif
+ 
++#ifdef TARGET_WII
++void func_800C0E00(s32 thps_a0) {
++#else
+ void func_800C0E00(void) {
++#endif
++#ifdef TARGET_WII
++    func_8009E30C(thps_a0);
++#else
+     func_8009E30C();
++#endif
+ }
+diff --git a/src/nonmatching/func_800308A0.c b/src/nonmatching/func_800308A0.c
+index 7079231..e2ea748 100644
+--- a/src/nonmatching/func_800308A0.c
++++ b/src/nonmatching/func_800308A0.c
+@@ -5,8 +5,13 @@
+ /* D1 NEARLY func_800308A0 383/385 (-O1): static inline scale(p,k){func_800A773C(p,k,k);} called with an f32 local gives lwc1 f0 + mfc1 a1 like the game; only diff: game sets a2 by 'move a2,a1' (jal slot) after 'move a0,s0', ours 'mfc1 a2,f0' and move a0 in the slot.
+    Diagnosis (RTL dumps): a2=a1 is local-alloc optimize_reg_copy_1, which only runs with -fexpensive-optimizations (seen in func_8003AF00 -O2 lreg). With -fexpensive, calls.c precomputes every &buf arg into a pseudo and CSE merges them into one pseudo living 211 insns -> extra s-reg (s4), 235/385. Untried idea: get reload_cse_regs (runs at -O1) to do it, i.e. make the 1.0 pseudo get no hard reg so reload substitutes the constant and reload_cse finds a1. */
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
++#ifdef TARGET_WII
++void func_80039500(u8 *);
++#else
+ void func_80039500(void);
++#endif
+ void func_8003A69C(void *);
+ void func_8003A8B4(void *);
+ void func_800242CC(void);
+@@ -69,7 +74,11 @@ u8 *func_800308A0(u8 *arg0) {
+     f32 f;
+     f32 one;
+ 
++#ifdef TARGET_WII
++    func_80039500(arg0);
++#else
+     func_80039500();
++#endif
+     *(u8 **)(arg0 + 0x2C) = D_80019C10;
+     func_800A72C0(arg0 + 0x58);
+     func_800A72C0(arg0 + 0x298);
+diff --git a/src/nonmatching/func_8003C9A0.c b/src/nonmatching/func_8003C9A0.c
+index 1648aff..e9dc34a 100644
+--- a/src/nonmatching/func_8003C9A0.c
++++ b/src/nonmatching/func_8003C9A0.c
+@@ -8,6 +8,7 @@
+    inline scale helper for the float pair, C++ with ~Guard() __asm__("func_8008BB2C") (call vanishes; a default
+    ctor with an asm label is a cc1plus "tree_list" error). */
+ #include "common.h"
++/* TARGET_WII pass func_80039500: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     u8 pad0[0x2C];
+@@ -22,7 +23,11 @@ typedef struct {
+ } Ent14_3C9A0;
+ 
+ s32 func_800057E4(void *, char *, char *);      /* extern */
++#ifdef TARGET_WII
++s32 func_80039500(u8 *);                            /* extern */
++#else
+ s32 func_80039500();                            /* extern */
++#endif
+ s32 func_8003A69C(void *);                   /* extern */
+ s32 func_8003A8B4(void *);                   /* extern */
+ s32 func_8003CD64(void *);                      /* extern */
+@@ -78,7 +83,11 @@ void *func_8003C9A0(u8 *arg0) {
+     void *temp_t0_5;
+     void *temp_t0_6;
+ 
++#ifdef TARGET_WII
++    func_80039500(arg0);
++#else
+     func_80039500();
++#endif
+     (*(void **)((u8 *)(arg0) + 0x2C)) = &D_8001A2D0;
+     temp_s5 = arg0 + 0x38;
+     func_800B198C(temp_s5);
+diff --git a/src/nonmatching/func_8005D0B0.c b/src/nonmatching/func_8005D0B0.c
+index 065d6eb..22a6227 100644
+--- a/src/nonmatching/func_8005D0B0.c
++++ b/src/nonmatching/func_8005D0B0.c
+@@ -20,24 +20,40 @@ extern u8 D_800D7450[]; /* 0x18-byte entries */
+ void func_8004342C(s32);
+ void func_80042D1C(void);
+ 
++#ifdef TARGET_WII
++extern s32 thps_cop2_latch; /* wii/thps/thps_stubs.c */
++#endif
++
+ /* GTE data register 25: MAC1 (accumulator X) */
+ static inline s32 gte_mfc2_mac1(void) {
+     s32 v;
++#ifdef TARGET_WII /* the N64 has no GTE: mfc2 reads the VR4300's COP2 latch */
++    v = thps_cop2_latch;
++#else
+     __asm__ volatile("mfc2 %0, $25" : "=r"(v));
++#endif
+     return v;
+ }
+ 
+ /* GTE data register 26: MAC2 (accumulator Y) */
+ static inline s32 gte_mfc2_mac2(void) {
+     s32 v;
++#ifdef TARGET_WII /* the N64 has no GTE: mfc2 reads the VR4300's COP2 latch */
++    v = thps_cop2_latch;
++#else
+     __asm__ volatile("mfc2 %0, $26" : "=r"(v));
++#endif
+     return v;
+ }
+ 
+ /* GTE data register 27: MAC3 (accumulator Z) */
+ static inline s32 gte_mfc2_mac3(void) {
+     s32 v;
++#ifdef TARGET_WII /* the N64 has no GTE: mfc2 reads the VR4300's COP2 latch */
++    v = thps_cop2_latch;
++#else
+     __asm__ volatile("mfc2 %0, $27" : "=r"(v));
++#endif
+     return v;
+ }
+ 
+diff --git a/src/nonmatching/func_800621C4.c b/src/nonmatching/func_800621C4.c
+index b93ab4e..2b72967 100644
+--- a/src/nonmatching/func_800621C4.c
++++ b/src/nonmatching/func_800621C4.c
+@@ -33,7 +33,11 @@ extern Ent_800621C4 D_800DAF98[];
+ extern s32 *D_800DAD80;
+ extern s32 D_800DE5FC;
+ extern s32 D_800DE600;
++#ifdef TARGET_WII
++void func_8005E500(s32, s32, s32);
++#else
+ void func_8005E500(s32);
++#endif
+ void *func_80062F18(s32);
+ void func_8005E1B8(void *, s32 *);
+ void func_80062FB0(Hdr_800621C4 *, s32 *);
+@@ -80,7 +84,13 @@ void func_800621C4(s32 idx) {
+     e->unk3B = 1;
+     D_800DE5FC = 0;
+     D_800DE600 = 0;
++#ifdef TARGET_WII
++    /* The original leaves a2 = 0x800E0000 (the high half of a variable's
++       address); func_8005E500 stores it in unk3A. a1 is not read. */
++    func_8005E500(idx, 0, (s32)0x800E0000);
++#else
+     func_8005E500(idx);
++#endif
+     e->unk11 = 0;
+     e->unk30 = NULL;
+     e->unk34 = NULL;
+diff --git a/src/nonmatching/func_8006F574.c b/src/nonmatching/func_8006F574.c
+index 8f776b7..8fabd8d 100644
+--- a/src/nonmatching/func_8006F574.c
++++ b/src/nonmatching/func_8006F574.c
+@@ -65,25 +65,46 @@ V3i8006F574 func_80046FBC(V3i8006F574 *, V3i8006F574 *);
+ V3i8006F574 func_80046DAC(V3i8006F574 *, s32 *);
+ void func_80043244(s32 *);
+ 
++#ifdef TARGET_WII
++extern s32 thps_cop2_latch;  /* wii/thps/thps_stubs.c */
++extern u32 thps_caller_fp;
++#endif
++
+ /* GTE control register 5: TRX (translation vector X) */
+ static inline void gte_ctc2_trx(s32 v) {
++#ifdef TARGET_WII /* only the VR4300's COP2 latch sees it */
++    thps_cop2_latch = v;
++#else
+     __asm__ volatile("ctc2 %z0, $5" : : "dJ"(v));
++#endif
+ }
+ 
+ /* GTE control register 6: TRY (translation vector Y) */
+ static inline void gte_ctc2_try(s32 v) {
++#ifdef TARGET_WII /* only the VR4300's COP2 latch sees it */
++    thps_cop2_latch = v;
++#else
+     __asm__ volatile("ctc2 %z0, $6" : : "dJ"(v));
++#endif
+ }
+ 
+ /* GTE control register 7: TRZ (translation vector Z) */
+ static inline void gte_ctc2_trz(s32 v) {
++#ifdef TARGET_WII /* only the VR4300's COP2 latch sees it */
++    thps_cop2_latch = v;
++#else
+     __asm__ volatile("ctc2 %z0, $7" : : "dJ"(v));
++#endif
+ }
+ 
+ /* The caller's $30 (fp/s8), standing in for the never-assigned screen-XY variable. */
+ static inline u32 cpu_get_fp(void) {
+     u32 v;
++#ifdef TARGET_WII /* the value the callers leave in $fp: see wii/thps/NOTES.md */
++    v = thps_caller_fp;
++#else
+     __asm__ volatile("move %0, $30" : "=r"(v));
++#endif
+     return v;
+ }
+ 
+diff --git a/src/nonmatching/func_8007CD00.c b/src/nonmatching/func_8007CD00.c
+index 671fde4..5f7935b 100644
+--- a/src/nonmatching/func_8007CD00.c
++++ b/src/nonmatching/func_8007CD00.c
+@@ -55,12 +55,22 @@ struct Owner {
+     void SetFx(u8 r, u8 g, u8 b, s32 t) __asm__("func_8007CD00");
+ };
+ 
++#ifdef TARGET_WII
++extern "C" Fx *thps_fx_ctor(void *self, s32 a, s32 b) __asm__("func_8007C68C");
++#endif
++
+ void Owner::SetFx(u8 r, u8 g, u8 b, s32 t) {
+     if (fx != NULL) {
+         Fx *o = fx;
+         o->vt[1].fn((u8 *)o + o->vt[1].delta, 3); /* virtual destructor: delete */
+     }
++#ifdef TARGET_WII
++    /* GCC gives a constructor no assembler name: the call to the one at
++       0x8007C68C (which returns this) is made by hand. */
++    fx = thps_fx_ctor(Fx::operator new(sizeof(Fx)), unk4C, 0);
++#else
+     fx = new Fx(unk4C, 0);
++#endif
+     fx->unk42 = 1;
+     fx->SetColor(r, g, b);
+     fx->SetTime(t);
+diff --git a/src/nonmatching/func_800B8298.c b/src/nonmatching/func_800B8298.c
+index 6f9e702..724880c 100644
+--- a/src/nonmatching/func_800B8298.c
++++ b/src/nonmatching/func_800B8298.c
+@@ -6,6 +6,7 @@
+  * with equal priority and the store wins on potential_hazard (memory unit blockage); the game picked lbu a, so its
+  * lbu had higher priority or a different ready set. mode as ?:, if/else, (u8)a tests: no change. */
+ #include "common.h"
++/* TARGET_WII pass func_800B9DE0: the original leaves a0 as this function received it (static_checks arg-count). */
+ 
+ typedef struct {
+     u32 w0;
+@@ -13,14 +14,22 @@ typedef struct {
+ } Gfx800B8298;
+ 
+ extern void func_800B8414(s32, f32, f32, f32, f32, f32, f32, f32, f32);
++#ifdef TARGET_WII
++extern void func_800B9DE0(s32);
++#else
+ extern void func_800B9DE0(void);
++#endif
+ extern Gfx800B8298 *D_800F36A4;
+ 
+ void func_800B8298(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 arg5, f32 arg6, f32 arg7, f32 arg8,
+                    u8 r, u8 g, u8 b, u8 a) {
+     u32 mode;
+ 
++#ifdef TARGET_WII
++    func_800B9DE0(arg0);
++#else
+     func_800B9DE0();
++#endif
+     {
+         Gfx800B8298 *_g = D_800F36A4++;
+         _g->w0 = 0xE7000000;

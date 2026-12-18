@@ -1,0 +1,7 @@
+# covers: the title left alone: the first attract demo (two players, Goemon and Ebisumaru, replaying recorded input on a stage with enemies), then back to the title
+shot 1260
+shot 1400
+shot 1600
+shot 1800
+shot 2000
+shot 2400

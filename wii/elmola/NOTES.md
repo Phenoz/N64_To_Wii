@@ -1,0 +1,84 @@
+# Sesame Street: Elmo's Letter Adventure: porting notes
+
+Decomp: github.com/TheGh0stShip/Sesame-Street-Elmos-Letter-Adventure-N64,
+commit f61947f (2026-11-21). No LICENSE file; TheGh0stShip allowed the use
+of all their decomps on 2026-12-10. Public with the
+rest: in `setup.sh` and the README since 2026-12-14. Version: USA, SHA-1
+97777ca06f4e8aff8f1e95033cc8d3833be40f76, 8 MiB. It was never on the Wii's
+Virtual Console. The decomp is cloned to `elmola-decomp/` (git-ignored).
+Elmo's Number Journey (`elmonj-decomp/`) shares the engine: the same build
+should take it with `cc.sh`'s `END=8004DE70` and `-DGAME_NUMBER`.
+
+## Status (2026-12-11)
+
+Boots in Dolphin through the logos and the title, START through the level
+menu into the first level (Sesame Street, Elmo, Big Bird, the balloons).
+`tests/boot.txt` passes: log clean, median difference 3.5, every frame of
+the menu and the level under 7. The highest, 18.8 at frame 1000, is a logo
+fade the port runs a little ahead in. Not tried yet: the letter games
+themselves, speech against the original's sound, saving, the real Wii.
+
+## How it is built
+
+The same-address image, as Rugrats: the ROM's program (ROM 0x1000 to
+0x80000400) is copied to Wii RAM at its N64 addresses (0x80003400 up;
+below that a trampoline would not fit) and the Wii program is linked at
+0x80400000 (`gen_layout.py`, `N64_FIXED_RANGES`). `gen_syms.py` gives every
+N64 function address a branch to its Wii function and lists the functions
+below 0x80003400, whose addresses in data are rewritten at boot
+(`elmola_stubs.c`, `elmola_entry`). libgcc's helpers (`__udivdi3` and the
+rest) are the Wii's own: an N64 address for one ran MIPS code.
+
+Units take their include paths from the decomp's `tools/cc.sh`: libraries
+and game units below 0x8004C500 get the SDK headers and `-DGAME_SDK`.
+Library units filed under `src/game` (the scheduler, sprites, the music
+driver's random number, `osAiGetLength`) are named in
+`libultra-replaced.txt` by address: `rt` for the runtime's function,
+`keep` to compile the unit, anything else to drop it (n_audio's
+synthesizer: the runtime's mixer in its classic mode, with `n_alInit` and
+`n_alAudioFrame` wrapped). The GSM speech decoder and the speech mixer are
+the runtime's `gsm_decode.h` and `speech_mix.h`, shared with Rugrats.
+Graphics microcode: F3DEX (`elmola.ld`). Test clock
+`tick_addr=80106880` (game.conf).
+
+## What it took
+
+- Floats passed as integer bits. The decomp calls functions through casts
+  that match the MIPS code: `((s32 (*)(s32, s32, s32, f32))guPerspectiveF)
+  (m, n, 0x42200000, ...)` passes 40.0f in an integer register, where o32
+  puts a float that follows an integer. The PowerPC passes floats in float
+  registers, so the projection matrix came out all zeros (a grey level, all
+  triangles culled). `wii/tools/cast_calls.py` rewrites each such call to
+  the definition's own types, converting the bits; for calls through
+  `(T (*)())` or a declaration with no parameters it lays the arguments
+  out as o32's argument words. Declarations that disagree with the
+  definition: `wii/bt2/gen_float_wrappers.py` (one here).
+- A struct passed by value for three words: `func_8001F1C8` (a model
+  matrix) takes its scale as three integers, and callers pass a `Vec3` by
+  value, which o32 splits into words and the PowerPC passes as a pointer.
+  Every character was drawn flat (its matrix's first rows zero), only its
+  shadow showing. `cast_calls.py` lays such arguments out word by word too.
+- Stack locals read through a neighbour's address: `func(&sp38)` for a
+  vector declared as three separate floats `sp38`, `sp3C`, `sp40`. The
+  camera took its pitch from the wrong local, and the level's camera
+  zones got wrong corners. `wii/tools/sp_frame.py` puts the `spXX` locals of
+  each function that takes such an address (31 of them) into one buffer,
+  each at offset 0xXX.
+- Arguments left in registers: the music driver calls functions with no
+  arguments where the N64 still had them in a0/a1 (`MusPtrBankInitialize`,
+  `MusStartSong`, `MusStartSongFromMarker`, `func_8004EF48`): passed
+  explicitly (decomp-wii.patch, `include/libmus/player.h` too). Without
+  that, invalid reads in the sequence player and no music.
+- The controller read: the game's SI queue is the main thread's, and the
+  runtime's `osContStartReadData` sent a null message there besides the SI
+  event (`N64RT_CONT_EVENT_ONLY`).
+- Menu labels grey and dim: I4 tiles drawn with TLUT mode on, which the
+  RDP reads as palette indices whatever the tile's format
+  (`N64RT_TLUT_ANY_FORMAT`).
+- The sound thread can find the command list cleared while it waits for a
+  ROM read (`func_80012FA0`, decomp-wii.patch); `ChangeCustomEffect` reads
+  an effect table the runtime's synthesizer does not have (stubbed).
+- `unpin.py` copies of the gu functions that units define `static`:
+  renamed so they do not clash with the SDK's (`static_gu.py`).
+- Casts as assignment targets (`func_8001F490`, a GCC 2 extension):
+  rewritten (decomp-wii.patch).

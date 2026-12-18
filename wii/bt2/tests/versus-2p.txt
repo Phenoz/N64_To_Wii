@@ -1,0 +1,43 @@
+# port-only
+# covers: two players in Global Assault: a Controller Pak, the title, Game Setup with Players set to 2 (D-pad: down from START wraps to Players, then right; presses of 6 retraces, as 12 step twice), START, the choices that follow (A on both controllers), the split-screen battle (frames are retraces; timed for the port, whose intro runs ahead of the reference emulator)
+pak
+press 300 6 START
+press 380 6 START
+shot 450
+press 500 6 DD
+shot 520
+press 540 6 DR
+shot 560
+shot 620
+shot 680
+press 700 6 START
+shot 760
+press 770 6 A
+press 780 6 A 2
+shot 870
+press 880 6 A
+press 890 6 A 2
+shot 980
+press 990 6 A
+press 1000 6 A 2
+shot 1090
+press 1100 6 A
+press 1110 6 A 2
+shot 1200
+press 1210 6 A
+press 1220 6 A 2
+shot 1310
+press 1320 6 A
+press 1330 6 A 2
+shot 1420
+press 1430 6 A
+press 1440 6 A 2
+shot 1530
+press 1540 6 A
+press 1550 6 A 2
+stick 1580 300 0 80
+stick 1580 300 0 80 2
+press 1680 200 Z
+press 1680 200 Z 2
+shot 1730
+shot 1880

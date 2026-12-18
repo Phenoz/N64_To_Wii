@@ -1,0 +1,46 @@
+# covers: Angelica's Temple on the medium board (the stick right in the board size row), Tommy alone: the menus and the rules as in play, a spin, the start square, then the steps left set to 9 and Tommy walking and turning across the room with the stick (squares Lose 2 Cookies, Search)
+press 760 4 A
+press 960 4 A
+press 1040 4 A
+press 1120 4 A
+stick 1180 4 70 0
+press 1200 4 A
+press 1280 4 START
+press 1440 4 A
+press 1600 4 A
+press 1700 4 A
+press 1800 4 A
+press 2040 4 A
+press 2200 4 A
+stick 2300 30 70 0
+press 2360 4 A
+press 2500 4 A
+poke 2590 800529F8 9
+stick 2600 90 0 70
+stick 2750 20 70 0
+stick 2800 60 0 70
+stick 2900 20 -70 0
+stick 2950 60 0 70
+shot 1190
+shot 1650
+shot 1750
+shot 1850
+shot 1950
+shot 2050
+shot 2150
+shot 2250
+shot 2350
+shot 2450
+shot 2550
+shot 2600
+shot 2650
+shot 2700
+shot 2750
+shot 2800
+shot 2850
+shot 2900
+shot 2950
+shot 3000
+shot 3050
+shot 3100
+shot 3150

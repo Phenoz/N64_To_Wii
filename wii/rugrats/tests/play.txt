@@ -1,0 +1,64 @@
+# covers: New Game through the menus with A and START (Angelica's Temple, the small board, Tommy), the intro skipped, the rules, the Spin menu, a spin with A and its result, then Tommy on the board with the stick: turning (the camera swings round) and walking a space each way
+press 760 4 A
+press 960 4 A
+press 1040 4 A
+press 1120 4 A
+press 1200 4 A
+press 1280 4 START
+press 1440 4 A
+press 1600 4 A
+press 1700 4 A
+press 1800 4 A
+press 2040 4 A
+press 2200 4 A
+stick 2300 30 70 0
+press 2360 4 A
+press 2500 4 A
+stick 2600 30 0 70
+stick 2700 20 70 0
+stick 2800 20 0 70
+stick 2900 20 -70 0
+stick 3000 20 0 70
+shot 900
+shot 1000
+shot 1100
+shot 1200
+shot 1250
+shot 1300
+shot 1400
+shot 1500
+shot 1550
+shot 1650
+shot 1700
+shot 1750
+shot 1800
+shot 1825
+shot 1850
+shot 1900
+shot 1950
+shot 2000
+shot 2050
+shot 2100
+shot 2150
+shot 2200
+shot 2250
+shot 2300
+shot 2350
+shot 2400
+shot 2450
+shot 2500
+shot 2550
+shot 2600
+shot 2650
+shot 2700
+shot 2750
+shot 2800
+shot 2850
+shot 2900
+shot 2950
+shot 3000
+shot 3050
+shot 3100
+shot 3150
+shot 3200
+shot 3250

@@ -1,0 +1,22 @@
+# Only the repository's own files go into the image: no ROMs, decompilations,
+# toolchains or builds.
+.git
+*.z64
+*.v64
+*.n64
+*-decomp/
+toolchain/*
+!toolchain/env.sh
+!toolchain/fetch-devkitppc.py
+.venv
+sd-card/
+roms/
+logs/
+wii/out/
+wii/build/
+wii/*/build/
+wii/*/dist/
+wii/*/*.elf
+wii/*/*.dol
+wii/reference/shots/
+wii/shots/

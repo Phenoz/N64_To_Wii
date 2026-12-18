@@ -1,0 +1,54 @@
+# covers: the title left alone (the wheel and logo, the fly-through to the wheel, PRESS START), the attract demo after 12 seconds (computer players in a jackpot round), back to the title after 30 seconds, a second demo on the night stage, START out of it into the player menu
+# Each demo's puzzle and the computer players' moves come from guRandom:
+# the same seed on both sides just before each demo starts. The port's
+# title runs 26 frames ahead (its first demo starts at about 1199, the
+# original's at 1221). A demo lasts 30 seconds by osGetTime: 1765 frames
+# in the port, 1937 in the original, whose emulator counts the CPU clock
+# about 10% slow; so the second demo starts at about 3687 in the port and
+# 3881 in the original. Within a demo the computer players' spins drift
+# apart (the wheel's clicks draw guRandom once per game step).
+poke 1150 xseed.0 a6b9acd
+poke 3650 xseed.0 1234567
+press 4600 6 START
+shot 600
+shot 700
+shot 800
+shot 900
+shot 1000
+shot 1100
+shot 1200
+shot 1300
+shot 1400
+shot 1500
+shot 1600
+shot 1700
+shot 1800
+shot 1900
+shot 2000
+shot 2100
+shot 2200
+shot 2300
+shot 2400
+shot 2500
+shot 2600
+shot 2700
+shot 2800
+shot 2900
+shot 3000
+shot 3100
+shot 3200
+shot 3300
+shot 3400
+shot 3500
+shot 3600
+shot 3700
+shot 3800
+shot 3900
+shot 4000
+shot 4100
+shot 4200
+shot 4300
+shot 4400
+shot 4500
+shot 4600
+shot 4700

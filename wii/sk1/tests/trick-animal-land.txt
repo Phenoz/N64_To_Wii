@@ -1,0 +1,41 @@
+# covers: Skill Game, Trick Game on Animal Land (the course this mode uses): menus, board select, the run
+press 1650 4 START
+press 1720 3 A
+press 1780 3 A
+press 1840 3 A
+press 1900 3 A
+press 1960 3 A
+press 2020 3 A
+press 2080 3 A
+press 2120 3 DU
+press 2160 3 A
+press 2220 3 A
+press 2280 3 A
+press 2340 3 A
+press 2440 2 DD
+press 2490 3 A
+press 2600 2 DD
+press 2620 2 DD
+press 2660 3 A
+press 2730 3 A
+press 2800 3 A
+press 2870 3 A
+press 2940 3 A
+press 3010 3 A
+press 3080 3 A
+press 3150 3 A
+press 3220 3 A
+press 3290 3 A
+press 3360 3 A
+press 3430 3 A
+press 3500 3 A
+shot 2640
+shot 2700
+shot 2800
+shot 2900
+shot 3000
+shot 3100
+shot 3200
+shot 3300
+shot 3400
+shot 3500

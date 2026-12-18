@@ -1,0 +1,11 @@
+# covers: start-up, the N64 and Rareware logos, the intro in Spiral Mountain, the title, the attract demos (Clanker's Cavern, Bubblegloop Swamp), left alone
+shot 300
+shot 900
+shot 1500
+shot 2100
+shot 2700
+shot 3000
+shot 3400
+shot 3800
+shot 4200
+shot 4600

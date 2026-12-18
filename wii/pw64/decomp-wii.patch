@@ -1,0 +1,98 @@
+diff --git a/include/kernel/uv_dobj.h b/include/kernel/uv_dobj.h
+index b583efe..c695e1a 100644
+--- a/include/kernel/uv_dobj.h
++++ b/include/kernel/uv_dobj.h
+@@ -388,16 +388,26 @@ enum Models {
+ 
+ typedef struct {
+     u16 modelId;
++#ifdef TARGET_WII
++    /* The part transform indexes, up to 25 (uvDobjModel). Declared [1], GCC
++       assumes no index past 0 and the allocation loop fails. */
++    u16 unk2[25];
++#else
+     u16 unk2[1]; // unknown size, might take up everything till unk34
+     u8 pad4[0x34-0x4];
++#endif
+     u8 unk34;
+     f32 unk38;
+     s32 unk3C;
+ } Unk80263780; // size = 0x40
+ 
+ typedef struct Unk80371120 {
++#ifdef TARGET_WII
++    Unk8022B0A0 unk0[25]; /* one per unk190 entry */
++#else
+     Unk8022B0A0 unk0[1];
+     u8 pad10[0x180];
++#endif
+     u8 unk190[25];
+     u8 pad1A9[0x1AC - 0x1A9];
+     s32 unk1AC;
+diff --git a/include/kernel/uv_graphics.h b/include/kernel/uv_graphics.h
+index 1af4951..00f0e7d 100644
+--- a/include/kernel/uv_graphics.h
++++ b/include/kernel/uv_graphics.h
+@@ -497,8 +497,12 @@ typedef struct {
+ /* 2D4 */ Vec3F unk2D4;
+ /* 2E0 */ Vec3F unk2E0[5];
+ /* 31C */ u8 unk31C[0xC];
++#ifdef TARGET_WII
++/* 328 */ Vec3F unk328[6]; /* filled in a loop up to unk370 (code_7150.c) */
++#else
+ /* 328 */ Vec3F unk328[1];
+ /* 334 */ u8 pad334[0x3C];
++#endif
+ /* 370 */ u8 unk370;
+ /* 374 */ UnkStruct_80204D94_Unk374 unk374;
+ /* 38C */ u16 viewX0;
+diff --git a/src/kernel/audio_manager.c b/src/kernel/audio_manager.c
+index 0a3d7fe..6a6dbba 100644
+--- a/src/kernel/audio_manager.c
++++ b/src/kernel/audio_manager.c
+@@ -37,7 +37,15 @@ u8* gSequenceData;
+ STATIC_DATA s32 nextDMA = 0;
+ STATIC_DATA s32 curAcmdList = 0;
+ STATIC_DATA s32 D_80248C88 = 0;
++#ifdef TARGET_WII
++/* The N64 version keeps its audio heap at 0x80000400-0x800417DC. On the Wii
++   the start of that range is the system's own (exception vectors and OS
++   data), so the heap gets a buffer of its own. */
++static u8 sWiiAudioHeap[0x413DC] __attribute__((aligned(32)));
++STATIC_DATA u8* gAudioHeapStart = sWiiAudioHeap;
++#else
+ STATIC_DATA u8* gAudioHeapStart = 0x80000400;
++#endif
+ 
+ ALSeqPlayer* gSeqPlayer = (ALSeqPlayer*)&gALCSPlayer;
+ ALSndPlayer* gSndPlayer = &gALSndPlayer;
+diff --git a/src/kernel/system.c b/src/kernel/system.c
+index 2802288..e52b39e 100644
+--- a/src/kernel/system.c
++++ b/src/kernel/system.c
+@@ -309,7 +309,10 @@ void Thread_Render(void* arg) {
+ }
+ 
+ void Thread_App(void* arg) {
++#ifndef TARGET_WII
++    /* On the Wii the app segment's code and data are part of the program. */
+     _uvMediaCopy(app_TEXT_START, app_ROM_START, app_ROM_END - app_ROM_START);
++#endif
+     uvMemSet(app_BSS_START, 0, app_BSS_END - app_BSS_START);
+     app_entrypoint(arg);
+ }
+@@ -413,6 +416,14 @@ s32 uvReadController(ControllerInfo* contInfo, s32 contIdx) {
+ }
+ 
+ void _uvDebugPrintf(char* fmt, ...) {
++#ifdef TARGET_WII
++    /* The runtime logs the game's warnings in test builds. */
++    extern void n64rt_game_vlog(const char*, __builtin_va_list);
++    __builtin_va_list ap;
++    __builtin_va_start(ap, fmt);
++    n64rt_game_vlog(fmt, ap);
++    __builtin_va_end(ap);
++#endif
+ }
+ 
+ void _uvDMA(void* vAddr, u32 devAddr, u32 nbytes) {

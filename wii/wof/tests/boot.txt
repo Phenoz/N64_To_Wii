@@ -1,0 +1,31 @@
+# covers: the Nintendo and GameTek logos, the legal screen, the title (PRESS START), START into the player menu, A (On with the show) into the first round's opening (the stage, Vanna at the puzzle board, the contestants) up to the first turn
+press 700 6 START
+# The first puzzle comes from guRandom, stepped (osGetTime & 4095) times at
+# start-up: the same seed on both sides before the show starts.
+poke 1090 xseed.0 a6b9acd
+press 1100 6 A
+# The original loads the show behind a black screen for about 200 frames
+# (1150-1350) where the port loads at once: the opening's shots (1200-1900)
+# show the port about 200 frames ahead. Both then wait on the first turn.
+shot 100
+shot 200
+shot 300
+shot 400
+shot 500
+shot 600
+shot 700
+shot 800
+shot 900
+shot 1000
+shot 1100
+shot 1200
+shot 1300
+shot 1400
+shot 1500
+shot 1600
+shot 1700
+shot 1800
+shot 1900
+shot 2000
+shot 2100
+shot 2200

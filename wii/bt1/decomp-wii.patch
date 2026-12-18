@@ -1,0 +1,452 @@
+diff --git a/src/code/assets/copy_model_leaf.c b/src/code/assets/copy_model_leaf.c
+index 9ca4473..cc80712 100644
+--- a/src/code/assets/copy_model_leaf.c
++++ b/src/code/assets/copy_model_leaf.c
+@@ -48,7 +48,13 @@ typedef struct DestModel {
+ extern void rom_dma_read(u8 *romAddress, u8 *destination, s32 size) __asm__("func_80077930");
+ extern u8 gBundle3DFD10End[] __asm__("D_B03EA970");
+ extern void func_80085290(u64 *data, s32 count, u64 *out);
++#ifdef TARGET_WII
++/* scale_display_list_vertex_colors takes an f32; this passes its bits as
++   s32 (MIPS used an integer register for both): bt1_stubs.c converts. */
++extern void func_80086DC0(u64 *data, s32 arg1) __asm__("bt1_scale_vertex_colors_bits");
++#else
+ extern void func_80086DC0(u64 *data, s32 arg1);
++#endif
+ extern s32 D_80125C30;
+ 
+ s32 copy_model_leaf(SourceModel *src, DestModel *dst, s32 index) __asm__("func_800880B4");
+diff --git a/src/code/assets/load_level_data.c b/src/code/assets/load_level_data.c
+index f341cf8..e8639ac 100644
+--- a/src/code/assets/load_level_data.c
++++ b/src/code/assets/load_level_data.c
+@@ -27,7 +27,13 @@ extern void func_800907CC();
+ extern void spawn_effect_kind_09() __asm__("func_80091D6C");
+ extern void *spawn_effect_kind_5() __asm__("func_80091E98");
+ extern void matrix_identity() __asm__("func_800A7650");
++#ifdef TARGET_WII
++/* The definition takes the floats' bits as s32 (MIPS passed both in integer
++   registers); bt1_stubs.c's wrapper does that conversion on the Wii. */
++extern void set_model_transform(void *xf, f32 x, f32 z, s32 angle) __asm__("bt1_set_model_transform_f");
++#else
+ extern void set_model_transform(void *xf, f32 x, f32 z, s32 angle) __asm__("func_800A76BC");
++#endif
+ extern void transform_point_3x4() __asm__("func_800A7D10");
+ extern s8 advance_wrapped_byte() __asm__("func_800DDB94");
+ extern void clear_level_input_flags(void) __asm__("func_800DDBCC");
+@@ -250,9 +256,18 @@ s32 load_level_data(s32 levelIndex, LevelRuntime *runtimeBuf, s32 runtimeBufSize
+             hdr->buffer = packed;
+             hdr->info = (void *) (packed + FIELD(packed, s32 *, 0));
+             hdr->groups = (void *) (packed + FIELD(packed, s32 *, 4));
++#ifdef TARGET_WII
++            /* GCC 2.x let a cast be assigned to; the same store. */
++            hdr->objects = (void *) (packed + FIELD(packed, s32 *, 8));
++#else
+             ((void *) hdr->objects) = (void *) (packed + FIELD(packed, s32 *, 8));
++#endif
+             hdr->table10 = (void *) (packed + FIELD(packed, s32 *, 0x10));
++#ifdef TARGET_WII
++            hdr->boxes = (void *) (packed + FIELD(packed, s32 *, 0xC));
++#else
+             ((void *) hdr->boxes) = (void *) (packed + FIELD(packed, s32 *, 0xC));
++#endif
+             hdr->table14 = (void *) (packed + FIELD(packed, s32 *, 0x14));
+             hdr->table18 = (void *) (packed + FIELD(packed, s32 *, 0x18));
+             hdr->table1C = (void *) (packed + FIELD(packed, s32 *, 0x1C));
+diff --git a/src/code/audio/build_audio_frame_task.c b/src/code/audio/build_audio_frame_task.c
+index abb2776..50006e7 100644
+--- a/src/code/audio/build_audio_frame_task.c
++++ b/src/code/audio/build_audio_frame_task.c
+@@ -42,7 +42,13 @@ extern u64 D_8010E160[];
+ extern u64 D_8010E230[];
+ extern u8 D_8010F660[];
+ extern u8 D_80145AA0[];
++#ifdef TARGET_WII
++/* Cleared by the audio task's completion on another thread; the wait below
++   must read it each time (GCC would read it once and spin). */
++extern AudioTask *volatile D_80125764;
++#else
+ extern AudioTask *D_80125764;
++#endif
+ extern s32 D_80125770;
+ extern void *D_80152A10;
+ extern s32 D_80152EE8;
+diff --git a/src/code/debug/debug_port_send_command.c b/src/code/debug/debug_port_send_command.c
+index ecbacb5..16f5ce3 100644
+--- a/src/code/debug/debug_port_send_command.c
++++ b/src/code/debug/debug_port_send_command.c
+@@ -14,7 +14,9 @@ u32 debug_port_send_command(u32 command, u32 arg1, u32 arg2, u32 arg3) {
+     do {
+         debug_delay(1000);
+         if (debug_pi_read_word(0xB1FFFFF0) != 0) {
++#ifndef TARGET_WII
+             __asm__("break 1");
++#endif
+         }
+     } while (debug_pi_read_word(0xB1FFFFE0) != 0);
+     return debug_pi_read_word(0xB1FFFFDC);
+diff --git a/src/code/effects/draw_pulse_effect.c b/src/code/effects/draw_pulse_effect.c
+index e94ad9b..d7629f9 100644
+--- a/src/code/effects/draw_pulse_effect.c
++++ b/src/code/effects/draw_pulse_effect.c
+@@ -48,7 +48,12 @@ extern ParticleColor D_80142CA8;
+ extern ParticleColor D_80142CAC;
+ 
+ extern u8 *get_spawn_session(void) __asm__("func_800821C0");
++#ifdef TARGET_WII
++/* The definition takes x, y and z as their bits (integer registers on MIPS) and sine and cosine as floats: bt1_stubs.c converts. */
++extern void func_800A77D4(CachedMatrix *state, f32 x, f32 y, f32 z, f32 sine, f32 cosine) __asm__("bt1_matrix_state_f");
++#else
+ extern void func_800A77D4(CachedMatrix *state, f32 x, f32 y, f32 z, f32 sine, f32 cosine);
++#endif
+ extern void push_cached_matrix_overlay(CachedMatrix *matrix, u8 params) __asm__("func_8007E694");
+ extern s32 get_difficulty_level(void) __asm__("func_8007AAA0");
+ extern void push_overlay_display_list_variant(u16 variant) __asm__("func_800AA3D0");
+diff --git a/src/code/effects/submit_model_instance.c b/src/code/effects/submit_model_instance.c
+index 2684725..f6a9e29 100644
+--- a/src/code/effects/submit_model_instance.c
++++ b/src/code/effects/submit_model_instance.c
+@@ -16,7 +16,12 @@ extern ModelTransform D_80071AA0;
+ extern s16 D_802D5A60;
+ 
+ extern s32 get_spawn_session(void) __asm__("func_800821C0");
++#ifdef TARGET_WII
++/* See load_level_data.c: floats passed as their bits. */
++extern void set_model_transform(ModelTransform *xf, f32 a, f32 b, u16 angle) __asm__("bt1_set_model_transform_f");
++#else
+ extern void set_model_transform(ModelTransform *xf, f32 a, f32 b, u16 angle) __asm__("func_800A76BC");
++#endif
+ extern void submit_level_model(s32 world, s16 model, ModelTransform *xf, s32 mode, s32 a4, f32 *pos)
+     __asm__("func_80084A74");
+ 
+diff --git a/src/code/gameplay/ai_indexed_float_accessors.c b/src/code/gameplay/ai_indexed_float_accessors.c
+index 1242e41..377b96c 100644
+--- a/src/code/gameplay/ai_indexed_float_accessors.c
++++ b/src/code/gameplay/ai_indexed_float_accessors.c
+@@ -5,6 +5,31 @@ typedef struct AiFloatStore {
+     f32 values[256];
+ } AiFloatStore;
+ 
++#ifdef TARGET_WII
++/* Callers declare the index as s32 or u32 and pass parameter keys such as
++   0x1002 (the low byte is the index). GCC on the Wii trusts the caller to
++   have narrowed a u8 argument, so the index arrives unmasked and the
++   accesses land 16 KB past the unit: the AI never saw its "linked"
++   parameter and never gave orders. Mask here, as the N64 build did. */
++f32 ai_get_indexed_float(AiFloatStore *store, u32 index) __asm__("func_800E9854");
++void ai_set_indexed_float(AiFloatStore *store, u32 index, f32 value) __asm__("func_800E986C");
++f32 *ai_get_indexed_float_address(AiFloatStore *store, u32 index) __asm__("func_800E9880");
++
++f32 ai_get_indexed_float(AiFloatStore *store, u32 index)
++{
++    return store->values[index & 0xFF];
++}
++
++void ai_set_indexed_float(AiFloatStore *store, u32 index, f32 value)
++{
++    store->values[index & 0xFF] = value;
++}
++
++f32 *ai_get_indexed_float_address(AiFloatStore *store, u32 index)
++{
++    return &store->values[index & 0xFF];
++}
++#else
+ f32 ai_get_indexed_float(AiFloatStore *store, u8 index) __asm__("func_800E9854");
+ void ai_set_indexed_float(AiFloatStore *store, u8 index, f32 value) __asm__("func_800E986C");
+ f32 *ai_get_indexed_float_address(AiFloatStore *store, u8 index) __asm__("func_800E9880");
+@@ -23,3 +48,4 @@ f32 *ai_get_indexed_float_address(AiFloatStore *store, u8 index)
+ {
+     return &store->values[index];
+ }
++#endif
+diff --git a/src/code/gameplay/build_route_from_path.c b/src/code/gameplay/build_route_from_path.c
+index b87c70a..9738e1a 100644
+--- a/src/code/gameplay/build_route_from_path.c
++++ b/src/code/gameplay/build_route_from_path.c
+@@ -23,8 +23,13 @@ typedef struct ObjectLink {
+ } ObjectLink;
+ 
+ typedef struct PathGraph {
++#ifdef TARGET_WII
++    PathNode nodes[(0x11948) / 0x18]; /* the table fills the space; [1] lets GCC assume index 0 */
++    u8 pad11940[0x11948 - 0x11940];
++#else
+     PathNode nodes[1];
+     u8 pad18[0x11948 - 0x18];
++#endif
+     RouteQueue *queue;
+     u8 pad1194C[0x11956 - 0x1194C];
+     u16 goalNode;
+diff --git a/src/code/gameplay/compute_path_node_cost.c b/src/code/gameplay/compute_path_node_cost.c
+index d16f408..aa656fe 100644
+--- a/src/code/gameplay/compute_path_node_cost.c
++++ b/src/code/gameplay/compute_path_node_cost.c
+@@ -8,8 +8,13 @@ typedef struct NodeEntry {
+ } NodeEntry;
+ 
+ typedef struct NodeGraph {
++#ifdef TARGET_WII
++    NodeEntry entries[(0x1194C) / 0x18]; /* the table fills the space; [1] lets GCC assume index 0 */
++    u8 pad11940[0x1194C - 0x11940];
++#else
+     NodeEntry entries[1];
+     u8 pad18[0x1194C - 0x18];
++#endif
+     u8 *weights;
+ } NodeGraph;
+ 
+diff --git a/src/code/gameplay/open_path_node.c b/src/code/gameplay/open_path_node.c
+index 5def52f..f615dbb 100644
+--- a/src/code/gameplay/open_path_node.c
++++ b/src/code/gameplay/open_path_node.c
+@@ -12,8 +12,12 @@ typedef struct PathNode {
+ } PathNode;
+ 
+ typedef struct PathGraph {
++#ifdef TARGET_WII
++    PathNode nodes[0x11940 / 0x18]; /* the table fills the space; [1] lets GCC assume index 0 */
++#else
+     PathNode nodes[1];
+     u8 pad18[0x11940 - 0x18];
++#endif
+     f32 goal[2];
+     u8 pad11948[4];
+     u8 *weights;
+diff --git a/src/code/gameplay/set_owner_parameter_enabled.c b/src/code/gameplay/set_owner_parameter_enabled.c
+index 53ee1b7..79b5d65 100644
+--- a/src/code/gameplay/set_owner_parameter_enabled.c
++++ b/src/code/gameplay/set_owner_parameter_enabled.c
+@@ -5,7 +5,12 @@ typedef struct OwnerParameterState {
+     s32 enabledTime;
+ } OwnerParameterState;
+ 
++#ifdef TARGET_WII
++/* ai_set_indexed_float takes an f32; this passes its bits (MIPS passed both in integer registers): bt1_stubs.c converts. */
++extern void func_800E986C(OwnerParameterState *owner, s32 key, u32 value) __asm__("bt1_ai_set_indexed_float_bits");
++#else
+ extern void func_800E986C(OwnerParameterState *owner, s32 key, u32 value);
++#endif
+ extern s32 get_frame_time(void) __asm__("func_8007B1DC");
+ 
+ void set_owner_parameter_enabled(OwnerParameterState *owner, s32 enabled) __asm__("func_800E5A70");
+diff --git a/src/code/gameplay/try_spawn_points_for_entity.c b/src/code/gameplay/try_spawn_points_for_entity.c
+index 877d38e..3b171c6 100644
+--- a/src/code/gameplay/try_spawn_points_for_entity.c
++++ b/src/code/gameplay/try_spawn_points_for_entity.c
+@@ -17,7 +17,12 @@ typedef struct SpawnEntity {
+ 
+ extern SpawnSession *get_spawn_session(void) __asm__("func_800821C0");
+ extern s32 get_entity_capacity(void) __asm__("func_8007AAB0");
++#ifdef TARGET_WII
++/* The definition (try_place_unit) takes floats; these are their bits (MIPS passed both in integer registers): bt1_stubs.c converts. */
++extern s32 try_spawn_at_point(SpawnEntity *entity, s32 a, s32 b, u16 c) __asm__("bt1_try_place_unit_bits");
++#else
+ extern s32 try_spawn_at_point(SpawnEntity *entity, s32 a, s32 b, u16 c) __asm__("func_8009FEE0");
++#endif
+ 
+ s32 try_spawn_points_for_entity(SpawnEntity *entity) __asm__("func_800A0134");
+ 
+diff --git a/src/code/gameplay/update_tank_drive.c b/src/code/gameplay/update_tank_drive.c
+index bca138b..0424ccb 100644
+--- a/src/code/gameplay/update_tank_drive.c
++++ b/src/code/gameplay/update_tank_drive.c
+@@ -204,7 +204,12 @@ extern u8 D_80134E68;
+ extern s32 D_80135834;
+ extern f32 D_80125F94[];
+ 
++#ifdef TARGET_WII
++/* try_place_unit takes floats; these are their bits (MIPS passed both in integer registers): bt1_stubs.c converts. */
++extern s32 func_8009FEE0(Tank *tank, s32 a, s32 b, u16 c) __asm__("bt1_try_place_unit_bits");
++#else
+ extern s32 func_8009FEE0(Tank *tank, s32 a, s32 b, u16 c);
++#endif
+ extern s32 func_800E3460(Tank *tank);
+ extern s32 func_800E3470(Tank *tank);
+ extern void func_800F2E50(s32 r, s32 g, s32 b, s32 a, s32 player);
+@@ -222,7 +227,12 @@ extern void func_800798C0(s32 handle);
+ extern void func_800A8EF8(u8 player, s32 a, s32 b, s32 c);
+ extern u8 func_80107B44(s32 level, Contact *contacts, s32 *count);
+ extern void func_80099D90(Tank *tank, s32 value, s32 flag);
++#ifdef TARGET_WII
++/* apply_unit_damage takes this float's bits as its u32 third argument (MIPS passed both in integer registers): bt1_stubs.c converts. */
++extern void func_800983E0(Tank *tank, s32 value, f32 amount, s32 flag) __asm__("bt1_apply_unit_damage_f");
++#else
+ extern void func_800983E0(Tank *tank, s32 value, f32 amount, s32 flag);
++#endif
+ extern u8 *func_800A6688(u8 player);
+ extern void func_80099A08(Tank *tank);
+ extern void func_800A7650(Mtx44 *m);
+diff --git a/src/code/gameplay/update_turret.c b/src/code/gameplay/update_turret.c
+index 5c3001b..271378d 100644
+--- a/src/code/gameplay/update_turret.c
++++ b/src/code/gameplay/update_turret.c
+@@ -108,7 +108,12 @@ extern TargetUnit *get_unit(s16 id) __asm__("func_800A03B8");
+ extern void find_nearest_enemy_unit(Turret *turret) __asm__("func_800A1170");
+ extern TurretOwner *get_entity_record(u16 index) __asm__("func_800A6688");
+ extern s32 func_800A68AC(u8 kind);
++#ifdef TARGET_WII
++/* The definition takes the floats' bits as s32 (MIPS passed both in integer registers): bt1_stubs.c converts. */
++extern void set_yaw_transform(TurretMatrix *m, f32 x, f32 y, f32 z, u16 angle) __asm__("bt1_set_yaw_transform_f");
++#else
+ extern void set_yaw_transform(TurretMatrix *m, f32 x, f32 y, f32 z, u16 angle) __asm__("func_800A7744");
++#endif
+ extern void transform_point_3x4(TurretMatrix *m, f32 *in, f32 *out) __asm__("func_800A7D10");
+ extern s32 entity_state_is_two(TargetUnit *unit) __asm__("func_800E3460");
+ extern void func_800E3C18(TargetUnit *unit, Turret *turret);
+diff --git a/src/code/render/claim_free_framebuffer_slot.c b/src/code/render/claim_free_framebuffer_slot.c
+index 118c57d..a8a76d3 100644
+--- a/src/code/render/claim_free_framebuffer_slot.c
++++ b/src/code/render/claim_free_framebuffer_slot.c
+@@ -2,7 +2,12 @@
+ 
+ typedef struct FramebufferState {
+     u8 pad00[0xC0];
++#ifdef TARGET_WII
++    /* Changed by the graphics thread while claim_free_framebuffer_slot waits. */
++    volatile s16 roleSlots[4];
++#else
+     s16 roleSlots[4];
++#endif
+ } FramebufferState;
+ 
+ extern FramebufferState *gFramebufferState __asm__("D_801257D0");
+@@ -23,6 +28,12 @@ void claim_free_framebuffer_slot(void) __asm__("func_8007E248");
+ 
+ void claim_free_framebuffer_slot(void) {
+     while (gFramebufferState->roleSlots[0] != -1 || find_unused_framebuffer() == -1) {
++#ifdef TARGET_WII
++        /* A slot frees at a retrace: sleep, so threads below this one run
++           and the test runner's fast-forward sees the game idle. */
++        extern void plat_sleep_us(unsigned int us);
++        plat_sleep_us(200);
++#endif
+     }
+     gFramebufferState->roleSlots[0] = find_unused_framebuffer();
+ }
+diff --git a/src/code/render/draw_bonus_crate.c b/src/code/render/draw_bonus_crate.c
+index 1c21345..26272bc 100644
+--- a/src/code/render/draw_bonus_crate.c
++++ b/src/code/render/draw_bonus_crate.c
+@@ -53,7 +53,12 @@ typedef struct Crate {
+ 
+ extern CratePlayer *get_entity_record(u16 index) __asm__("func_800A6688");
+ extern void *get_spawn_session(void) __asm__("func_800821C0");
++#ifdef TARGET_WII
++/* The definition takes the floats' bits as s32 (MIPS passed both in integer registers): bt1_stubs.c converts. */
++extern void set_yaw_transform(MarkerTransform *xf, f32 x, f32 y, f32 z, u16 angle) __asm__("bt1_set_yaw_transform_f");
++#else
+ extern void set_yaw_transform(MarkerTransform *xf, f32 x, f32 y, f32 z, u16 angle) __asm__("func_800A7744");
++#endif
+ extern void scale_transform(MarkerTransform *xf, f32 x, f32 y, f32 z) __asm__("func_800A823C");
+ extern u8 func_8008488C(void *session, f32 x, f32 z, f32 scale);
+ extern void func_800849B0(void *session, s16 id, MarkerTransform *transform, s32 mode, s32 frame, s32 shade);
+diff --git a/src/code/render/draw_filled_rectangle.c b/src/code/render/draw_filled_rectangle.c
+index 11579bd..d9d7cb1 100644
+--- a/src/code/render/draw_filled_rectangle.c
++++ b/src/code/render/draw_filled_rectangle.c
+@@ -38,8 +38,16 @@ void draw_filled_rectangle(head, x, y, width, height, red, green, blue, alpha)
+     cmd2->w0 = 0xB900031D;
+     cmd2->w1 = 0x00504240;
+     cmd3->w0 = 0xFA000101;
++#ifdef TARGET_WII
++    /* The original reads red..alpha as an array from &red: they are
++       consecutive stack slots in the MIPS calling convention, registers on
++       the Wii. */
++    (void)colors;
++    cmd3->w1 = (red << 24) | ((green & 0xFF) << 16) | ((blue & 0xFF) << 8) | (alpha & 0xFF);
++#else
+     cmd3->w1 = (colors[0] << 24) | ((colors[1] & 0xFF) << 16) |
+                ((colors[2] & 0xFF) << 8) | (colors[3] & 0xFF);
++#endif
+     cmd4->w0 = ((((x + width) * 4) & 0xFFF) << 12) |
+                 ((((y + height) * 4) & 0xFFF) | 0xE4000000);
+     cmd4->w1 = (((x * 4) & 0xFFF) << 12) | ((y * 4) & 0xFFF);
+diff --git a/src/code/render/draw_unit_models.c b/src/code/render/draw_unit_models.c
+index a662be2..f3913ae 100644
+--- a/src/code/render/draw_unit_models.c
++++ b/src/code/render/draw_unit_models.c
+@@ -77,7 +77,12 @@ extern UnitOwner *get_entity_record(u16 index) __asm__("func_800A6688");
+ extern TeamRecord *get_entity_info(s32 id) __asm__("func_800A68C0");
+ extern void *get_spawn_state(void) __asm__("func_800821C0");
+ extern s32 slots_near_quad_outside_mask(void *spawn, f32 *quad) __asm__("func_80084778");
++#ifdef TARGET_WII
++/* The definition takes the floats' bits as s32 (MIPS passed both in integer registers): bt1_stubs.c converts. */
++extern void set_yaw_transform(MarkerTransform *xf, f32 x, f32 y, f32 z, u16 angle) __asm__("bt1_set_yaw_transform_f");
++#else
+ extern void set_yaw_transform(MarkerTransform *xf, f32 x, f32 y, f32 z, u16 angle) __asm__("func_800A7744");
++#endif
+ extern void matrix_multiply(f32 first[4][4], f32 second[4][4], f32 output[4][4]) __asm__("func_800A7F3C");
+ extern void handle_level_point_for_mask(void *spawn, s32 id, void *transform, s32 mode, s32 frame, u8 mask) __asm__("func_800849B0");
+ extern void submit_model_group(void *spawn, s32 index, void *transform, s32 layer, s32 phase, u8 mask, s32 arg6,
+diff --git a/src/code/render/push_cached_perspective_matrix.c b/src/code/render/push_cached_perspective_matrix.c
+index 7d9b6ac..036f897 100644
+--- a/src/code/render/push_cached_perspective_matrix.c
++++ b/src/code/render/push_cached_perspective_matrix.c
+@@ -7,8 +7,13 @@ typedef struct MatrixPoolBank {
+ 
+ typedef struct MatrixRenderState {
+     u8 pad00[0x90];
++#ifdef TARGET_WII
++    MatrixPoolBank banks[2]; /* indexed by bank (emit_object_matrix_commands.c has [2]); GCC may assume [1] is only reached at 0 */
++    u8 padC0[0x10];
++#else
+     MatrixPoolBank banks[1];
+     u8 padA8[0x28];
++#endif
+     u16 bank;
+     u8 padD2[0xA];
+     u32 *list;
+diff --git a/src/code/render/sort_tree_pop_min_node.c b/src/code/render/sort_tree_pop_min_node.c
+index ac9487f..a0ac5de 100644
+--- a/src/code/render/sort_tree_pop_min_node.c
++++ b/src/code/render/sort_tree_pop_min_node.c
+@@ -10,8 +10,12 @@ typedef struct TreeNode {
+ } TreeNode;
+ 
+ typedef struct NodeTree {
++#ifdef TARGET_WII
++    TreeNode nodes[0x11958 / 0x18]; /* the table fills the space; [1] lets GCC assume index 0 */
++#else
+     TreeNode nodes[1];
+     u8 pad18[0x11958 - 0x18];
++#endif
+     u16 root;
+ } NodeTree;
+ 
+diff --git a/src/code/runtime/init_runtime_color_record.c b/src/code/runtime/init_runtime_color_record.c
+index ca6c63a..768996b 100644
+--- a/src/code/runtime/init_runtime_color_record.c
++++ b/src/code/runtime/init_runtime_color_record.c
+@@ -52,8 +52,14 @@ void init_runtime_color_record(void)
+ 
+     state = gRuntimeState;
+     destination = &state->runtimeColor;
++#ifdef TARGET_WII
++    /* busy is cleared by the graphics thread: read it each time round. */
++    while (((volatile RuntimeState *)gRuntimeState)->busy != 0) {
++    }
++#else
+     while (gRuntimeState->busy != 0) {
+     }
++#endif
+     source = &state->sources[state->sourceIndex];
+     destination->color0 = source->color0;
+     destination->color1 = source->color1;
+diff --git a/src/code/runtime/wait_for_graphics_idle.c b/src/code/runtime/wait_for_graphics_idle.c
+index c6d3e8c..3303440 100644
+--- a/src/code/runtime/wait_for_graphics_idle.c
++++ b/src/code/runtime/wait_for_graphics_idle.c
+@@ -18,7 +18,12 @@ void wait_for_graphics_idle(void) __asm__("func_80079064");
+ void wait_for_graphics_idle(void)
+ {
+     GraphicsThreadState snapshot;
++#ifdef TARGET_WII
++    /* Updated by the graphics thread: read it each time round. */
++    volatile GraphicsThreadState *state = &gGraphicsThreadState;
++#else
+     GraphicsThreadState *state = &gGraphicsThreadState;
++#endif
+ 
+     do {
+         do {

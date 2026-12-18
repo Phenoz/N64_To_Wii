@@ -1,0 +1,10 @@
+# covers: a Controller Pak in controller 1: START at the title, the pak screen, Game Setup (frames are retraces)
+pak
+press 300 6 START
+press 400 6 START
+press 500 6 START
+shot 450
+shot 550
+shot 650
+shot 750
+shot 900

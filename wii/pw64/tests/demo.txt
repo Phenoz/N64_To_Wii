@@ -1,0 +1,7 @@
+# covers: the title screen left alone until the game plays its demo flight
+shot 1500
+shot 2000
+shot 2500
+shot 3000
+shot 3500
+shot 4000

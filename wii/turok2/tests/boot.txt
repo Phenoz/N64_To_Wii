@@ -1,0 +1,24 @@
+# covers: boot with a Controller Pak: the legal screen, the Expansion Pak screen, the Acclaim logo and the Iguana intro (frames are gFrameCount, one per drawn frame)
+pak
+# The boot pak check waits out a timer counted in retraces. The original's
+# first frames take 48, 48 and 17 retraces in Mupen (loading, probing the
+# pak), so the timer runs out by frame 5; the port draws them in 1-3 each and
+# waits about 120 frames. Ending the wait at frame 3 on both sides keeps
+# the rest of the boot in step (gPakCheckTimer, a float; 0 is 0.0).
+poke 3 8011ad40 0
+# The port still reaches the legal screen 14 frames sooner (the original's
+# pak probes take longer); its timer (modeTimer, a float) is set to the
+# original's 10.5 at frame 50, where both show the legal screen.
+poke 50 8011ac80 41280000
+shot 100
+shot 200
+shot 300
+shot 400
+shot 500
+shot 570
+shot 600
+shot 630
+shot 700
+shot 750
+shot 870
+shot 1000

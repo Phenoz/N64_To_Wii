@@ -1,0 +1,22 @@
+# covers: the title left alone: the attract demo (a level played from recorded input) from its start (frames are gFrameCount)
+pak
+# As boot.txt: end the boot pak check and the legal screen at the same frames on both sides.
+poke 3 8011ad40 0
+poke 50 8011ac80 41280000
+shot 1500
+# The title moves on to the demo when its timer (modeTimer, a float, 15 a
+# second by osGetTime) passes 300. osGetTime runs 3.8% fast in Mupen, so
+# left alone the original starts the demo about 100 frames sooner; set the
+# timer to 295 on both sides so the demo starts at the same frame.
+poke 1550 8011ac80 43938000
+shot 1580
+shot 1650
+shot 1750
+shot 1850
+shot 1950
+shot 2100
+shot 2250
+shot 2400
+shot 2600
+shot 2800
+shot 3000

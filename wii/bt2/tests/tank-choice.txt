@@ -1,0 +1,25 @@
+# covers: a Controller Pak in controller 1, START at the title and through the menus to the tank choice before the first mission (frames are retraces)
+pak
+press 300 6 START
+press 360 6 START
+press 420 6 START
+press 480 6 START
+press 540 6 START
+press 600 6 START
+press 660 6 START
+press 720 6 START
+press 780 6 START
+press 840 6 START
+press 900 6 START
+press 960 6 START
+press 1020 6 START
+press 1080 6 START
+press 1140 6 START
+press 1200 6 START
+press 1260 6 START
+press 1320 6 START
+press 1380 6 START
+press 1440 6 START
+press 1500 6 START
+shot 1600
+shot 1700

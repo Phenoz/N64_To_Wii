@@ -1,0 +1,18 @@
+# covers: vehicle select: rocket belt, beginner class, pilot Kiwi, test 1 and its flight
+press 1200 3 START
+press 1400 3 A
+shot 1590
+stick 1650 30 80 0
+shot 1790
+press 1800 3 A
+stick 1920 30 80 0
+shot 1990
+press 2000 3 A
+shot 2190
+press 2200 3 A
+shot 2390
+press 2400 3 A
+shot 2600
+shot 2900
+shot 3300
+shot 3800

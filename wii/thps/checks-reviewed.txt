@@ -1,0 +1,28 @@
+# Reviewed static_checks.py findings for Tony Hawk's Pro Skater (see the tool's docstring).
+
+# The reset thread's jump to the boot entry after a PRE-NMI message: the reset
+# button is never reported on the Wii (thps_stubs.c), so the loop waits forever.
+dropped-arg src/funcs/func_800C0640.c 0x80000400
+# A || chain, not call arguments: the order is fixed.
+arg-order src/funcs/func_8002E818.c temp_v1
+# Struct returns: MIPS and the PowerPC both pass the result's address first, so
+# the declared parameter arrives as the definition's second.
+arg-count src/funcs/func_8004D048.c func_80046D28
+arg-count src/funcs/func_8005427C.c func_80046D28
+arg-count src/funcs/func_80058D54.c func_80043264
+arg-count src/nonmatching/func_80050D68.c func_80046D28
+# Each goes into a field of the parameter's own width (s8, s16): the unnarrowed
+# value stores the same bits.
+param-type src/funcs/func_80024C90.c func_80024B88:2
+param-type src/funcs/func_80024C90.c func_80024B98:2
+param-type src/funcs/func_80024C90.c func_80024B98:3
+param-type src/funcs/func_80052828.c func_80024B98:2
+param-type src/funcs/func_80052828.c func_80024B98:3
+param-type src/funcs/func_80052828.c func_80024B98:4
+param-type src/funcs/func_8006C7D4.c func_80024B88:2
+param-type src/funcs/func_8006C7D4.c func_80024B98:2
+param-type src/funcs/func_8006C7D4.c func_80024B98:3
+param-type src/funcs/func_80096EE4.c func_800965D0:9
+param-type src/nonmatching/func_80050D68.c func_80024B88:2
+param-type src/nonmatching/func_80050D68.c func_80024B98:2
+param-type src/nonmatching/func_80050D68.c func_80024B98:3

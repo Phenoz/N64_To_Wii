@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>Turok 2: Seeds of Evil</name>
+  <coder>n64toWii</coder>
+  <version>0.1</version>
+  <short_description>Native port (needs your own ROM)</short_description>
+  <long_description>A native Wii build of the Turok 2: Seeds of Evil decompilation (work in progress). It contains no ROM data: put your own USA ROM, the first release (not Rev 1), as .z64 on the SD card as  n64wii/turok2/turok2.z64
+
+Settings menu: HOME on a Wii Remote or Classic Controller, or L + R + Z on a GameCube pad.</long_description>
+  <ahb_access/>
+</app>

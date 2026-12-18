@@ -1,0 +1,107 @@
+# covers: Battle mode, 2 players: player-count menu, character select, split-screen race on Sunny Mountain (port 2 presses A)
+press 1250 4 START
+stick 1300 6 0 -80
+press 1320 3 A
+stick 1372 6 80 0
+press 1400 3 A
+shot 1330
+shot 1360
+shot 1390
+shot 1420
+shot 1450
+shot 1480
+shot 1510
+shot 1540
+shot 1570
+shot 1600
+shot 1630
+shot 1660
+shot 1690
+shot 1720
+shot 1750
+shot 1780
+shot 1810
+shot 1840
+shot 1870
+shot 1900
+shot 1930
+shot 1960
+shot 1990
+shot 2020
+shot 2050
+shot 2080
+shot 2110
+shot 2140
+shot 2170
+shot 2200
+shot 2230
+shot 2260
+shot 2290
+shot 2320
+shot 2350
+shot 2380
+shot 2410
+shot 2440
+shot 2470
+shot 2500
+shot 2530
+shot 2560
+shot 2590
+shot 2620
+shot 2650
+shot 2680
+shot 2710
+shot 2740
+shot 2770
+shot 2800
+shot 2830
+shot 2860
+shot 2890
+press 1470 3 A
+press 1480 3 A 2
+press 1530 3 A
+press 1540 3 A 2
+press 1590 3 A
+press 1600 3 A 2
+press 1650 3 A
+press 1660 3 A 2
+press 1710 3 A
+press 1720 3 A 2
+press 1770 3 A
+press 1780 3 A 2
+press 1830 3 A
+press 1840 3 A 2
+press 1890 3 A
+press 1900 3 A 2
+press 1950 3 A
+press 1960 3 A 2
+press 2010 3 A
+press 2020 3 A 2
+press 2070 3 A
+press 2080 3 A 2
+press 2130 3 A
+press 2140 3 A 2
+press 2190 3 A
+press 2200 3 A 2
+press 2250 3 A
+press 2260 3 A 2
+press 2310 3 A
+press 2320 3 A 2
+press 2370 3 A
+press 2380 3 A 2
+press 2430 3 A
+press 2440 3 A 2
+press 2490 3 A
+press 2500 3 A 2
+press 2550 3 A
+press 2560 3 A 2
+press 2610 3 A
+press 2620 3 A 2
+press 2670 3 A
+press 2680 3 A 2
+press 2730 3 A
+press 2740 3 A 2
+press 2790 3 A
+press 2800 3 A 2
+press 2850 3 A
+press 2860 3 A 2

@@ -1,0 +1,364 @@
+# covers: new game, How to Play cow tutorial (barn, silo, feeding)
+press 700 3 START
+press 950 3 START
+press 1010 3 START
+press 1150 3 A
+press 1350 3 A
+stick 1480 12 0 80
+stick 1500 12 -80 0
+press 1530 3 A
+press 1560 3 A
+press 1590 3 A
+press 1620 3 A
+press 1660 3 START
+press 1700 3 A
+press 1740 3 A
+press 1780 3 A
+press 1820 3 A
+press 1860 3 A
+press 1900 3 A
+stick 1960 12 0 80
+stick 1980 12 -80 0
+press 2010 3 A
+press 2040 3 A
+press 2070 3 A
+press 2100 3 A
+press 2140 3 START
+press 2180 3 A
+press 2220 3 A
+press 2260 3 A
+press 2300 3 A
+press 2340 3 A
+press 2380 3 A
+stick 2440 12 0 80
+stick 2460 12 -80 0
+press 2490 3 A
+press 2520 3 A
+press 2550 3 A
+press 2580 3 A
+press 2620 3 START
+press 2660 3 A
+press 2700 3 A
+press 2740 3 A
+press 2780 3 A
+press 2820 3 A
+press 2860 3 A
+stick 2920 12 0 80
+stick 2940 12 -80 0
+press 2970 3 A
+press 3000 3 A
+press 3030 3 A
+press 3060 3 A
+press 3100 3 START
+press 3140 3 A
+press 3180 3 A
+press 3220 3 A
+press 3260 3 A
+press 3300 3 A
+press 3340 3 A
+stick 3400 12 0 80
+stick 3420 12 -80 0
+press 3450 3 A
+press 3480 3 A
+press 3510 3 A
+press 3540 3 A
+press 3580 3 START
+press 3620 3 A
+press 3660 3 A
+press 3700 3 A
+press 3740 3 A
+press 3780 3 A
+press 3820 3 A
+stick 3880 12 0 80
+stick 3900 12 -80 0
+press 3930 3 A
+press 3960 3 A
+press 3990 3 A
+press 4020 3 A
+press 4060 3 START
+press 4100 3 A
+press 4140 3 A
+press 4180 3 A
+press 4220 3 A
+press 4260 3 A
+press 4300 3 A
+stick 4450 300 0 -80
+press 4770 3 A
+press 4800 3 A
+press 4830 3 A
+press 4860 3 A
+press 4890 3 A
+press 4920 3 A
+press 4950 3 A
+press 4980 3 A
+press 5010 3 A
+press 5040 3 A
+press 5070 3 A
+press 5100 3 A
+press 5130 3 A
+press 5160 3 A
+press 5190 3 A
+press 5220 3 A
+press 5250 3 A
+press 5280 3 A
+press 5310 3 A
+press 5340 3 A
+press 5370 3 A
+press 5400 3 A
+press 5430 3 A
+press 5460 3 A
+press 5490 3 A
+press 5520 3 A
+press 5550 3 A
+press 5580 3 A
+press 5610 3 A
+press 5640 3 A
+press 5670 3 A
+press 5700 3 A
+press 5730 3 A
+press 5760 3 A
+press 5790 3 A
+press 5820 3 A
+press 5850 3 A
+press 5880 3 A
+press 5910 3 A
+press 5940 3 A
+press 5970 3 A
+press 6000 3 A
+press 6030 3 A
+press 6060 3 A
+press 6090 3 A
+press 6120 3 A
+press 6150 3 A
+press 6180 3 A
+press 6210 3 A
+press 6240 3 A
+press 6270 3 A
+press 6300 3 A
+press 6330 3 A
+press 6360 3 A
+press 6390 3 A
+press 6420 3 A
+press 6450 3 A
+press 6480 3 A
+press 6510 3 A
+press 6540 3 A
+stick 6570 120 0 80
+stick 8450 300 0 -80
+stick 8760 230 -80 0
+shot 8700
+shot 8950
+stick 9000 6 0 -80
+press 9012 3 A
+stick 9040 6 0 -80
+press 9052 3 A
+stick 9080 6 0 -80
+press 9092 3 A
+stick 9120 6 0 -80
+press 9132 3 A
+stick 9160 6 0 -80
+press 9172 3 A
+stick 9200 6 0 -80
+press 9212 3 A
+stick 9240 6 0 -80
+press 9252 3 A
+stick 9280 6 0 -80
+press 9292 3 A
+stick 9320 6 0 -80
+press 9332 3 A
+stick 9360 6 0 -80
+press 9372 3 A
+stick 9400 6 0 -80
+press 9412 3 A
+stick 9440 6 0 -80
+press 9452 3 A
+stick 9480 6 0 -80
+press 9492 3 A
+stick 9520 6 0 -80
+press 9532 3 A
+stick 9560 6 0 -80
+press 9572 3 A
+stick 9600 6 0 -80
+press 9612 3 A
+stick 9640 6 0 -80
+press 9652 3 A
+stick 9680 6 0 -80
+press 9692 3 A
+stick 9720 6 0 -80
+press 9732 3 A
+stick 9760 6 0 -80
+press 9772 3 A
+stick 9800 6 0 -80
+press 9812 3 A
+stick 9840 6 0 -80
+press 9852 3 A
+stick 9880 6 0 -80
+press 9892 3 A
+stick 9920 6 0 -80
+press 9932 3 A
+stick 9960 6 0 -80
+press 9972 3 A
+stick 10000 6 0 -80
+press 10012 3 A
+stick 10040 6 0 -80
+press 10052 3 A
+stick 10080 6 0 -80
+press 10092 3 A
+stick 10120 6 0 -80
+press 10132 3 A
+stick 10160 6 0 -80
+press 10172 3 A
+stick 10200 6 0 -80
+press 10212 3 A
+stick 10240 6 0 -80
+press 10252 3 A
+stick 10280 6 0 -80
+press 10292 3 A
+stick 10320 6 0 -80
+press 10332 3 A
+stick 10360 6 0 -80
+press 10372 3 A
+stick 10400 6 0 -80
+press 10412 3 A
+stick 10440 6 0 -80
+press 10452 3 A
+stick 10480 6 0 -80
+press 10492 3 A
+stick 10520 6 0 -80
+press 10532 3 A
+stick 10560 6 0 -80
+press 10572 3 A
+stick 10600 6 0 -80
+press 10612 3 A
+stick 10640 6 0 -80
+press 10652 3 A
+stick 10680 6 0 -80
+press 10692 3 A
+stick 10720 6 0 -80
+press 10732 3 A
+stick 10760 6 0 -80
+press 10772 3 A
+stick 10800 6 0 -80
+press 10812 3 A
+stick 10840 6 0 -80
+press 10852 3 A
+stick 10880 6 0 -80
+press 10892 3 A
+stick 10920 6 0 -80
+press 10932 3 A
+stick 10960 6 0 -80
+press 10972 3 A
+stick 11000 6 0 -80
+press 11012 3 A
+stick 11040 6 0 -80
+press 11052 3 A
+stick 11080 6 0 -80
+press 11092 3 A
+stick 11120 6 0 -80
+press 11132 3 A
+stick 11160 6 0 -80
+press 11172 3 A
+stick 11200 6 0 -80
+press 11212 3 A
+stick 11240 6 0 -80
+press 11252 3 A
+stick 11280 6 0 -80
+press 11292 3 A
+stick 11320 6 0 -80
+press 11332 3 A
+stick 11360 6 0 -80
+press 11372 3 A
+stick 11400 6 0 -80
+press 11412 3 A
+stick 11440 6 0 -80
+press 11452 3 A
+stick 11480 6 0 -80
+press 11492 3 A
+stick 11520 6 0 -80
+press 11532 3 A
+stick 11560 6 0 -80
+press 11572 3 A
+stick 11600 6 0 -80
+press 11612 3 A
+stick 11640 6 0 -80
+press 11652 3 A
+stick 11680 6 0 -80
+press 11692 3 A
+stick 11720 6 0 -80
+press 11732 3 A
+stick 11760 6 0 -80
+press 11772 3 A
+stick 11800 6 0 -80
+press 11812 3 A
+stick 11840 6 0 -80
+press 11852 3 A
+stick 11880 6 0 -80
+press 11892 3 A
+stick 11920 6 0 -80
+press 11932 3 A
+stick 11960 6 0 -80
+press 11972 3 A
+stick 12000 6 0 -80
+press 12012 3 A
+stick 12040 6 0 -80
+press 12052 3 A
+stick 12080 6 0 -80
+press 12092 3 A
+stick 12120 6 0 -80
+press 12132 3 A
+stick 12160 6 0 -80
+press 12172 3 A
+stick 12200 6 0 -80
+press 12212 3 A
+stick 12240 6 0 -80
+press 12252 3 A
+stick 12280 6 0 -80
+press 12292 3 A
+stick 12320 6 0 -80
+press 12332 3 A
+stick 12360 6 0 -80
+press 12372 3 A
+shot 9300
+shot 9600
+shot 9900
+shot 10200
+shot 10500
+shot 10800
+shot 11100
+shot 11400
+shot 11700
+shot 12000
+shot 12300
+stick 12500 300 80 0
+shot 12560
+shot 12620
+shot 12680
+shot 12740
+shot 12800
+stick 12810 300 80 80
+shot 12870
+shot 12930
+shot 12990
+shot 13050
+shot 13110
+stick 13120 240 0 80
+shot 13180
+shot 13240
+shot 13300
+shot 13360
+stick 13370 300 80 0
+shot 13430
+shot 13490
+shot 13550
+shot 13610
+shot 13670
+stick 13680 240 80 -80
+shot 13740
+shot 13800
+shot 13860
+shot 13920
+stick 13930 240 0 -80
+shot 13990
+shot 14050
+shot 14110
+shot 14170

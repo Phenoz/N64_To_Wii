@@ -1,0 +1,91 @@
+# covers: the options menu's six submenus, each entered with A and left with B, one setting changed in each with the pad (skill Expert, Loose Spelling Accepted, Easy & Average Questions, the music and sound effects volumes lowered, Does Not Display Correct Response), Player Settings: Done, Player 1's avatar and name (BO) on the keyboard, Z; the skill still Expert when entered again; then On With The Show with the new avatar and name
+# The game's state variables, logged for the state coverage (wii/jeopardy/states.h;
+# run-tests.sh finds state variables in an N64 ELF, which is not built here).
+watch 800560f8 4 D_800560F8
+watch 80059998 4 D_80059998
+watch 80058858 4 D_80058858
+# The menu cursor starts on On With The Show each time (the original's menu at 1001).
+# Computer Opponents' Skill Level: Average to Expert.
+press 1100 4 DU
+press 1130 4 DL
+press 1160 4 A
+press 1260 4 DR
+press 1320 4 B
+# Response Entry Options: Computer Assisted to Loose Spelling Accepted.
+press 1390 4 DU
+press 1420 4 A
+press 1520 4 DL
+press 1580 4 B
+# Question Difficulty Level: Easy Questions Only to Easy & Average.
+press 1650 4 DU
+press 1680 4 DR
+press 1710 4 A
+press 1810 4 DR
+press 1870 4 B
+# Sound Settings: the music volume down 4 steps, then the sound effects'.
+press 1940 4 DD
+press 1970 4 A
+press 2070 4 DL
+press 2100 4 DL
+press 2130 4 DL
+press 2160 4 DL
+press 2190 4 DD
+press 2220 4 DL
+press 2250 4 DL
+press 2280 4 DL
+press 2310 4 DL
+press 2370 4 B
+# Response Display Settings: Does Not Display Correct Response.
+press 2440 4 DD
+press 2470 4 DR
+press 2500 4 A
+press 2600 4 DR
+press 2660 4 B
+# Player Settings: down to Done, A: Player 1 chooses an avatar (the next one, A)
+# and types a name (B, O; Z ends it), then the menu again.
+press 2730 4 DD
+press 2760 4 DL
+press 2790 4 A
+press 2890 4 DD
+press 2930 4 A
+press 3030 4 DR
+press 3080 4 A
+press 3180 4 DR
+press 3210 4 A
+press 3240 4 DD
+press 3270 4 A
+press 3320 4 Z
+# Skill Level again: still Expert. Then On With The Show, the same game on both
+# sides (guRandom's seed, as round.txt); the board waits for BO to select.
+press 3420 4 DU
+press 3450 4 DL
+press 3480 4 A
+press 3580 4 B
+poke 3640 D_80072198 2c5e3a17
+poke 3640 D_800E1008+0x38c 2
+poke 3640 D_800E1008+0x30c 3
+press 3650 4 A
+shot 1250
+shot 1310
+shot 1510
+shot 1570
+shot 1800
+shot 1860
+shot 2060
+shot 2360
+shot 2590
+shot 2650
+shot 2880
+shot 3020
+shot 3070
+shot 3170
+shot 3310
+shot 3410
+shot 3570
+shot 3850
+shot 4250
+shot 4850
+shot 5450
+shot 6050
+shot 6650
+shot 7050

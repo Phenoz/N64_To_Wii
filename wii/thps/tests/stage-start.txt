@@ -1,0 +1,114 @@
+# covers: the free-skate start (Warehouse) every 2 frames for 200 frames while skating forward: flicker, stretched shapes and texture glitches the Wii showed on loading into a stage (2026-12-09) (frames are retraces)
+press 120 6 A
+press 320 6 A
+press 1400 6 START
+press 1610 6 START
+press 1880 6 DD
+press 1940 6 DD
+press 2060 6 A
+press 2360 6 A
+press 2660 6 A
+press 2960 6 A
+press 3260 6 A
+press 3560 6 A
+stick 3700 200 0 80
+shot 3700
+shot 3702
+shot 3704
+shot 3706
+shot 3708
+shot 3710
+shot 3712
+shot 3714
+shot 3716
+shot 3718
+shot 3720
+shot 3722
+shot 3724
+shot 3726
+shot 3728
+shot 3730
+shot 3732
+shot 3734
+shot 3736
+shot 3738
+shot 3740
+shot 3742
+shot 3744
+shot 3746
+shot 3748
+shot 3750
+shot 3752
+shot 3754
+shot 3756
+shot 3758
+shot 3760
+shot 3762
+shot 3764
+shot 3766
+shot 3768
+shot 3770
+shot 3772
+shot 3774
+shot 3776
+shot 3778
+shot 3780
+shot 3782
+shot 3784
+shot 3786
+shot 3788
+shot 3790
+shot 3792
+shot 3794
+shot 3796
+shot 3798
+shot 3800
+shot 3802
+shot 3804
+shot 3806
+shot 3808
+shot 3810
+shot 3812
+shot 3814
+shot 3816
+shot 3818
+shot 3820
+shot 3822
+shot 3824
+shot 3826
+shot 3828
+shot 3830
+shot 3832
+shot 3834
+shot 3836
+shot 3838
+shot 3840
+shot 3842
+shot 3844
+shot 3846
+shot 3848
+shot 3850
+shot 3852
+shot 3854
+shot 3856
+shot 3858
+shot 3860
+shot 3862
+shot 3864
+shot 3866
+shot 3868
+shot 3870
+shot 3872
+shot 3874
+shot 3876
+shot 3878
+shot 3880
+shot 3882
+shot 3884
+shot 3886
+shot 3888
+shot 3890
+shot 3892
+shot 3894
+shot 3896
+shot 3898

@@ -1,0 +1,16 @@
+# covers: Rare logo, intro, title screen, START, player select with all eight characters, OK?
+shot 300
+shot 400
+shot 500
+shot 600
+shot 700
+shot 800
+shot 900
+shot 1000
+shot 1100
+shot 1200
+press 350 3 START
+press 550 3 A
+press 750 3 A
+press 950 3 A
+press 1150 3 A

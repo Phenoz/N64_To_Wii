@@ -1,0 +1,45 @@
+# covers: story mode: new save, intro scenes, first map
+press 1250 4 START
+press 1350 3 A
+press 1410 3 A
+press 1470 3 A
+press 1530 3 A
+press 1590 3 A
+press 1650 3 A
+press 1710 3 A
+press 1770 3 A
+press 1830 3 A
+press 1890 3 A
+press 1950 3 A
+press 2010 3 A
+press 2070 3 A
+press 2130 3 A
+press 2190 3 A
+press 2250 3 A
+press 2310 3 A
+press 2370 3 A
+press 2430 3 A
+press 2490 3 A
+press 2550 3 A
+press 2610 3 A
+press 2670 3 A
+shot 1300
+shot 1400
+shot 1500
+shot 1600
+shot 1700
+shot 1800
+shot 1900
+shot 2000
+shot 2100
+shot 2200
+shot 2300
+shot 2400
+shot 2500
+shot 2600
+shot 2700
+shot 2800
+shot 2900
+shot 3000
+shot 3100
+shot 3200

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>Tony Hawk's Pro Skater</name>
+  <coder>n64toWii</coder>
+  <version>0.1</version>
+  <short_description>Native port (needs your own ROM)</short_description>
+  <long_description>A native Wii build of the Tony Hawk's Pro Skater decompilation (work in progress). It contains no ROM data: put your own USA (Rev 1) ROM (.z64) on the SD card as  n64wii/thps/thps.z64
+
+Settings menu: HOME on a Wii Remote or Classic Controller, or L + R + Z on a GameCube pad.</long_description>
+  <ahb_access/>
+</app>

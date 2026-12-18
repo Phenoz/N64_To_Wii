@@ -1,0 +1,21 @@
+# covers: START at the title, the game select (file 1, new game), the opening cutscene and Spiral Mountain (exploring)
+press 2200 3 START
+shot 2300
+press 2500 3 A
+shot 2600
+press 2800 3 A
+shot 2900
+press 3100 3 A
+shot 3200
+press 3400 3 START
+shot 3500
+press 3700 3 START
+shot 3800
+press 4000 3 START
+shot 4100
+press 4300 3 A
+shot 4400
+shot 4800
+stick 5000 300 0 80
+shot 5200
+shot 5400

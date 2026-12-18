@@ -1,0 +1,615 @@
+diff --git a/src/CCW/ch/snarebear.c b/src/CCW/ch/snarebear.c
+index e0dcee6f..0125c0b9 100644
+--- a/src/CCW/ch/snarebear.c
++++ b/src/CCW/ch/snarebear.c
+@@ -39,7 +39,11 @@ void func_8038E060(BoneTransformList *bone_transform_list, ActorMarker *marker){
+     Actor *this;
+     f32 sp28[3];
+     s32 pad24;
++#ifdef TARGET_WII
++    f32 sp18[4]; /* func_80345C78 writes a quaternion (4 floats); on the N64 the rest landed in spare stack */
++#else
+     f32 sp18[3];
++#endif
+     
+     this = marker_getActor(marker);
+     if(bone_transform_list){
+diff --git a/src/FP/ch/boggy3.c b/src/FP/ch/boggy3.c
+index 162e91be..a9f79d24 100644
+--- a/src/FP/ch/boggy3.c
++++ b/src/FP/ch/boggy3.c
+@@ -31,7 +31,11 @@ Actor *func_80390290(ActorMarker *marker, Gfx **gfx, Mtx **mtx, Vtx **vtx){
+     }
+     modelRender_setAppendageVisibility(1, 0);
+     modelRender_setAppendageVisibility(3, sp18);
++#ifdef TARGET_WII
++    return actor_draw(marker, gfx, mtx, vtx);
++#else
+     actor_draw(marker, gfx, mtx, vtx);
++#endif
+ }
+ 
+ 
+diff --git a/src/SM/code_BF0.c b/src/SM/code_BF0.c
+index dac06ec5..c732d57a 100644
+--- a/src/SM/code_BF0.c
++++ b/src/SM/code_BF0.c
+@@ -2,7 +2,11 @@
+ #include "functions.h"
+ #include "variables.h"
+ 
++#ifdef TARGET_WII
++static void __codeBF0_draw(Actor *this);
++#else
+ void __codeBF0_draw(Actor *this);
++#endif
+ 
+ /* .data */
+ ActorInfo gCodeBF0 = {
+diff --git a/src/TTC/ch/lockup.c b/src/TTC/ch/lockup.c
+index d1a079b6..2bfd4830 100644
+--- a/src/TTC/ch/lockup.c
++++ b/src/TTC/ch/lockup.c
+@@ -43,7 +43,11 @@ static Actor *chLockup_draw(ActorMarker *marker, Gfx **gfx, Mtx **mtx, Vtx **vtx
+     Actor *actor = marker_getActor(marker);
+     modelRender_setAppendageVisibility(3, actor->unk38_31);
+     modelRender_setAppendageVisibility(4, actor->unk38_31);
++#ifdef TARGET_WII
++    return actor_draw(marker, gfx, mtx, vtx);
++#else
+     actor_draw(marker, gfx, mtx, vtx);
++#endif
+ }
+ 
+ static void close(Actor *this) {
+diff --git a/src/core1/overlay.c b/src/core1/overlay.c
+index d09203a9..ff0dbe88 100644
+--- a/src/core1/overlay.c
++++ b/src/core1/overlay.c
+@@ -10,6 +10,21 @@ void overlay_load(s32 id, u8 *ram_start, u8 *ram_end, u32 rom_start, u32 rom_end
+     u32 crc2, crc1;
+     struct overlay_checksums_s *checksums;
+ 
++#ifdef TARGET_WII
++    /* Every overlay's code and data are linked into the Wii program at
++       once: nothing to copy or decompress (that would write MIPS code over
++       the variables placed at core2's addresses). The runtime gives the
++       overlay its initial data again, as a fresh load does on the N64. */
++    {
++        extern void bk_overlay_loaded(s32 id);
++        if (id != 0) {
++            core1_15B30_sendMesg3ToRenderThread();
++        }
++        bk_overlay_loaded(id);
++        return;
++    }
++#endif
++
+     osWritebackDCacheAll();
+     osInvalDCache(ram_start, ram_end - ram_start);
+     osInvalICache(ram_start, ram_end - ram_start);
+diff --git a/src/core1/ucode.c b/src/core1/ucode.c
+index 09ebbf19..2fd79913 100644
+--- a/src/core1/ucode.c
++++ b/src/core1/ucode.c
+@@ -11,6 +11,11 @@ static s32 sDMEMdword;
+ static s32 sStatus;
+ 
+ void ucode_load(void) {
++#ifdef TARGET_WII
++    /* Reads the RSP's memories and the boot font (a copy-protection
++       check whose result nothing uses): no RSP here. */
++    return;
++#endif
+     sDMEMdword = IO_READ(SP_DMEM_START) ^ 0xFFFFFFFF;
+     sStatus = sDMEMdword ? 0x01 : 0x00;
+ 
+diff --git a/src/core1/viewport.c b/src/core1/viewport.c
+index a360ef8b..cb793f2f 100644
+--- a/src/core1/viewport.c
++++ b/src/core1/viewport.c
+@@ -32,7 +32,11 @@ void viewport_moveAlongZAxis(f32 offset) {
+ }
+ 
+ f32 viewport_getDistance(f32 arg0[3]) {
++#ifdef TARGET_WII
++    return ml_vec3f_distance(arg0, sViewportPosition);
++#else
+     ml_vec3f_distance(arg0, sViewportPosition);
++#endif
+ }
+ 
+ void viewport_getLookVector(f32 arg0[3]) {
+diff --git a/src/core2/anctrl.c b/src/core2/anctrl.c
+index bf4e691a..8100cd0f 100644
+--- a/src/core2/anctrl.c
++++ b/src/core2/anctrl.c
+@@ -220,9 +220,13 @@ void anctrl_setSmoothTransition(AnimCtrl *this, s32 arg1){
+ }
+ 
+ void anctrl_setDuration(AnimCtrl *this, f32 arg1){
++#ifndef TARGET_WII
++    /* Anti-piracy: the boot leaves 0x10000003 at physical 0x238 on a real
++       N64; anything else lengthens every animation. Not N64 memory here. */
+     if(IO_READ(0x238) - 0x10000003){
+         arg1 += 3.0f;
+     }
++#endif
+     this->animation_duration = arg1;
+ }
+ 
+diff --git a/src/core2/bs/bSwim.c b/src/core2/bs/bSwim.c
+index 80b9ea1c..2cf76756 100644
+--- a/src/core2/bs/bSwim.c
++++ b/src/core2/bs/bSwim.c
+@@ -26,7 +26,11 @@ void func_802A7140() {
+ f32 func_802A716C() {
+     f32 sp24[3];
+     baphysics_get_velocity(sp24);
++#ifdef TARGET_WII
++    return ml_map_f(sqrtf((sp24[0] * sp24[0]) + (sp24[1] * sp24[1]) + (sp24[2] * sp24[2])), 50.0f, 200.0f, 0.0f, 1.0f);
++#else
+     ml_map_f(sqrtf((sp24[0] * sp24[0]) + (sp24[1] * sp24[1]) + (sp24[2] * sp24[2])), 50.0f, 200.0f, 0.0f, 1.0f);
++#endif
+ }
+ 
+ void func_802A71D8(void) {
+diff --git a/src/core2/ch/collectible.c b/src/core2/ch/collectible.c
+index eb2b10b3..e392aa57 100644
+--- a/src/core2/ch/collectible.c
++++ b/src/core2/ch/collectible.c
+@@ -100,7 +100,11 @@ s32 chCollectible_collectEgg(ActorProp *arg0){
+         if(arg0->isActorProp)
+             actPtr = marker_getActor(arg0->marker);
+     }
++#ifdef TARGET_WII
++    return chCollectible_collectItem(actPtr, FILEPROG_5_BLUE_EGG_TEXT, VER_SELECT(0xD9E, 0xA1C, 0, 0), COMUSIC_C_EGG_COLLECTED, 0xD, 2.0f);
++#else
+     chCollectible_collectItem(actPtr, FILEPROG_5_BLUE_EGG_TEXT, VER_SELECT(0xD9E, 0xA1C, 0, 0), COMUSIC_C_EGG_COLLECTED, 0xD, 2.0f);
++#endif
+ }
+ 
+ void chCollectible_collectRedFeather(ActorProp *arg0){
+diff --git a/src/core2/ch/flotsam.c b/src/core2/ch/flotsam.c
+index 3bf7fd6c..427007e3 100644
+--- a/src/core2/ch/flotsam.c
++++ b/src/core2/ch/flotsam.c
+@@ -219,7 +219,11 @@ Actor*  chflotsam_draw(ActorMarker *marker, Gfx **gfx, Mtx **mtx, Vtx **vtx){
+     ActorLocal_Core2_D50F0 *local = (ActorLocal_Core2_D50F0 *)&this->local; //sp60
+     BoneTransformList *sp5C;
+     s32 pad58;
++#ifdef TARGET_WII
++    f32 sp4C[4]; /* func_80345C78 writes a quaternion (4 floats); on the N64 the rest landed in spare stack */
++#else
+     f32 sp4C[3];
++#endif
+     f32 sp40[3];
+     f32 sp34[3];
+     f32 sp28[3];
+diff --git a/src/core2/ch/gameSelect.c b/src/core2/ch/gameSelect.c
+index 6df10d86..983eea18 100644
+--- a/src/core2/ch/gameSelect.c
++++ b/src/core2/ch/gameSelect.c
+@@ -358,7 +358,11 @@ void gameSelect_update(Actor *this) {
+     s32 unused_padding_2;
+     s32 unused_padding_3;
+ 
++#ifdef TARGET_WII
++    s32 face_buttons[6]; /* controller_copyFaceButtons writes 6; on the N64 the rest landed in spare stack */
++#else
+     s32 face_buttons[3];
++#endif
+ 
+     s32 unused_padding_4;
+ 
+diff --git a/src/core2/ch/snowman.c b/src/core2/ch/snowman.c
+index 829bde5b..91af576e 100644
+--- a/src/core2/ch/snowman.c
++++ b/src/core2/ch/snowman.c
+@@ -50,7 +50,11 @@ Actor *chSnowman_draw(ActorMarker *marker, Gfx **gfx, Mtx **mtx, Vtx **vtx){
+     local = (ActorLocal_chSirSlush *)&actor->local;
+     modelRender_setAppendageVisibility(1, local->unk9);
+     modelRender_setAppendageVisibility(2, local->unkA);
++#ifdef TARGET_WII
++    return actor_draw(marker, gfx, mtx, vtx);
++#else
+     actor_draw(marker, gfx, mtx, vtx);
++#endif
+ }
+ 
+ void __chSnowman_spawnSnowball(ActorMarker *marker){
+diff --git a/src/core2/code_41460.c b/src/core2/code_41460.c
+index 70915259..99629c75 100644
+--- a/src/core2/code_41460.c
++++ b/src/core2/code_41460.c
+@@ -108,12 +108,22 @@ void func_802C83F0(Actor *actor) {
+ Actor *func_802C8484(ActorMarker *marker, Gfx **gfx, Mtx **mtx, Vtx **vtx) {
+     Struct25s *temp_s1;
+     Struct24s *phi_s0;
++#ifdef TARGET_WII
++    /* marker_getActorAndRotation writes three floats: on the N64 the other
++       two went into the frame's padding, here over saved registers. */
++    f32 rotation[3];
++#else
+     f32 rotation;
++#endif
+     Actor *this;
+     u32 phi_v1;
+     s32 phi_s4;
+ 
++#ifdef TARGET_WII
++    this = marker_getActorAndRotation(marker, rotation);
++#else
+     this = marker_getActorAndRotation(marker, &rotation);
++#endif
+     temp_s1 = (Struct25s*)this->unk40;
+     phi_s4 = FALSE;
+     for(phi_s0 = temp_s1->begin; phi_s0 < temp_s1->current; phi_s0++){
+diff --git a/src/core2/code_4C020.c b/src/core2/code_4C020.c
+index 18c9fc6a..e446bc38 100644
+--- a/src/core2/code_4C020.c
++++ b/src/core2/code_4C020.c
+@@ -427,9 +427,13 @@ void gWorldExitPad_update(Actor *this) {
+     f32 player_position[3];
+     s32 phi_v0;
+ 
++#ifndef TARGET_WII
++    /* Anti-piracy: the boot leaves 0x12600004 at physical 0x22C on a real
++       N64; otherwise the exit pads never work. Not N64 memory here. */
+     if ((*(s32*)OS_PHYSICAL_TO_K1(0x22C) - 0x12600004)) {
+         return;
+     }
++#endif
+ 
+     if (!this->volatile_initialized) {
+ 
+diff --git a/src/core2/code_630D0.c b/src/core2/code_630D0.c
+index 46fdb498..6ac00471 100644
+--- a/src/core2/code_630D0.c
++++ b/src/core2/code_630D0.c
+@@ -62,7 +62,11 @@ void animMtxList_setBoned(AnimMtxList **this_ptr, BKAnimationList *anim_list, Bo
+     BKAnimation *animation;
+     f32 tmp_f0;
+     s32 pad94[1];
++#ifdef TARGET_WII
++    f32 sp88[3][3]; /* func_80345274 writes a 3x3 matrix; on the N64 the rest landed in spare stack */
++#else
+     f32 sp88[3];
++#endif
+     s32 pad80[1];
+     f32 sp74[4];
+     f32 scale[3];
+diff --git a/src/core2/code_999A0.c b/src/core2/code_999A0.c
+index c0d15c18..8b834d66 100644
+--- a/src/core2/code_999A0.c
++++ b/src/core2/code_999A0.c
+@@ -31,7 +31,11 @@ void func_80320B44(Method_Core2_999A0_0 arg0, Method_Core2_999A0_1 arg1, Method_
+ /* .code */
+ f32 func_80320930(f32 arg0[3], f32 arg1, f32 arg2, u32 arg3) {
+     f32 pad48;
++#ifdef TARGET_WII
++    f32 sp3C[3]; /* three elements are written; on the N64 the rest landed in spare stack */
++#else
+     f32 sp3C[2];
++#endif
+     f32 sp30[3];
+     f32 sp24[3];
+ 
+diff --git a/src/core2/code_9D640.c b/src/core2/code_9D640.c
+index 74480578..33418b26 100644
+--- a/src/core2/code_9D640.c
++++ b/src/core2/code_9D640.c
+@@ -88,10 +88,18 @@ s32 func_80324624(enum map_e map_id, s32 arg1){
+ }
+ 
+ s32 func_803246B4(enum map_e map_id, s32 arg1){
++#ifdef TARGET_WII
++    /* The original returns what the call left in v0. */
++    if(arg1 & 0x80000000){
++        return func_803245D0(map_id, arg1);
++    }
++    return func_80324624(map_id, arg1);
++#else
+     if(arg1 & 0x80000000){
+         func_803245D0(map_id, arg1);
+     }
+     else{
+         func_80324624(map_id, arg1);
+     }
++#endif
+ }
+diff --git a/src/core2/code_9E370.c b/src/core2/code_9E370.c
+index 8461b1b8..bedfb1c0 100644
+--- a/src/core2/code_9E370.c
++++ b/src/core2/code_9E370.c
+@@ -1061,7 +1061,11 @@ Actor *actor_spawnWithYaw_f32(enum actor_e id, f32 pos[3], s32 rot){
+         pos_float[i] = pos[i];
+     }
+ 
++#ifdef TARGET_WII
++    return __actor_spawnWithYaw_s32(id, &pos_float, rot);
++#else
+     __actor_spawnWithYaw_s32(id, &pos_float, rot);
++#endif
+ }
+ 
+ Actor * spawn_child_actor(enum actor_e id, Actor ** parent){
+diff --git a/src/core2/code_A5BC0.c b/src/core2/code_A5BC0.c
+index b46755ad..3c2fae49 100644
+--- a/src/core2/code_A5BC0.c
++++ b/src/core2/code_A5BC0.c
+@@ -1259,7 +1259,11 @@ ActorMarker * func_8032FB80(f32 *pos, MarkerDrawFunc arg1, int arg2, enum asset_
+     sp24[0] = pos[0];
+     sp24[1] = pos[1];
+     sp24[2] = pos[2];
++#ifdef TARGET_WII
++    return marker_init(sp24, arg1, arg2, model_id, arg4);
++#else
+     marker_init(sp24, arg1, arg2, model_id, arg4);
++#endif
+ }
+ 
+ ActorMarker * func_8032FBE4(f32 *pos, MarkerDrawFunc arg1, int arg2, enum asset_e model_id){
+diff --git a/src/core2/code_B9770.c b/src/core2/code_B9770.c
+index cefb0f12..12939cf0 100644
+--- a/src/core2/code_B9770.c
++++ b/src/core2/code_B9770.c
+@@ -266,7 +266,14 @@ void func_80340BE4(f32 x, s32 length, s32 stride, s32 width, f32 *arg4, f32 dst[
+     f32 f1;
+     f32 f2;
+     f32 *t0;
++#ifdef TARGET_WII
++    /* Four control points are written (sp94[3] below): on the N64 the
++       fourth went into the frame's padding, here it overwrote the caller's
++       saved registers (modelRender_draw lost its pointers). */
++    f32 sp94[4][3];
++#else
+     f32 sp94[3][3];
++#endif
+ 
+     max_interval = length - 1;
+ 
+diff --git a/src/core2/code_BEF20.c b/src/core2/code_BEF20.c
+index a42aa1f8..f78863fc 100644
+--- a/src/core2/code_BEF20.c
++++ b/src/core2/code_BEF20.c
+@@ -154,7 +154,11 @@ s32 item_adjustByDiff(enum item_e item, s32 diff, s32 no_hud){
+ s32 item_adjustByDiffWithHud(enum item_e item, s32 diff){
+     // Modifies the count of an item by the diff
+     // Displays the HUD during the adjustment
++#ifdef TARGET_WII
++    return item_adjustByDiff(item, diff, 0);
++#else
+     item_adjustByDiff(item, diff, 0);
++#endif
+ }
+ 
+ // func_803463F4
+diff --git a/src/core2/code_C9F00.c b/src/core2/code_C9F00.c
+index 6041512d..74b8c151 100644
+--- a/src/core2/code_C9F00.c
++++ b/src/core2/code_C9F00.c
+@@ -45,6 +45,10 @@ extern void CC_func_803879E0(void *, Struct68s *);
+ extern void CC_func_80387A00(void *, Struct68s *);
+ extern void CC_func_80387A20(void *, Struct68s *);
+ extern void func_80351FE0(void *, Struct68s *);
++#ifdef TARGET_WII
++extern void CC_func_80387960(void *, Struct68s *);
++extern void CC_func_80387A40(void *, Struct68s *, f32);
++#endif
+ 
+ void func_80351E60(Struct6Bs *, Struct68s *, f32);
+ extern void chTumblar_update(void *, Struct68s *, f32);
+@@ -58,6 +62,21 @@ Struct_Core2_C9F00_0 D_803725F4[] = {
+     {chTumblar_init, chTumblar_update},
+     {         NULL,          NULL}, 
+     {         NULL, func_8038B790}, 
++#ifdef TARGET_WII
++    /* Entries 5-12 are Clanker's Cavern's (its overlay is loaded when they
++       are used): the original refers to addresses, and the names the decomp
++       gives two of them (GV_func_80387960, chZubbaDocile_update) are the
++       functions at those addresses in other overlays. The Wii links every
++       overlay at once, so the names must be Clanker's Cavern's. */
++    {func_80387940, CC_func_80387A40},
++    {CC_func_80387960, CC_func_80387A40},
++    {func_80387980, CC_func_80387A40},
++    {func_803879A0, CC_func_80387A40},
++    {func_803879C0, CC_func_80387A40},
++    {CC_func_803879E0, CC_func_80387A40},
++    {CC_func_80387A00, CC_func_80387A40},
++    {CC_func_80387A20, CC_func_80387A40},
++#else
+     {func_80387940, chZubbaDocile_update}, 
+     {GV_func_80387960, chZubbaDocile_update}, 
+     {func_80387980, chZubbaDocile_update}, 
+@@ -66,6 +85,7 @@ Struct_Core2_C9F00_0 D_803725F4[] = {
+     {CC_func_803879E0, chZubbaDocile_update}, 
+     {CC_func_80387A00, chZubbaDocile_update}, 
+     {CC_func_80387A20, chZubbaDocile_update}, 
++#endif
+     {func_80351FE0, func_80352114}
+ };
+ 
+diff --git a/src/core2/code_DAAA0.c b/src/core2/code_DAAA0.c
+index e07da232..b3b9c07d 100644
+--- a/src/core2/code_DAAA0.c
++++ b/src/core2/code_DAAA0.c
+@@ -148,9 +148,18 @@ void func_80361BD0(s32 arg0, s32 arg1, s32 arg2){
+     actor->unk124_11 = arg2;
+ }
+ 
++#ifdef TARGET_WII
++/* The only caller (cutscenes/code_0.c) passes an integer here; MIPS passed
++   it in an integer register either way, the PowerPC would read a float
++   register. */
++void func_80361C24(s32 arg0, f32 arg1, ActorMarker * arg2, s32 arg3){
++    anSeq_PushStep_2Arg(arg0, arg1, func_80361B68, reinterpret_cast(s32, arg2), arg3);
++}
++#else
+ void func_80361C24(s32 arg0, f32 arg1, ActorMarker * arg2, f32 arg3){
+     anSeq_PushStep_2Arg(arg0, arg1, func_80361B68, reinterpret_cast(s32, arg2), reinterpret_cast(s32, arg3));
+ }
++#endif
+ 
+ void func_80361C64(s32 arg0, f32 arg1, ActorMarker * arg2, s32 arg3, s32 arg4){
+     anSeq_PushStep_3Arg(arg0, arg1, func_80361B98, reinterpret_cast(s32, arg2), reinterpret_cast(s32, arg3), arg4);
+diff --git a/src/core2/gc/transition.c b/src/core2/gc/transition.c
+index decf03e4..bb221209 100644
+--- a/src/core2/gc/transition.c
++++ b/src/core2/gc/transition.c
+@@ -238,6 +238,19 @@ void gctransition_defrag(void){
+         s_current_transition.model_ptr = defrag_asset(s_current_transition.model_ptr);
+ }
+ 
++#ifdef TARGET_WII
++/* The Wii build never writes its frames to N64 memory, and the falling
++   jigsaw pieces (entering a world from the lair) cut their faces' textures
++   from the framebuffer (model_copyFramebufferToTextures): they came out
++   black. Both framebuffers are filled with the frame on screen, the world's
++   last frame, before the game stops drawing it. */
++static void transition_fillFramebuffers(void){
++    extern void plat_gfx_read_shown(unsigned short *dst, int w, int h, int stride);
++    plat_gfx_read_shown(gFramebuffers[0], gFramebufferWidth, gFramebufferHeight, gFramebufferWidth);
++    plat_gfx_read_shown(gFramebuffers[1], gFramebufferWidth, gFramebufferHeight, gFramebufferWidth);
++}
++#endif
++
+ void gctransition_draw(Gfx **gfx, Mtx **mtx, Vtx **vtx) {
+     f32 vp_position[3];
+     f32 vp_rotation[3];
+@@ -441,6 +454,9 @@ void gctransition_update(void){
+                     gsworld_setEnableUpdate(FALSE);
+                     break;
+                 case 2:
++#ifdef TARGET_WII
++                    transition_fillFramebuffers();
++#endif
+                     gsworld_setEnableDraw(FALSE);
+                     break;
+                 case 3:
+@@ -463,6 +479,9 @@ void gctransition_update(void){
+                 case 1:
+                     break;
+                 case 2:
++#ifdef TARGET_WII
++                    transition_fillFramebuffers();
++#endif
+                     gsworld_setEnableDraw(FALSE); 
+                     model_copyFramebufferToTextures(s_current_transition.model_ptr); //framebuffer to model texture list
+                     break;
+diff --git a/src/core2/gc/zoombox.c b/src/core2/gc/zoombox.c
+index 3854871a..b32abc65 100644
+--- a/src/core2/gc/zoombox.c
++++ b/src/core2/gc/zoombox.c
+@@ -873,7 +873,11 @@ void func_803164B0(GcZoombox *this, Gfx **gfx, Mtx **mtx, s32 arg3, s32 arg4, BK
+ void func_80316764(GcZoombox *this, s32 arg1) {
+     s32 sp38[6];
+     f32 phi_f0;
++#ifdef TARGET_WII
++    s32 sp2C[3]; /* controller_copySideButtons writes 3; on the N64 the rest landed in spare stack */
++#else
+     s32 sp2C[2];
++#endif
+     f32 pad0;
+ 
+     if (!this->unk1A4_10 ) {
+diff --git a/src/core2/gccube.c b/src/core2/gccube.c
+index bc0a9c93..e71ade91 100644
+--- a/src/core2/gccube.c
++++ b/src/core2/gccube.c
+@@ -32,9 +32,17 @@ NodeProp *cubeList_findNodePropByActorIdAndPosition_s32(enum actor_e actor_id, s
+ s32 func_80304FC4(enum actor_e *actor_id_list, NodeProp **node_list, s32 arg2);
+ void cube_positionToIndices(s32 arg0[3], f32 arg1[3]);
+ NodeProp *func_803080C8(s32 arg0);
++#ifdef TARGET_WII
++static void __code7AF80_func_80308984(void);
++#else
+ void __code7AF80_func_80308984(void);
++#endif
+ void func_80308D2C(Gfx **gfx, Mtx **mtx, Vtx **vtx);
++#ifdef TARGET_WII
++static void __code7AF80_func_80308F0C(Cube *cube);
++#else
+ void __code7AF80_func_80308F0C(Cube *cube);
++#endif
+ void func_80308EC8(void);
+ 
+ extern ActorInfo D_803675F0;
+diff --git a/src/cutscenes/code_0.c b/src/cutscenes/code_0.c
+index b4affaba..fe53c9a9 100644
+--- a/src/cutscenes/code_0.c
++++ b/src/cutscenes/code_0.c
+@@ -6,10 +6,25 @@
+ extern void anSeq_PushStep_0Arg(vector(AnSeqElement) **, f32, void(*)(void));
+ extern void anSeq_PushStep_1Arg(vector(AnSeqElement) **, f32, void(*)(s32), s32);
+ extern void anSeq_PushStep_2Arg(vector(AnSeqElement) **, f32, void(*)(s32,s32), s32, s32);
++#ifdef TARGET_WII
++/* These take the floats' bits as s32 (anseq.c): MIPS passed both in
++   integer registers, the PowerPC passes floats in float registers, so
++   pass the bits. */
++extern void anSeq_func_80288EB0(vector(AnSeqElement) **, f32, s32, s32, s32);
++extern void anSeq_func_80288EF8(vector(AnSeqElement) **, f32, s32, s32);
++extern void anSeq_func_80288F38(vector(AnSeqElement) **, f32, s32, s32);
++extern void anSeq_func_80288E68(vector(AnSeqElement) **, f32, s32, s32, s32);
++static inline s32 cutscene_float_bits(f32 f) { union { f32 f; s32 i; } u; u.f = f; return u.i; }
++#define anSeq_func_80288EB0(p, d, a, b, c) anSeq_func_80288EB0(p, d, a, cutscene_float_bits(b), cutscene_float_bits(c))
++#define anSeq_func_80288EF8(p, d, a, b) anSeq_func_80288EF8(p, d, a, cutscene_float_bits(b))
++#define anSeq_func_80288F38(p, d, a, b) anSeq_func_80288F38(p, d, a, cutscene_float_bits(b))
++#define anSeq_func_80288E68(p, d, a, b, c) anSeq_func_80288E68(p, d, a, cutscene_float_bits(b), cutscene_float_bits(c))
++#else
+ extern void anSeq_func_80288EB0(vector(AnSeqElement) **, f32, s32, f32, f32);
+ extern void anSeq_func_80288EF8(vector(AnSeqElement) **, f32, s32, f32);
+ extern void anSeq_func_80288F38(vector(AnSeqElement) **, f32, s32, f32);
+ extern void anSeq_func_80288E68(vector(AnSeqElement) **, f32, s32, f32, f32);
++#endif
+ extern void anSeq_func_80288F78(vector(AnSeqElement) **, f32, u32);
+ extern void anSeq_func_80288FA8(vector(AnSeqElement) **, f32, s32);
+ extern void anSeq_func_80288FD8(vector(AnSeqElement) **, f32, u32);
+diff --git a/src/lair/ch/cheato.c b/src/lair/ch/cheato.c
+index b8b7583e..94ab2854 100644
+--- a/src/lair/ch/cheato.c
++++ b/src/lair/ch/cheato.c
+@@ -35,7 +35,11 @@ ActorInfo D_803948B8 = {
+ Actor *func_80390030(ActorMarker *marker, Gfx **gfx, Mtx **mtx, Vtx **vtx){
+     modelRender_setAppendageVisibility(3, 1);
+     modelRender_setAppendageVisibility(4, 1);
++#ifdef TARGET_WII
++    return actor_draw(marker, gfx, mtx, vtx);
++#else
+     actor_draw(marker, gfx, mtx, vtx);
++#endif
+ }
+ 
+ s32 func_80390084(void) {
+diff --git a/src/lair/code_5ED0.c b/src/lair/code_5ED0.c
+index 0e5dd0fa..9ef16185 100644
+--- a/src/lair/code_5ED0.c
++++ b/src/lair/code_5ED0.c
+@@ -1213,7 +1213,11 @@ void func_8038E070(void)
+ void lair_func_8038E0B0(void) {
+     s32 buttons[6];
+     s32 ff_tile_id;
++#ifdef TARGET_WII
++    s32 joystick[3]; /* controller_copySideButtons writes 3; on the N64 the rest landed in spare stack */
++#else
+     s32 joystick[2];
++#endif
+     s32 ff_tile_type;
+     s32 ff_progress_flag;
+ 
+diff --git a/src/lair/jigsawpicture.c b/src/lair/jigsawpicture.c
+index 9d87ee25..ce67d8df 100644
+--- a/src/lair/jigsawpicture.c
++++ b/src/lair/jigsawpicture.c
+@@ -471,7 +471,11 @@ void updateJigsawPictureActor(Actor *this) {
+     s32 face_buttons[6];
+     s32 i;
+     s32 text_id;
++#ifdef TARGET_WII
++    s32 side_buttons[3]; /* controller_copySideButtons writes 3; on the N64 the rest landed in spare stack */
++#else
+     s32 side_buttons[2];
++#endif
+     f32 delta_time;
+     s32 jiggiesPlaced;
+   

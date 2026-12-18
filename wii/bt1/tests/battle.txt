@@ -1,0 +1,31 @@
+# covers: title, Game Setup, campaign (story skipped with START), the first battle: the Rumble Pak notice, then driving forward (frames are retraces)
+press 300 6 START
+press 400 6 START
+press 500 6 START
+press 700 6 B
+press 900 6 A
+press 1100 6 START
+press 1220 6 START
+press 1340 6 START
+press 1460 6 START
+press 1580 6 START
+press 1700 6 START
+press 1820 6 START
+press 1940 6 START
+press 2060 6 START
+press 2180 6 START
+press 2300 6 START
+press 2420 6 START
+press 2540 6 START
+press 2660 6 START
+press 2780 6 START
+press 2900 6 START
+press 3000 6 A
+stick 3150 700 0 75
+shot 2800
+shot 3100
+shot 3250
+shot 3400
+shot 3550
+shot 3700
+shot 3850

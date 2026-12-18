@@ -1,0 +1,8 @@
+# covers: title menu down to Option, the options screen, back to the title
+shot 1150
+stick 1160 8 0 -80
+shot 1190
+press 1200 3 START
+shot 1400
+press 1600 3 B
+shot 1800

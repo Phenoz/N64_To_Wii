@@ -1,0 +1,48 @@
+# covers: Adventure: a new file, the opening and Taj (as adventure), then, driving on the hub island, the game's level teleport to Tricky's boss race: its intro scene (Taj, the lighthouse, Tricky, Wizpig's ghost); START and A through it
+# (the teleport waits until the kart drives: poked during Taj's intro, the level load hangs in huff_decode, which the game never does)
+press 350 3 START
+press 550 3 A
+press 750 3 A
+press 950 3 A
+press 1150 3 A
+press 1250 3 A
+press 1450 3 A
+press 1650 3 A
+press 1850 3 A
+press 2050 3 A
+press 2250 3 START
+press 2450 3 START
+press 2650 3 A
+press 3700 700 A
+press 4500 3 A
+press 4600 3 A
+press 4700 600 A
+pokeb 5400 gNextMap 38
+pokeb 5400 gLevelLoadType 4
+pokeb 5400 gLevelLoadTimer+1 1
+press 5650 3 START
+press 5770 3 A
+press 5900 3 START
+press 6020 3 A
+press 6150 3 START
+press 6270 3 A
+press 6400 3 START
+press 6520 3 A
+press 6650 3 START
+press 6770 3 A
+press 6900 3 START
+press 7020 3 A
+press 7250 1500 A
+shot 5300
+shot 5550
+shot 5850
+shot 6150
+shot 6450
+shot 6750
+shot 7050
+shot 7350
+shot 7650
+shot 7950
+shot 8250
+shot 8550
+shot 8850

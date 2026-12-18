@@ -1,0 +1,110 @@
+# Units the build leaves out besides src/libultra (all of it but gu: the
+# runtime has the OS, the synthesizer and the debugger) and asm/ (the boot,
+# libultra, KMC's 64-bit helpers and the speech codec): vram, then
+# 'rt <name>' (the runtime's function of that name stands in for the unit's
+# function), 'drop' (the synthesizer's internals; or elmola_stubs.c has
+# the function, under its func_ name) or 'keep' (a unit under src/libultra
+# that is built: not the OS, or filed there by mistake), then the unit. The synthesizer's
+# functions named by their code (the event each queues: n_synset*.c) and
+# by the decomp's notes.
+# n_audio's voice API, called by libmus by address.
+800540e0	rt n_alSynAddPlayer	src/game/func_800540E0.c
+80054130	rt n_alSynAllocVoice	src/game/func_80054130.c
+80054320	rt n_alSynSetFXMix	src/game/func_80054320.c
+800543c0	rt n_alSynSetPan	src/game/func_800543C0.c
+80054450	rt n_alSynSetPitch	src/game/func_80054450.c
+800544e0	rt n_alSynSetVol	src/game/func_800544E0.c
+80054590	rt n_alSynStartVoice	src/game/func_80054590.c
+80054620	rt n_alSynStopVoice	src/game/func_80054620.c
+# n_alInit, n_alClose, n_alSynDelete, n_alAudioFrame, the custom reverb's
+# change and parameter call, and the speech mixer: elmola_stubs.c.
+80054060	drop	src/libmus/func_80054060.c
+8004fe50	drop	src/game/func_8004FE50.c
+800540a4	drop	src/libmus/func_800540A4.c
+80054310	drop	src/game/func_80054310.c
+80054910	drop	src/game/func_80054910.c
+800502c0	drop	src/game/func_800502C0.c
+8005173c	drop	src/game/func_8005173C.c
+# The synthesizer's internals: n_alSynNew (two copies), the effect and its
+# buffers, the physical voices, the envelope mixer, ADPCM decoder, loader
+# and resampler, the buses, the parameter pool and time conversion.
+8004feb8	drop	src/libmus/func_8004FEB8.c
+800546a0	drop	src/game/func_800546A0.c
+80050128	drop	src/game/func_80050128.c
+80050178	drop	src/game/func_80050178.c
+80051de0	drop	src/game/func_80051DE0.c
+80051e80	drop	src/libmus/func_80051E80.c
+8005226c	drop	src/libmus/func_8005226C.c
+800523a0	drop	src/libmus/func_800523A0.c
+80052918	drop	src/libmus/func_80052918.c
+800529bc	drop	src/libmus/func_800529BC.c
+80052d70	drop	src/libmus/func_80052D70.c
+800531b8	drop	src/libmus/func_800531B8.c
+80053490	drop	src/libmus/func_80053490.c
+8005364c	drop	src/libmus/func_8005364C.c
+80053670	drop	src/game/func_80053670.c
+80053980	drop	src/game/func_80053980.c
+80053b70	drop	src/libmus/func_80053B70.c
+80053d80	drop	src/libmus/func_80053D80.c
+80053ea8	drop	src/libmus/func_80053EA8.c
+80053fc0	drop	src/libmus/func_80053FC0.c
+80054248	drop	src/game/func_80054248.c
+80054a78	drop	src/game/func_80054A78.c
+80054aa4	drop	src/game/func_80054AA4.c
+80054abc	drop	src/game/func_80054ABC.c
+80054b1c	drop	src/libmus/func_80054B1C.c
+80054b54	drop	src/game/func_80054B54.c
+80054ba4	drop	src/game/func_80054BA4.c
+80054c50	drop	src/game/func_80054C50.c
+# Built from src/libultra: the SDK's scheduler (osSc*, not the OS), the
+# sprite functions and __MusIntRandom (filed under audio/ and os/).
+8004eb78	keep	src/libultra/os/func_8004EB78.c
+8005b660	keep	src/libultra/audio/func_8005B660.c
+8005b728	keep	src/libultra/audio/func_8005B728.c
+8005f920	keep	src/libultra/sched/func_8005F920.c
+8005fa68	keep	src/libultra/sched/func_8005FA68.c
+8005fac0	keep	src/libultra/sched/func_8005FAC0.c
+8005fb58	keep	src/libultra/sched/func_8005FB58.c
+8005fc5c	keep	src/libultra/sched/func_8005FC5C.c
+8005fd5c	keep	src/libultra/sched/func_8005FD5C.c
+8005fe84	keep	src/libultra/sched/func_8005FE84.c
+8005ff14	keep	src/libultra/sched/func_8005FF14.c
+8005ff68	keep	src/libultra/sched/func_8005FF68.c
+80060034	keep	src/libultra/sched/func_80060034.c
+8006008c	keep	src/libultra/sched/func_8006008C.c
+80060168	keep	src/libultra/sched/func_80060168.c
+800601a0	keep	src/libultra/sched/func_800601A0.c
+# Library functions filed under src/game: libultra's (the runtime's, or
+# not needed: the PI, SI, SP and DP internals and rmon), the synthesizer's
+# leftovers, libmus's custom-reverb change (elmola_stubs.c), and the C
+# library's memset and strcpy (newlib's; the maths functions are the
+# game's own, so its numbers come out as on the N64).
+8005d8c0	rt osAiGetLength	src/game/func_8005D8C0.c
+8005d8d0	rt osAiGetStatus	src/game/func_8005D8D0.c
+800615d0	rt osGetThreadPri	src/game/func_800615D0.c
+80062110	rt osSpTaskYield	src/game/func_80062110.c
+80050640	drop	src/libmus/func_80050640.c
+800570f0	drop	src/game/func_800570F0.c
+80058dbc	drop	src/game/func_80058DBC.c
+80059c7c	drop	src/game/func_80059C7C.c
+80059d00	drop	src/game/func_80059D00.c
+8005a4b4	drop	src/game/func_8005A4B4.c
+8005b3ac	drop	src/game/func_8005B3AC.c
+8005b3d8	drop	src/game/func_8005B3D8.c
+8005b570	drop	src/game/func_8005B570.c
+8005ede0	drop	src/game/func_8005EDE0.c
+80061dc0	drop	src/game/func_80061DC0.c
+80062a30	drop	src/game/func_80062A30.c
+80062bb0	drop	src/game/func_80062BB0.c
+80062be0	drop	src/game/func_80062BE0.c
+80063778	drop	src/game/func_80063778.c
+80064020	drop	src/game/func_80064020.c
+800644fc	drop	src/game/func_800644FC.c
+800669e0	drop	src/game/func_800669E0.c
+80066ab0	drop	src/game/func_80066AB0.c
+80066ad0	drop	src/game/func_80066AD0.c
+80066af0	drop	src/game/func_80066AF0.c
+80066b00	drop	src/game/func_80066B00.c
+80066c20	drop	src/game/func_80066C20.c
+80068300	rt memset	src/game/func_80068300.c
+80068aa0	rt strcpy	src/game/func_80068AA0.c

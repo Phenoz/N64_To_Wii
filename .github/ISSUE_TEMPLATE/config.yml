@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/Phenoz/N64_To_Wii/discussions
+    about: Ask how to build, which game might be next, or anything else.

@@ -1,0 +1,42 @@
+# Game material: never commit (README.md, "You need your own ROM")
+*.z64
+*.n64
+*.v64
+*.zip
+/*(USA)*/
+/*(Europe)*/
+/*(Japan)*/
+
+# The decompilations: separate clones made by setup.sh (branch wii-port)
+/*-decomp/
+
+# Toolchains and Python environment, fetched by setup.sh
+/.venv/
+/toolchain/*/
+/toolchain/*.deb
+__pycache__/
+
+# Build output (a built .elf or .dol contains the compiled game)
+build/
+build-stackcheck/
+build-test/
+dist/
+*.elf
+*.dol
+*.o
+*.map
+
+# Test output and Dolphin's test profile (only its Config files are kept)
+/wii/out/
+/wii/shots/
+/wii/reference/shots/
+/wii/dolphin-user/*
+!/wii/dolphin-user/Config/
+/wii/dolphin-user/Config/*
+!/wii/dolphin-user/Config/GFX.ini
+!/wii/dolphin-user/Config/Logger.ini
+
+# setup.sh output: the SD card folder, converted ROMs, build logs
+/sd-card/
+/roms/
+/logs/

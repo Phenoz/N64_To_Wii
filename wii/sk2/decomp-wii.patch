@@ -1,0 +1,349 @@
+diff --git a/include/levels/jingle_town_boss.h b/include/levels/jingle_town_boss.h
+index 8812f4a2..c866b101 100644
+--- a/include/levels/jingle_town_boss.h
++++ b/include/levels/jingle_town_boss.h
+@@ -6,3 +6,6 @@
+ void updateJingleTownBoss(Player *player);
+ void renderJingleTownBossWithEffects(Player *player);
+ void updateJingleTownBossJointPositions(Player *player);
++#ifdef TARGET_WII
++void updateJingleTownBossPositionAndTrackCollision(Player *arg0);
++#endif
+diff --git a/src/cutscene/cutscene_manager.c b/src/cutscene/cutscene_manager.c
+index 224f3938..73d4e9d5 100644
+--- a/src/cutscene/cutscene_manager.c
++++ b/src/cutscene/cutscene_manager.c
+@@ -508,7 +508,11 @@ void saveCutsceneStateTableToControllerPak(void) {
+     *ptr = (StateEntry *)gCutsceneStateTableSize;
+     gControllerPakStateTablePointer = gCutsceneStateTable;
+     ((void (*)(s32, StateEntry **))controllerPackWriteAsyncStub)(0, ptr);
+-    do { } while (controllerPackWritePollStub() == -1); }
++    do {
++#ifdef TARGET_WII
++        { extern void plat_sleep_us(unsigned int us); plat_sleep_us(200); } /* let the thread that answers run */
++#endif
++    } while (controllerPackWritePollStub() == -1); }
+ 
+ s32 loadCutsceneStateTableFromControllerPak(void) {
+     SaveDataBuffer *buffer;
+@@ -524,6 +528,9 @@ s32 loadCutsceneStateTableFromControllerPak(void) {
+ 
+     do {
+         result = controllerPackReadPollStub();
++#ifdef TARGET_WII
++        { extern void plat_sleep_us(unsigned int us); plat_sleep_us(200); } /* let the thread that answers run */
++#endif
+     } while (result == -1);
+ 
+     if (result == 0) {
+diff --git a/src/graphics/graphics.c b/src/graphics/graphics.c
+index c1256ac4..d0461741 100644
+--- a/src/graphics/graphics.c
++++ b/src/graphics/graphics.c
+@@ -1345,7 +1345,20 @@ void pushViewportCallbackById(u16 viewportId, u8 callbackLayer, void *callback,
+     }
+ }
+ 
++#ifdef TARGET_WII
++extern volatile int n64rt_opt_far_draw; /* the runtime's settings */
++#endif
++
+ s32 isObjectCulled(Vec3i *arg0) {
++#ifdef TARGET_WII
++    /* Wii option: objects drawn twice as far away. */
++    if (n64rt_opt_far_draw) {
++        u32 half = (u32)RACE_CULL_BOX_HALF_EXTENT_FIXED * 2, full = (u32)RACE_CULL_BOX_FULL_EXTENT_FIXED * 2;
++        return (u32)(gActiveViewport->viewTransform.translation.x - arg0->x + half) > full ||
++               (u32)(gActiveViewport->viewTransform.translation.y - arg0->y + half) > full ||
++               (u32)(gActiveViewport->viewTransform.translation.z - arg0->z + half) > full;
++    }
++#endif
+     if ((u32)(gActiveViewport->viewTransform.translation.x - arg0->x + RACE_CULL_BOX_HALF_EXTENT_FIXED) >
+         RACE_CULL_BOX_FULL_EXTENT_FIXED) {
+         return TRUE;
+diff --git a/src/race/ai_pathfinding.c b/src/race/ai_pathfinding.c
+index c9f4decd..35b01067 100644
+--- a/src/race/ai_pathfinding.c
++++ b/src/race/ai_pathfinding.c
+@@ -54,6 +54,12 @@ typedef struct {
+ 
+ // Global variables
+ extern u8 gShortcutChanceByMemoryPool[];
++#ifdef TARGET_WII
++/* The original reads 0x800BADD0 while the race overlay is loaded there; the
++   decomp names the address after the cutscene overlay's table. */
++extern u8 D_800BADD0_AAC80[];
++#define gShortcutChanceByMemoryPool D_800BADD0_AAC80
++#endif
+ 
+ // Function declarations
+ void computeAIWaypointLateralPosition(Player *, TrackData *, s16, Vec3i *);
+diff --git a/src/race/race_hud.c b/src/race/race_hud.c
+index 923eaf24..638d1604 100644
+--- a/src/race/race_hud.c
++++ b/src/race/race_hud.c
+@@ -18,6 +18,14 @@
+ #include "levels/starlight_highway.h"
+ #include "levels/sunny_mountain.h"
+ #include "levels/wendys_house.h"
++
++#ifdef TARGET_WII
++/* The course overlays all load at 0x800BB2B0, so the original's calls to that
++   address reach whichever course is loaded. The port links every course at
++   once and needs the function of the course the call is for. */
++void initRotatingPlatformTask(void *);
++void initSpeedCrossRotatingSky(void *);
++#endif
+ #include "math/geometry.h"
+ #include "math/rand.h"
+ #include "mbi.h"
+@@ -2858,7 +2866,11 @@ void scheduleCourseTasks(s32 courseId, s32 playerCount) {
+                 schedulePlayerRenderTask(i);
+             }
+             schedulePlayerSparkleTask();
++#ifdef TARGET_WII
++            scheduleTask(&initSunnyMountainChairLiftTask, 0, 0, 0xD3);
++#else
+             scheduleTask(&renderFlyingEnemy, 0, 0, 0xD3);
++#endif
+             scheduleTask(&initSunnyMountainFlyingBirdTask, 0, 0, 0xD3);
+             scheduleTask(initCourseSceneryTask, 0, 0, 0xD3);
+             scheduleTask(&initLiftGate, 0, 0, 0xD3);
+@@ -2915,7 +2927,11 @@ void scheduleCourseTasks(s32 courseId, s32 playerCount) {
+                 gs->pendingPlayerRenderTasks = gs->pendingPlayerRenderTasks + 1;
+                 schedulePlayerRenderTask(i);
+             }
++#ifdef TARGET_WII
++            scheduleTask(&initRotatingPlatformTask, 0, 0, 0x32);
++#else
+             scheduleTask(&renderFlyingEnemy, 0, 0, 0x32);
++#endif
+             scheduleTask(initCourseSceneryTask, 0, 0, 0xD3);
+             scheduleTask(&initWendysHouseProjectileSpawner, 0, 0, 0x5E);
+             scheduleGoldCoinsIfEnabled(courseId);
+@@ -3048,7 +3064,11 @@ void scheduleCourseTasks(s32 courseId, s32 playerCount) {
+             }
+             scheduleTask(initCourseSceneryTask, 0, 0, 0xD3);
+             scheduleTask(&initLiftGate, 0, 0, 0xD3);
++#ifdef TARGET_WII
++            scheduleTask(&initSpeedCrossRotatingSky, 0, 0, 0xD3);
++#else
+             scheduleTask(&renderFlyingEnemy, 0, 0, 0xD3);
++#endif
+             break;
+ 
+         case SNOWBOARD_STREET_SHOT_CROSS:
+diff --git a/src/race/race_main.c b/src/race/race_main.c
+index 527bf1af..11b5543e 100644
+--- a/src/race/race_main.c
++++ b/src/race/race_main.c
+@@ -233,11 +233,22 @@ PostTrickLandingStepHandler postTrickLandingStepHandlers[] = {
+     (PostTrickLandingStepHandler)updateLeftForwardFlipTrick,  (PostTrickLandingStepHandler)updateLeftBackwardFlipTrick,
+ };
+ 
++#ifdef TARGET_WII
++/* The jump's launch vector: beginPostTrickLaunchStep writes its Y and Z as
++   separate variables and passes &D_800BAB3C_AA9EC as a Vec3i, which works only
++   while the three sit together as on the N64. Their address range is an
++   overlay's, which the port does not place, so keep them in one array. */
++s32 gWiiLaunchVector[3] = { 0, 0, 0 };
++#define D_800BAB3C_AA9EC gWiiLaunchVector[0]
++#define D_800BAB40_AA9F0 gWiiLaunchVector[1]
++#define D_800BAB44_AA9F4 gWiiLaunchVector[2]
++#else
+ s32 D_800BAB3C_AA9EC = 0;
+ 
+ s32 D_800BAB40_AA9F0 = 0;
+ 
+ s32 D_800BAB44_AA9F4 = 0;
++#endif
+ 
+ u16 trickScoreTable[] = {
+     100, 100, 100, 100, 100, 100, 200, 200,
+@@ -5097,14 +5108,24 @@ void updateAndRenderRaceCharacters(void) {
+                 break;
+             case 2:
+                 if (gs->gamePaused == 0) {
++#ifdef TARGET_WII
++                    /* Jingle Town boss overlay function at this address; the original
++                       passes the player in a0, which still holds it here. */
++                    updateJingleTownBossPositionAndTrackCollision(&gs->players[i]);
++#else
+                     ((void (*)(void))renderGhosts)();
++#endif
+                 }
+                 renderJingleTownBossWithEffects(&gs->players[i]);
+                 updateJingleTownBossJointPositions(&gs->players[i]);
+                 break;
+             case 3:
+                 if (gs->gamePaused == 0) {
++#ifdef TARGET_WII
++                    ((void (*)(Player *))updateIceLandBossPositionAndTrackCollision)(&gs->players[i]);
++#else
+                     updateIceLandBossPositionAndTrackCollision();
++#endif
+                 }
+                 renderIceLandBossWithSurfaceColors(&gs->players[i]);
+                 updateIceLandBossJointPositions(&gs->players[i]);
+diff --git a/src/race/race_session.c b/src/race/race_session.c
+index 0f174f7d..cc715d22 100644
+--- a/src/race/race_session.c
++++ b/src/race/race_session.c
+@@ -8,6 +8,9 @@
+ #include "graphics/displaylist.h"
+ #include "graphics/graphics.h"
+ #include "levels/starlight_highway.h"
++#ifdef TARGET_WII
++#include "levels/training.h"
++#endif
+ #include "math/rand.h"
+ #include "os_cont.h"
+ #include "os_vi.h"
+@@ -22,8 +25,20 @@
+ #include "system/task_scheduler.h"
+ #include "text/text_elements.h"
+ 
++#ifdef TARGET_WII
++/* Wii options (the runtime's settings): the race camera sees twice as far;
++   split screen draws every step. */
++extern volatile int n64rt_opt_far_draw;
++extern volatile int n64rt_opt_smooth_split;
++#define RACE_VIEWPORT_FAR_PLANE (n64rt_opt_far_draw ? 7600.0f : 3800.0f)
++#else
+ #define RACE_VIEWPORT_FAR_PLANE 3800.0f
++#endif
++#ifdef TARGET_WII
++#define MULTIPLAYER_RACE_VIEW_FAR_PLANE (n64rt_opt_far_draw ? 6000.0f : 3000.0f)
++#else
+ #define MULTIPLAYER_RACE_VIEW_FAR_PLANE 3000.0f
++#endif
+ #define BOSS_RACE_VIEW_FAR_PLANE 2000.0f
+ 
+ #define SET_PLAYER_CAMERA_PERSPECTIVE(gs, idx, aspect_val)                                                          \
+@@ -731,7 +746,12 @@ void initRaceViewports(void) {
+             break;
+ 
+         case 2:
++#ifdef TARGET_WII
++            /* Wii option: split screen draws every step (the N64 drew every other one). */
++            osViExtendVStart(n64rt_opt_smooth_split ? 0 : 1);
++#else
+             osViExtendVStart(1);
++#endif
+ 
+             setModelCameraTransform(&gs->playerRootViewports[0], 0, -0x35, -0xA0, -0x34, 0xA0, 0x34);
+             setModelCameraTransform(&gs->playerRootViewports[1], 0, 0x35, -0xA0, -0x34, 0xA0, 0x34);
+@@ -774,7 +794,12 @@ void initRaceViewports(void) {
+             break;
+ 
+         case 3:
++#ifdef TARGET_WII
++            /* Wii option: split screen draws every step (the N64 drew every other one). */
++            osViExtendVStart(n64rt_opt_smooth_split ? 0 : 1);
++#else
+             osViExtendVStart(1);
++#endif
+ 
+             setModelCameraTransform(&gs->playerRootViewports[0], -0x49, -0x35, -0x48, -0x34, 0x48, 0x34);
+             setModelCameraTransform(&gs->playerRootViewports[1], -0x49, 0x35, -0x48, -0x34, 0x48, 0x34);
+@@ -793,7 +818,12 @@ void initRaceViewports(void) {
+             break;
+ 
+         case 4:
++#ifdef TARGET_WII
++            /* Wii option: split screen draws every step (the N64 drew every other one). */
++            osViExtendVStart(n64rt_opt_smooth_split ? 0 : 1);
++#else
+             osViExtendVStart(1);
++#endif
+ 
+             setModelCameraTransform(&gs->playerRootViewports[0], -0x49, -0x35, -0x48, -0x34, 0x48, 0x34);
+             setModelCameraTransform(&gs->playerRootViewports[1], -0x49, 0x35, -0x48, -0x34, 0x48, 0x34);
+@@ -874,7 +904,11 @@ void scheduleRaceTasks(void) {
+     initRaceHudTasks();
+ 
+     if (gameState->raceType == RACE_TYPE_TRAINING) {
++#ifdef TARGET_WII
++        scheduleTask(&initTrainingInstructionTask, 0, 0, 0xC8); /* training overlay, same address */
++#else
+         scheduleTask(&initStarlightHighwayBuildingTask, 0, 0, 0xC8);
++#endif
+     }
+ 
+     if (gameState->raceType >= RACE_TYPE_DEMO) {
+diff --git a/src/story/location_markers.c b/src/story/location_markers.c
+index 3672a735..07ce0f77 100644
+--- a/src/story/location_markers.c
++++ b/src/story/location_markers.c
+@@ -645,10 +645,19 @@ void computeEncodedTextCenterPos(s16 *outX, s16 *outY, u16 *encodedText) {
+ 
+ s32 checkStoryMapLocationSelection(StoryMapPlayerState *player) {
+     StoryMapAllocation *allocation;
++#ifdef TARGET_WII
++    /* With two NPCs the second one's distance lands on maxDistance, which the
++       result relies on. Declared distances[1], GCC may run the loop once. */
++    struct {
++        s32 distances[2];
++    } data;
++#define maxDistance distances[1]
++#else
+     struct {
+         s32 distances[1];
+         s32 maxDistance;
+     } data;
++#endif
+     s32 i;
+     s32 deltaX;
+     s32 deltaZ;
+@@ -692,6 +701,9 @@ s32 checkStoryMapLocationSelection(StoryMapPlayerState *player) {
+ 
+     return 2;
+ }
++#ifdef TARGET_WII
++#undef maxDistance
++#endif
+ 
+ void updateStoryMapDialogueTurn(void *arg0) {
+     Transform3D tempMatrix;
+diff --git a/src/system/motor_rumble.c b/src/system/motor_rumble.c
+index 764b6599..3a3e5184 100644
+--- a/src/system/motor_rumble.c
++++ b/src/system/motor_rumble.c
+@@ -45,6 +45,9 @@ void updateRumblePakCheckTask(void) {
+                 savedPtr = &allocation[i];
+                 do {
+                     pollResult = pollRumblePakInit();
++#ifdef TARGET_WII
++                    { extern void plat_sleep_us(unsigned int us); plat_sleep_us(200); } /* let the thread that answers run */
++#endif
+                 } while (pollResult == -1);
+                 if (pollResult == 0) {
+                     gRumblePakReadyMask |= state;
+diff --git a/src/ui/save_slot_select.c b/src/ui/save_slot_select.c
+index 733aff77..4f4c0f96 100644
+--- a/src/ui/save_slot_select.c
++++ b/src/ui/save_slot_select.c
+@@ -84,6 +84,9 @@ void initSaveSlotScreen(void) {
+         eepromProbeAsync();
+         do {
+             probeResult = (s32)pollEepromProbeAsync();
++#ifdef TARGET_WII
++            { extern void plat_sleep_us(unsigned int us); plat_sleep_us(200); } /* let the thread that answers run */
++#endif
+         } while (probeResult == -1);
+ 
+         if (probeResult == 1) {
+diff --git a/src/ui/title_screen.c b/src/ui/title_screen.c
+index c6b2f0fd..f98e54eb 100644
+--- a/src/ui/title_screen.c
++++ b/src/ui/title_screen.c
+@@ -236,6 +236,9 @@ void writeSaveDataToEeprom(void) {
+ 
+     do {
+         result = (s32)pollEepromWriteAllAsync();
++#ifdef TARGET_WII
++        { extern void plat_sleep_us(unsigned int us); plat_sleep_us(200); } /* let the thread that answers run */
++#endif
+     } while (result == -1);
+ 
+     if (result == 0) {

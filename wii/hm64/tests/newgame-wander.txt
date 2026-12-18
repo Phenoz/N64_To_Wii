@@ -1,0 +1,325 @@
+# covers: new game, walking around the farm and into town
+press 700 3 START
+press 950 3 START
+press 1010 3 START
+press 1150 3 A
+press 1350 3 A
+stick 1480 12 0 80
+stick 1500 12 -80 0
+press 1530 3 A
+press 1560 3 A
+press 1590 3 A
+press 1620 3 A
+press 1660 3 START
+press 1700 3 A
+press 1740 3 A
+press 1780 3 A
+press 1820 3 A
+press 1860 3 A
+press 1900 3 A
+stick 1960 12 0 80
+stick 1980 12 -80 0
+press 2010 3 A
+press 2040 3 A
+press 2070 3 A
+press 2100 3 A
+press 2140 3 START
+press 2180 3 A
+press 2220 3 A
+press 2260 3 A
+press 2300 3 A
+press 2340 3 A
+press 2380 3 A
+stick 2440 12 0 80
+stick 2460 12 -80 0
+press 2490 3 A
+press 2520 3 A
+press 2550 3 A
+press 2580 3 A
+press 2620 3 START
+press 2660 3 A
+press 2700 3 A
+press 2740 3 A
+press 2780 3 A
+press 2820 3 A
+press 2860 3 A
+stick 2920 12 0 80
+stick 2940 12 -80 0
+press 2970 3 A
+press 3000 3 A
+press 3030 3 A
+press 3060 3 A
+press 3100 3 START
+press 3140 3 A
+press 3180 3 A
+press 3220 3 A
+press 3260 3 A
+press 3300 3 A
+press 3340 3 A
+stick 3400 12 0 80
+stick 3420 12 -80 0
+press 3450 3 A
+press 3480 3 A
+press 3510 3 A
+press 3540 3 A
+press 3580 3 START
+press 3620 3 A
+press 3660 3 A
+press 3700 3 A
+press 3740 3 A
+press 3780 3 A
+press 3820 3 A
+stick 3880 12 0 80
+stick 3900 12 -80 0
+press 3930 3 A
+press 3960 3 A
+press 3990 3 A
+press 4020 3 A
+press 4060 3 START
+press 4100 3 A
+press 4140 3 A
+press 4180 3 A
+press 4220 3 A
+press 4260 3 A
+press 4300 3 A
+stick 4450 300 0 -80
+press 4770 3 A
+press 4800 3 A
+press 4830 3 A
+press 4860 3 A
+press 4890 3 A
+press 4920 3 A
+press 4950 3 A
+press 4980 3 A
+press 5010 3 A
+press 5040 3 A
+press 5070 3 A
+press 5100 3 A
+press 5130 3 A
+press 5160 3 A
+press 5190 3 A
+press 5220 3 A
+press 5250 3 A
+press 5280 3 A
+press 5310 3 A
+press 5340 3 A
+press 5370 3 A
+press 5400 3 A
+press 5430 3 A
+press 5460 3 A
+press 5490 3 A
+press 5520 3 A
+press 5550 3 A
+press 5580 3 A
+press 5610 3 A
+press 5640 3 A
+press 5670 3 A
+press 5700 3 A
+press 5730 3 A
+press 5760 3 A
+press 5790 3 A
+press 5820 3 A
+press 5850 3 A
+press 5880 3 A
+press 5910 3 A
+press 5940 3 A
+press 5970 3 A
+press 6000 3 A
+press 6030 3 A
+press 6060 3 A
+press 6090 3 A
+press 6120 3 A
+press 6150 3 A
+press 6180 3 A
+press 6210 3 A
+press 6240 3 A
+press 6270 3 A
+press 6300 3 A
+press 6330 3 A
+press 6360 3 A
+press 6390 3 A
+press 6420 3 A
+press 6450 3 A
+press 6480 3 A
+press 6510 3 A
+press 6540 3 A
+stick 6570 120 0 80
+press 6695 3 A
+press 6695 3 B
+stick 6710 200 -80 -80
+stick 6930 60 80 -80
+press 6995 3 A
+stick 7010 60 80 -80
+press 7075 3 B
+stick 7090 120 -80 -80
+stick 7230 300 0 -80
+press 7535 3 A
+stick 7550 200 -80 0
+stick 7770 120 80 0
+press 7895 3 A
+stick 7910 200 80 -80
+press 8115 3 A
+stick 8130 120 0 -80
+stick 8270 300 0 80
+stick 8590 120 80 0
+stick 8730 60 80 -80
+stick 8810 300 0 80
+press 9115 3 A
+stick 9130 300 -80 -80
+press 9435 3 A
+stick 9450 300 80 80
+press 9755 3 A
+stick 9770 200 0 80
+stick 9990 60 80 80
+stick 10070 60 80 80
+press 10135 3 A
+stick 10150 200 80 80
+stick 10370 60 0 80
+stick 10450 300 -80 -80
+press 10755 3 A
+stick 10770 120 -80 0
+press 10895 3 A
+stick 10910 60 80 80
+press 10975 3 A
+stick 10990 120 80 0
+stick 11130 300 80 0
+stick 11450 120 -80 80
+press 11575 3 A
+stick 11590 120 80 -80
+press 11715 3 A
+stick 11730 200 -80 0
+press 11935 3 A
+press 11935 3 B
+stick 11950 200 0 80
+stick 12170 300 0 -80
+stick 12490 300 -80 80
+press 12795 3 A
+press 12795 3 B
+stick 12810 60 -80 80
+press 12875 3 A
+stick 12890 120 80 80
+press 13015 3 A
+stick 13030 60 -80 -80
+stick 13110 60 0 80
+press 13175 3 A
+stick 13190 120 -80 80
+stick 13330 300 0 80
+press 13635 3 A
+stick 13650 300 80 80
+press 13955 3 B
+stick 13970 200 -80 -80
+stick 14190 60 -80 0
+press 14255 3 A
+stick 14270 120 0 80
+stick 14410 60 80 0
+stick 14490 120 0 80
+press 14615 3 A
+stick 14630 120 0 80
+stick 14770 120 80 -80
+stick 14910 120 80 -80
+stick 15050 60 0 -80
+stick 15130 200 80 -80
+stick 15350 200 0 80
+press 15555 3 A
+press 15555 3 B
+stick 15570 120 80 80
+press 15695 3 A
+stick 15710 300 0 -80
+stick 16030 60 -80 -80
+stick 16110 300 80 -80
+stick 16430 60 0 80
+stick 16510 300 -80 80
+stick 16830 120 -80 0
+press 16955 3 B
+stick 16970 120 80 80
+stick 17110 200 80 80
+press 17315 3 A
+stick 17330 60 0 -80
+stick 17410 120 -80 -80
+stick 17550 60 80 -80
+press 17615 3 A
+stick 17630 200 80 -80
+press 17835 3 A
+stick 17850 60 -80 0
+stick 17930 300 80 80
+stick 18250 120 -80 0
+press 18375 3 B
+stick 18390 120 80 80
+stick 18530 120 -80 0
+press 18655 3 A
+stick 18670 60 -80 -80
+press 18735 3 A
+stick 18750 60 80 80
+press 18815 3 B
+stick 18830 200 80 -80
+press 19035 3 A
+press 19035 3 B
+stick 19050 60 80 80
+stick 19130 200 80 80
+stick 19350 200 80 -80
+stick 19570 120 80 80
+stick 19710 120 80 0
+press 19835 3 B
+stick 19850 300 -80 -80
+press 20155 3 B
+stick 20170 300 80 -80
+press 20475 3 A
+stick 20490 120 -80 -80
+stick 20630 120 0 80
+press 20755 3 A
+press 20755 3 B
+stick 20770 120 80 80
+press 20895 3 B
+stick 20910 120 80 80
+stick 21050 300 -80 0
+stick 21370 120 -80 80
+press 21495 3 A
+press 21495 3 B
+stick 21510 60 0 80
+press 21575 3 A
+stick 21590 300 0 -80
+press 21895 3 A
+stick 21910 60 -80 -80
+stick 21990 60 -80 -80
+press 22055 3 A
+press 22055 3 B
+shot 4800
+shot 5230
+shot 5660
+shot 6090
+shot 6520
+shot 6950
+shot 7380
+shot 7810
+shot 8240
+shot 8670
+shot 9100
+shot 9530
+shot 9960
+shot 10390
+shot 10820
+shot 11250
+shot 11680
+shot 12110
+shot 12540
+shot 12970
+shot 13400
+shot 13830
+shot 14260
+shot 14690
+shot 15120
+shot 15550
+shot 15980
+shot 16410
+shot 16840
+shot 17270
+shot 17700
+shot 18130
+shot 18560
+shot 18990
+shot 19420
+shot 19850
+shot 20280
+shot 20710
+shot 21140
+shot 21570

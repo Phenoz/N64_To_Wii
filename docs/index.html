@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>n64toWii</title>
+<meta name="description" content="Native Wii builds of Nintendo 64 games from their decompilations. Not emulation.">
+<style>
+:root {
+  --bg: #f6f5f2; --fg: #1d1d1f; --muted: #5d5d63; --card: #ffffff; --line: #dedcd6;
+  --accent: #0a66c2; --accent-fg: #ffffff; --ok: #2e7d32; --warn: #a15c00;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #16171a; --fg: #ececef; --muted: #a2a2aa; --card: #1f2024; --line: #33343a;
+          --accent: #5aa2ff; --accent-fg: #0b1220; --ok: #7bc67e; --warn: #f0b35a; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+       font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 48px 16px 64px; }
+h1 { font-size: 2.4rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+h2 { font-size: 1.3rem; margin: 48px 0 12px; }
+p { margin: 0 0 12px; }
+.lede { font-size: 1.15rem; color: var(--muted); margin-bottom: 24px; }
+a { color: var(--accent); }
+.buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; }
+.btn { display: inline-block; padding: 10px 18px; border-radius: 8px; text-decoration: none;
+       border: 1px solid var(--line); background: var(--card); color: var(--fg); font-weight: 600; }
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.card p { color: var(--muted); margin: 0; font-size: 0.95rem; }
+table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line);
+        border-radius: 12px; overflow: hidden; font-size: 0.95rem; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { color: var(--muted); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.wip { color: var(--warn); font-weight: 600; }
+.early { color: var(--muted); font-weight: 600; }
+.rough { color: #c0392b; font-weight: 600; }
+.scroll { overflow-x: auto; }
+ol { padding-left: 20px; }
+.note { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; color: var(--muted); }
+footer { margin-top: 56px; color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>n64toWii</h1>
+  <p class="lede">Nintendo 64 games, compiled natively for the Wii from their decompilations.
+  Not an emulator, not a Virtual Console inject: the game's own code, running on the Wii's
+  processor, drawn by its GPU.</p>
+
+  <div class="buttons">
+    <a class="btn primary" href="https://github.com/Phenoz/N64_To_Wii#building">Build a game</a>
+    <a class="btn" href="https://github.com/Phenoz/N64_To_Wii/blob/main/CONTRIBUTING.md">Help out</a>
+    <a class="btn" href="https://github.com/Phenoz/N64_To_Wii/blob/main/PORTING.md">Port a game</a>
+  </div>
+
+  <h2>How it works</h2>
+  <div class="grid">
+    <div class="card"><h3>The decomp community did the hard part</h3>
+      <p>Decompilation projects turn a game back into C that rebuilds the original byte for byte.
+      n64toWii compiles that C for the Wii instead.</p></div>
+    <div class="card"><h3>A runtime replaces the N64</h3>
+      <p>Its system libraries, graphics microcode and audio synthesizer, rewritten for the Wii,
+      shared by every game.</p></div>
+    <div class="card"><h3>You bring the ROM</h3>
+      <p>Nothing from any game is in the repository. One command (Docker on Windows, macOS or
+      Linux) builds every game in a folder of your own cartridge dumps, on your computer, ready
+      to copy to an SD card.</p></div>
+    <div class="card"><h3>Checked against the original</h3>
+      <p>Scripted runs play the port and the original side by side and compare every
+      screenshot.</p></div>
+  </div>
+
+  <h2>Games</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Game</th><th>On a real Wii</th><th>Built from</th></tr></thead>
+    <tbody>
+      <tr><td>Harvest Moon 64</td><td class="ok">Works well</td>
+        <td><a href="https://github.com/harvestwhisperer/hm64-decomp">hm64-decomp</a></td></tr>
+      <tr><td>Snowboard Kids</td><td class="ok">Works well</td>
+        <td><a href="https://github.com/cdlewis/snowboardkids-decomp">snowboardkids-decomp</a></td></tr>
+      <tr><td>Snowboard Kids 2</td><td class="ok">Works well</td>
+        <td><a href="https://github.com/cdlewis/snowboardkids2-decomp">snowboardkids2-decomp</a></td></tr>
+      <tr><td>Diddy Kong Racing</td><td class="ok">Mostly good</td>
+        <td><a href="https://github.com/DavidSM64/Diddy-Kong-Racing">DavidSM64/Diddy-Kong-Racing</a></td></tr>
+      <tr><td>Pilotwings 64</td><td class="ok">Mostly good</td>
+        <td><a href="https://github.com/n64decomp/pw64">n64decomp/pw64</a></td></tr>
+      <tr><td>Banjo-Kazooie</td><td class="wip">Playable, with issues</td>
+        <td><a href="https://gitlab.com/banjo.decomp/banjo-kazooie">banjo.decomp/banjo-kazooie</a></td></tr>
+      <tr><td>BattleTanx</td><td class="wip">Playable, with issues</td>
+        <td><a href="https://github.com/TheGh0stShip/BattleTanx">TheGh0stShip/BattleTanx</a></td></tr>
+      <tr><td>BattleTanx: Global Assault</td><td class="wip">Playable, with issues</td>
+        <td><a href="https://github.com/TheGh0stShip/BattleTanx-Global-Assault">TheGh0stShip/BattleTanx-Global-Assault</a></td></tr>
+      <tr><td>Goemon&#x27;s Great Adventure</td><td class="wip">Playable, with issues</td>
+        <td><a href="https://github.com/PandaPandel/Goemons-Great-Adventure-Decomp">PandaPandel/Goemons-Great-Adventure-Decomp</a></td></tr>
+      <tr><td>Perfect Dark</td><td class="wip">Playable, with issues</td>
+        <td><a href="https://github.com/n64decomp/perfect_dark">n64decomp/perfect_dark</a></td></tr>
+      <tr><td>Tony Hawk&#x27;s Pro Skater</td><td class="wip">Runs its tests on a Wii</td>
+        <td><a href="https://github.com/andrewnakas/thps64">andrewnakas/thps64</a></td></tr>
+      <tr><td>Turok 2: Seeds of Evil</td><td class="wip">Runs its tests on a Wii</td>
+        <td><a href="https://github.com/mgrz18/turok2-decomp">mgrz18/turok2-decomp</a></td></tr>
+      <tr><td>Jeopardy!</td><td class="wip">Runs its tests on a Wii</td>
+        <td><a href="https://github.com/TheGh0stShip/Jeopardy-N64">TheGh0stShip/Jeopardy-N64</a></td></tr>
+      <tr><td>Wheel of Fortune</td><td class="wip">Runs its tests on a Wii</td>
+        <td><a href="https://github.com/TheGh0stShip/Wheel-of-Fortune-N64">TheGh0stShip/Wheel-of-Fortune-N64</a></td></tr>
+      <tr><td>Rugrats: Scavenger Hunt</td><td class="wip">Runs its tests on a Wii</td>
+        <td><a href="https://github.com/TheGh0stShip/Rugrats-Scavenger-Hunt">TheGh0stShip/Rugrats-Scavenger-Hunt</a></td></tr>
+      <tr><td>Sesame Street: Elmo&#x27;s Letter Adventure</td><td class="wip">Runs its tests on a Wii</td>
+        <td><a href="https://github.com/TheGh0stShip/Sesame-Street-Elmos-Letter-Adventure-N64">TheGh0stShip/Sesame-Street-Elmos-Letter-Adventure-N64</a></td></tr>
+      <tr><td>Sesame Street: Elmo&#x27;s Number Journey</td><td class="wip">Runs its tests on a Wii</td>
+        <td><a href="https://github.com/TheGh0stShip/Sesame-Street-Elmos-Number-Journey-N64">TheGh0stShip/Sesame-Street-Elmos-Number-Journey-N64</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin-top:12px">What works and what doesn't in each game:
+  <a href="https://github.com/Phenoz/N64_To_Wii#notes-per-game">notes per game</a>. Only US versions
+  are supported. Which game is next depends on which decompilations are finished: see the
+  <a href="https://github.com/Phenoz/N64_To_Wii/blob/main/wii/DECOMP-SURVEY.md">survey of complete
+  decompilations</a>, and <a href="https://github.com/Phenoz/N64_To_Wii/issues/new?template=game-request.yml">ask
+  for a game</a>.</p>
+
+  <h2>On the Wii</h2>
+  <div class="grid">
+    <div class="card"><h3>One launcher</h3><p>A single Homebrew Channel entry lists your ports and
+      starts them; quitting a game brings you back.</p></div>
+    <div class="card"><h3>Every controller</h3><p>GameCube controller, Classic Controller, Wii Remote
+      with Nunchuk or held sideways; up to four players.</p></div>
+    <div class="card"><h3>Wii extras</h3><p>480p, 240p for CRT TVs (where the N64 was 240p), 4:3 or
+      stretched on 16:9 sets, an experimental 60 fps mode, and per-game options such as
+      smoother split screen and longer draw distance.</p></div>
+    <div class="card"><h3>Saves on the SD card</h3><p>In the same formats N64 emulators use, so they
+      move both ways.</p></div>
+  </div>
+
+  <h2>Help bring more of the N64 library to the Wii</h2>
+  <ol>
+    <li><strong>Test on a real Wii.</strong> Build a port, play it, and file a hardware test
+      report. Real hardware finds what Dolphin misses.</li>
+    <li><strong>Ask for a game.</strong> If a finished decompilation exists, open a game request.</li>
+    <li><strong>Port a game.</strong> <a href="https://github.com/Phenoz/N64_To_Wii/blob/main/PORTING.md">PORTING.md</a>
+      walks through it step by step, with the problems found so far and how they showed up.</li>
+    <li><strong>Improve the runtime.</strong> Each piece of the N64 it covers unlocks more games.</li>
+  </ol>
+  <p class="note">Please never share ROMs, built game files, or pictures of a game in the project.
+  Ports exist with the goodwill of the decompilation projects and of players who own their games.</p>
+
+  <footer>
+    n64toWii is a fan project, not affiliated with or endorsed by Nintendo or any game's
+    publisher. Game names are trademarks of their owners. No game code or data is distributed.
+  </footer>
+</main>
+</body>
+</html>

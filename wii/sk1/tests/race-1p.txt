@@ -1,0 +1,47 @@
+# covers: Battle Race, 1 player against the CPU: player count, Controller Pak check (none), Rumble Pak prompt, character select, game menu, course and board select, Rookie Mountain start and first stretch
+press 1650 4 START
+press 1720 3 A
+press 1780 3 A
+press 1840 3 A
+press 1900 3 A
+press 1960 3 A
+press 2020 3 A
+press 2080 3 A
+press 2120 3 DU
+press 2160 3 A
+press 2220 3 A
+press 2280 3 A
+press 2340 3 A
+press 2400 3 A
+press 2460 3 A
+press 2520 3 A
+press 2580 3 A
+press 2640 3 A
+press 2700 3 A
+press 2760 3 A
+press 2820 3 A
+press 2880 3 A
+press 2940 3 A
+press 3000 3 A
+press 3060 3 A
+press 3120 3 A
+press 3180 3 A
+press 3240 3 A
+press 3300 3 A
+press 3360 3 A
+shot 1760
+shot 1850
+shot 2060
+shot 2130
+shot 2250
+shot 2400
+shot 2490
+shot 2640
+shot 2790
+shot 2880
+shot 2940
+shot 3000
+shot 3120
+shot 3240
+shot 3360
+shot 3480

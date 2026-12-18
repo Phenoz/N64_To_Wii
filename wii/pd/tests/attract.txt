@@ -1,0 +1,12 @@
+# covers: start-up, the Rare and N64 logos and the intro, left alone
+shot 50
+shot 100
+shot 200
+shot 300
+shot 400
+shot 500
+shot 600
+shot 800
+shot 1000
+shot 1200
+shot 1500

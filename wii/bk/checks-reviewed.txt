@@ -1,0 +1,36 @@
+# Findings of wii/tools/static_checks.py that were looked at and are fine.
+# Format: <check> <file> <symbol>   # why
+
+# Entries of core2's D_803725F4 table: the Wii build uses Clanker's Cavern's
+# functions there instead (patch, TARGET_WII); these are the N64 branch.
+arg-count src/core2/code_C9F00.c GV_func_80387960
+arg-count src/core2/code_C9F00.c chZubbaDocile_update
+
+# Declared (cube, pos, radius, f32 *, u32), defined (cube, pos, radius, s32,
+# f32 *, u32): the definition passes its 4th and 5th parameters straight on,
+# so the pointer and the flags arrive in the same registers either way; the
+# 6th is never read.
+arg-count src/core2/gccube.c func_803319C0
+
+# Stored as a hit callback and called through the pointer with its
+# arguments.
+arg-count src/CCW/ch/grublinhood.c humanoidBaddie_ow
+
+# The definition takes no parameters: extra arguments are ignored.
+arg-count src/core2/lensflare.c player_isInFirstPersonView
+small-local src/CC/ma/clanker.c func_8033A9A8:sp5C  # declared [4], but only passed on to func_80345C78's 3-float input; nothing reads or writes a 4th
+small-local src/lair/jigsawpicture.c func_8034DF30:sp28  # read only: the 4th float copied into unk50[3]/unk60[3] is spare stack on the N64 too
+arg-count include/file_and_line.h __assert  # the BKDIFFS definition is empty: the missing line argument is never read
+# no-return: no caller uses the result (chCroctus_jiggySpawn goes through timedFunc_set_1, which ignores it)
+no-return src/BGS/ch/croctus.c chCroctus_jiggySpawn
+no-return src/SM/ch/attacktutorial.c __chAttackTutorial_spawnEnemyActor
+no-return src/core1/joy.c controller_copySideButtons
+no-return src/core1/joy.c controller_copySideButtonsPrimary
+no-return src/core1/ml.c func_80256C60
+no-return src/core1/ml.c func_80259554
+no-return src/core1/n_audio/n_load.c n_alLoadParam
+no-return src/core2/code_117D0.c barebound_set_active
+no-return src/core2/code_94A20.c func_8031B9B0
+no-return src/core2/code_A5BC0.c func_8032FFB4
+no-return src/core2/code_C5440.c func_8034C9D4
+no-return src/core2/jiggyscore.c jiggyscore_clearAllSpawned

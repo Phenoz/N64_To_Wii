@@ -1,0 +1,39 @@
+# covers: the first level with the stick and A: the opening talk (its voice clip hands Elmo over), Elmo turning and walking about the street, the camera following
+press 1400 6 START
+press 1700 6 START
+press 2000 6 START
+press 2300 6 START
+stick 2500 120 0 70
+stick 2700 60 70 0
+press 2800 6 A
+stick 2850 150 0 70
+stick 3050 90 -70 30
+stick 3300 120 70 0
+stick 3450 120 0 -70
+stick 3600 120 -70 40
+shot 2450
+shot 2500
+shot 2550
+shot 2600
+shot 2650
+shot 2700
+shot 2750
+shot 2800
+shot 2850
+shot 2900
+shot 2950
+shot 3000
+shot 3050
+shot 3100
+shot 3150
+shot 3200
+shot 3250
+shot 3350
+shot 3400
+shot 3450
+shot 3500
+shot 3550
+shot 3600
+shot 3650
+shot 3700
+shot 3750

@@ -1,0 +1,11 @@
+# covers: boot: the Expansion Pak and Controller Pak notices (A at each), the logos and what follows (frames are retraces)
+shot 100
+press 120 6 A
+shot 300
+press 320 6 A
+shot 450
+shot 600
+shot 900
+shot 1200
+shot 1500
+shot 1800

@@ -1,0 +1,26 @@
+# Findings of wii/tools/static_checks.py that were looked at and are fine.
+# Format: <check> <file> <symbol>   # why
+
+# func_80008DD0 (the only caller with one argument) is never called in the
+# ROM: no jal to it and no pointer to it.
+arg-count src/game/init_object_matrix.c func_800082B8   # dead caller
+# The definition's one parameter is never used (an empty asm keeps it).
+arg-count src/game/func_8001A2B0.c func_8001A250   # parameter unused
+# The callers are audio functions the Wii build drops or replaces with
+# n64rt's audio (libultra-replaced.txt: 80041db0 and 800420d8 drop, alInit
+# and alClose rt): not compiled into the port.
+arg-count src/game/get_prepared_runtime_word_80041db0.c func_80040DD0   # dropped
+arg-count src/game/get_runtime_entry_800420d8.c func_80042128   # dropped
+arg-count src/runtime/init_runtime_state.c func_8004CB50   # replaced (alInit)
+arg-count src/runtime/clear_runtime_state.c func_8004D1E0   # replaced (alClose)
+# An audio parameter setter whose result no caller uses (alFilter's
+# setParam convention).
+no-return src/libultra/al_load_param.c func_8004A700   # result unused
+# func_8001FC2C.c declares its own struct (Gfx *dl[8]; u8 buf[8][0xE10]):
+# the check matched the members of other files' structs of the same name.
+short-array src/game/func_8001FC2C.c buf   # this file's array has 8
+short-array src/game/func_8001FC2C.c dl   # this file's array has 8
+# A table of variable length read past its declared [1]; the Wii build keeps
+# the index (func_8000C674: mulli r10,r4,12; lhz r9,32(r9)), and the
+# animations match the original in every test.
+short-array src/game/advance_animation_frame.c entries   # index kept

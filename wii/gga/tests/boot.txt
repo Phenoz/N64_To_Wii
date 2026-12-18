@@ -1,0 +1,13 @@
+# covers: boot, the KCEO logo, the title screen, Start, what follows (the file select)
+shot 100
+shot 300
+shot 500
+shot 700
+press 800 3 START
+shot 860
+shot 1000
+press 1100 3 A
+shot 1200
+press 1300 3 A
+shot 1400
+shot 1700

@@ -1,0 +1,83 @@
+# covers: the main menu's options: Set Skill Level (to Easy), Set Game Length (Full Game to 5 puzzles), Change player information (player 1 to Computer: three computer players), back each time, then On with the show: the opening and the computer players' first turns (spins, T called)
+press 700 6 START
+# Set Skill Level: right twice, A to Done, A.
+press 1000 6 DD
+press 1050 6 DD
+press 1100 6 A
+press 1250 6 DR
+press 1350 6 DR
+press 1450 6 A
+press 1550 6 A
+# Set Game Length: left from Full Game to 5, A to Done, A.
+press 1700 6 DD
+press 1750 6 DD
+press 1800 6 DD
+press 1850 6 A
+press 2000 6 DL
+press 2100 6 A
+press 2200 6 A
+# Change player information: player 1 to Computer (the only other choice
+# with one controller), down past players 2 and 3 to Done, A.
+press 2350 6 DD
+press 2400 6 A
+press 2550 6 DR
+press 2650 6 DD
+press 2700 6 DD
+press 2750 6 DD
+press 2850 6 A
+# On with the show, the seed set as in boot.txt.
+poke 2990 xseed.0 a6b9acd
+press 3000 6 A
+# The skill (0 easy .. 2 hard), the game length (puzzles - 3) and the
+# players' controllers (4: computer), on both sides.
+peek 3200 80058e88 1
+peek 3200 80058fe0 1
+peek 3200 800b99a4 1
+peek 3200 800b9ab8 1
+peek 3200 800b9bcc 1
+shot 900
+shot 1000
+shot 1050
+shot 1150
+shot 1300
+shot 1400
+shot 1500
+shot 1600
+shot 1700
+shot 1800
+shot 1900
+shot 2050
+shot 2150
+shot 2250
+shot 2350
+shot 2450
+shot 2600
+shot 2700
+shot 2800
+shot 2900
+shot 2950
+shot 3100
+shot 3200
+shot 3300
+shot 3400
+shot 3500
+shot 3600
+shot 3700
+shot 3800
+shot 3900
+shot 4000
+shot 4100
+shot 4200
+shot 4300
+shot 4400
+shot 4500
+shot 4600
+shot 4700
+shot 4800
+shot 4900
+shot 5000
+shot 5100
+shot 5200
+shot 5300
+shot 5400
+shot 5500

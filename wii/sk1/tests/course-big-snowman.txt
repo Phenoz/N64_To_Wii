@@ -1,0 +1,41 @@
+# covers: Battle Race, 1 player, Big Snowman: course select, start and first stretch
+press 1650 4 START
+press 1720 3 A
+press 1780 3 A
+press 1840 3 A
+press 1900 3 A
+press 1960 3 A
+press 2020 3 A
+press 2080 3 A
+press 2120 3 DU
+press 2160 3 A
+press 2220 3 A
+press 2280 3 A
+press 2340 3 A
+press 2400 3 A
+press 2450 2 DD
+press 2500 3 A
+press 2560 3 A
+press 2620 3 A
+press 2680 3 A
+press 2740 3 A
+press 2800 3 A
+press 2860 3 A
+press 2920 3 A
+press 2980 3 A
+press 3040 3 A
+press 3100 3 A
+press 3160 3 A
+press 3220 3 A
+press 3280 3 A
+press 3340 3 A
+press 3400 3 A
+shot 2490
+shot 2560
+shot 2830
+shot 2920
+shot 2980
+shot 3040
+shot 3160
+shot 3280
+shot 3400

@@ -1,0 +1,43 @@
+# covers: the Combat Simulator with four players (controllers 2-4 join with START), Challenges, Challenge 1, all start: the four-way split-screen arena, all moving
+press 1300 3 START
+press 1500 3 A
+press 1650 3 A
+stick 1800 10 80 0
+stick 1860 10 80 0
+stick 1920 10 80 0
+press 2000 3 A
+press 2200 3 A
+press 2400 3 A
+stick 2550 10 0 -80
+press 2600 3 A
+press 2800 3 START 2
+press 2830 3 START 3
+press 2860 3 START 4
+press 3000 3 A 2
+press 3030 3 A 3
+press 3060 3 A 4
+press 3300 3 A
+press 3500 3 A
+press 3700 3 A
+press 3900 3 A
+press 4100 3 A
+press 4400 3 A 2
+press 4430 3 A 3
+press 4460 3 A 4
+press 4600 3 A
+stick 5600 600 0 80
+stick 5600 600 0 80 2
+press 6000 3 Z
+press 6100 3 Z 2
+press 6130 3 Z 3
+press 6160 3 Z 4
+stick 5600 600 0 80 3
+stick 5600 600 0 80 4
+shot 3200
+shot 4300
+shot 4700
+shot 4900
+shot 5100
+shot 5300
+shot 5700
+shot 6100

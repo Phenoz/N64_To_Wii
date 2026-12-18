@@ -1,0 +1,31 @@
+# covers: the Hi-Res option (pause, Options, Video, Hi-Res on) and the Carrington Institute drawn in high resolution
+press 1300 3 START
+press 1500 3 A
+press 1650 3 A
+stick 1800 10 80 0
+stick 1860 10 80 0
+stick 1920 10 80 0
+press 2000 3 A
+press 2200 3 A
+press 2400 3 A
+press 2600 3 A
+press 2800 3 A
+press 3000 3 A
+press 3200 3 A
+press 3400 3 A
+press 3600 3 A
+press 3800 3 A
+press 4800 3 START
+stick 5100 10 80 0
+stick 5300 3 0 -80
+press 5450 3 A
+stick 5650 10 0 -80
+press 5900 3 A
+press 6100 3 START
+shot 5400
+shot 5600
+shot 5850
+shot 6000
+shot 6300
+shot 6600
+shot 6900

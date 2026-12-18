@@ -1,0 +1,42 @@
+# covers: trading for a toy card in Angelica's Temple: the menus and the spin as in play, the steps left set to 0 on the start square (Trade For A Toy Card), A: the card (Bring Angelica Here) for 6 cookies, then Grandpa's, Spike's and Angelica's turns and Tommy's next spin
+press 760 4 A
+press 960 4 A
+press 1040 4 A
+press 1120 4 A
+press 1200 4 A
+press 1280 4 START
+press 1440 4 A
+press 1600 4 A
+press 1700 4 A
+press 1800 4 A
+poke 1900 800529F8 0
+press 2040 4 A
+press 2200 4 A
+press 2350 4 A
+press 2500 4 A
+press 2650 4 A
+shot 1950
+shot 2025
+shot 2050
+shot 2075
+shot 2100
+shot 2150
+shot 2200
+shot 2225
+shot 2250
+shot 2300
+shot 2325
+shot 2350
+shot 2375
+shot 2400
+shot 2425
+shot 2450
+shot 2475
+shot 2500
+shot 2525
+shot 2550
+shot 2575
+shot 2600
+shot 2650
+shot 2700
+shot 2800

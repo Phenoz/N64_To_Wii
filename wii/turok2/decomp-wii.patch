@@ -1,0 +1,922 @@
+diff --git a/include/protos/cache.h b/include/protos/cache.h
+index 3babfcbb..68cf0860 100644
+--- a/include/protos/cache.h
++++ b/include/protos/cache.h
+@@ -41,7 +41,7 @@ void CCache__Flush(void);
+ void CCache__FreeCacheEntry(s32, void *);
+ void CCache__FreeMemEntry(s32, struct CMemEntry *);
+ s32 CCache__FreeOldestMemEntry(s32, s32, s32);
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ s32 CCache__FreeOldestMemEntryWithFlags(s32, s32, s32); /* host: returns (docs/port/ABI.md) */
+ #else
+ void CCache__FreeOldestMemEntryWithFlags(s32, s32, s32);
+@@ -52,7 +52,7 @@ s32 CCache__GetFreeMemEntryCount(void);
+ s32 CCache__GetMemEntryCount(void);
+ void *CCache__HeapAlloc(s32, u32, s32, u32);
+ void **CCache__LoadPersistantIndex(s32, void **, sptr, void *);
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ void *CCache__LoadPersistantSubBlock(s32, sptr, s32, s32, sptr, sptr, sptr); /* callers read the request it leaves in v0 */
+ #else
+ void CCache__LoadPersistantSubBlock(s32, sptr, s32, s32, sptr, sptr, sptr);
+diff --git a/include/protos/scene.h b/include/protos/scene.h
+index a278ae0d..9624f057 100644
+--- a/include/protos/scene.h
++++ b/include/protos/scene.h
+@@ -77,7 +77,7 @@ u32 CScene__GetRegionIndex(struct CScene *, sptr);
+ void *CScene__GetRegionInfo(struct CScene *, u16 *);
+ void *CScene__GetRumble(struct CScene *, s32);
+ s32 CScene__GetSavedBit(struct CScene *, s32, s32, s32, s32);
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ void *CScene__GetSwoosh(struct CScene *, s32); /* host: returns the block (docs/port/ABI.md) */
+ #else
+ void CScene__GetSwoosh(struct CScene *);
+diff --git a/src/us/code/Anim/Anim.c b/src/us/code/Anim/Anim.c
+index 02d9bee6..f358ac96 100644
+--- a/src/us/code/Anim/Anim.c
++++ b/src/us/code/Anim/Anim.c
+@@ -248,7 +248,7 @@ u32 Bits_Read(u32 *stream, u32 width);
+ f32 Math_Remap(f32 arg0, f32 arg1, f32 arg2);
+ /* Bits_ReadFloat with its Func802608ECResult range as the three words it travels in (a1-a3);
+  * the port's Bits_ReadFloat_3 (port/game/t2abi.c) builds the struct (docs/port/ABI.md) */
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ extern f32 Bits_ReadFloat_3(u32 *stream, s32 bits, f32 base, f32 range);
+ #else
+ extern f32 Bits_ReadFloat_3(u32 *stream, s32 bits, f32 base, f32 range) __asm__("Bits_ReadFloat");
+@@ -861,7 +861,7 @@ sptr CAnimationState__GetData(Holder *arg0) {
+ 
+ /* CVector3__Lerp with its f32 t as the word it travels in (a1); the port's
+  * CVector3__Lerp_i converts it (docs/port/ABI.md) */
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ extern void CVector3__Lerp_i(CVector3 *arg0, s32 arg1, void *arg2, void *arg3);
+ #else
+ extern void CVector3__Lerp_i(CVector3 *arg0, s32 arg1, void *arg2, void *arg3) __asm__("CVector3__Lerp");
+@@ -889,7 +889,7 @@ void Anim_GetBoneTranslation(void *arg0, s32 arg1, void *arg2) {
+ 
+ /* CQuaternion__Slerp with its f32 t as the word it travels in (a1); the port's
+  * CQuaternion__Slerp_i converts it (docs/port/ABI.md) */
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ extern void CQuaternion__Slerp_i(void *arg0, s32 arg1, void *arg2, void *arg3);
+ #else
+ extern void CQuaternion__Slerp_i(void *arg0, s32 arg1, void *arg2, void *arg3) __asm__("CQuaternion__Slerp");
+diff --git a/src/us/code/BinaryRange/BinaryRange.c b/src/us/code/BinaryRange/BinaryRange.c
+index a3221994..cea54cf9 100644
+--- a/src/us/code/BinaryRange/BinaryRange.c
++++ b/src/us/code/BinaryRange/BinaryRange.c
+@@ -30,6 +30,8 @@ s32 GetMemSize(void) {
+     return osMemSize;
+ }
+ 
++#ifndef TARGET_WII /* the C library's: these would replace them for libogc too (memset's byte loop
++                     * becomes a call to memset under GCC, and neither returns dst) */
+ /* memmove: bytes unless everything is 4-aligned, then words. */
+ void memmove(u8 *dst, u8 *src, s32 len) {
+     u8 *d;
+@@ -128,6 +130,7 @@ byte_loop:
+     }
+     return 0;
+ }
++#endif /* TARGET_WII */
+ 
+ /* Binary search for key in a sorted u32 array; returns its index or -1. */
+ s32 BinarySearch(u32 *array, u32 count, u32 key) {
+@@ -347,6 +350,24 @@ int IsCodePointer(uptr arg0) {
+     return arg0 >= (uptr) __executable_start && arg0 < (uptr) etext;
+ }
+ #endif
++#elif defined(TARGET_WII)
++/* The Wii build: the game's data holds N64 code addresses (wii/turok2/turok2_stubs.c branches each
++ * to the Wii function), so the ranges are the N64 ones: the engine from CList__Construct at
++ * 0x00200500, VM module 1 from Automap_RevealRegion at 0x00400000 (versions/port_layout.us.json).
++ * Those two symbols are Wii functions here; tested against them, a mode row's animation picker
++ * (CAIModeInfo.unk_10, CAI__UpdateModeAnim) was taken for an action id, found no animation, and
++ * the attract demo's enemies stood invisible and never attacked. */
++extern char gCodeTextSize;     /* local: an absolute symbol, the size of the range */
++extern char gVirtualTextSize;  /* local: an absolute symbol, the size of the range */
++int IsCodePointer(u32 arg0) {
++    if (arg0 >= 0x00200500u && arg0 < 0x00200500u + (uptr)&gCodeTextSize) {
++        return 1;
++    }
++    if (arg0 >= 0x00400000u && arg0 < 0x00400000u + (uptr)&gVirtualTextSize) {
++        return 1;
++    }
++    return 0;
++}
+ #else
+ extern char CList__Construct;      /* local: a code address, the start of a range (a function, not data) */
+ extern char gCodeTextSize;     /* local: an absolute symbol, the size of the range */
+diff --git a/src/us/code/CAudioWorld/CAudioWorld.c b/src/us/code/CAudioWorld/CAudioWorld.c
+index f144e515..8aee662f 100644
+--- a/src/us/code/CAudioWorld/CAudioWorld.c
++++ b/src/us/code/CAudioWorld/CAudioWorld.c
+@@ -195,11 +195,19 @@ void CAudioWorld__LoadSfxDataFile(CAudioWorld *m) {
+ #include "structs/vector.h"
+ #include "ultra_types.h"
+ 
++#ifdef TARGET_WII /* libaudio's takes an f32: on the PowerPC in an FPR, not with the integers as on MIPS */
++void alSndpSetPitch(void *p, f32 pitch);
++#else
+ void alSndpSetPitch(void *p, s32 pitch);
++#endif
+ void alSndpSetFXMix(void *p, s32 mix);
+ void alSndpSetPan(void *p, u8 pan);
+ void alSndpSetVol(void *p, s16 vol);
++#ifdef TARGET_WII /* the ROM passes its caller's a3 (the position) through (static_checks arg-count) */
++void SndQueue_RequeueVoice(void *q, s32 a, s32 id, void *pos);
++#else
+ void SndQueue_RequeueVoice(void *q, s32 a, s32 id);
++#endif
+ s32 SndVoicePool_GetVoiceState(void *pool, s16 idx, s32 id);
+ void SndVoicePool_PlayVoice(void *pool, s16 idx);
+ 
+@@ -215,7 +223,11 @@ static __inline__ s32 find17(CAudioWorld *m, s32 id) {
+ }
+ 
+ #ifndef TARGET_PORT /* the port's in port/ (port/cmake: CAudioWorld__StartVoice) */
++#ifdef TARGET_WII /* the callers pass four (SndQueue.c): the fourth goes on to SndQueue_RequeueVoice */
++s32 CAudioWorld__StartVoice(CAudioWorld *m, s32 id, s32 unused, void *pos)
++#else
+ s32 CAudioWorld__StartVoice(CAudioWorld *m, s32 id)
++#endif
+ {
+   s16 idx;
+   SndVoiceParams *p;
+@@ -235,7 +247,11 @@ s32 CAudioWorld__StartVoice(CAudioWorld *m, s32 id)
+   }
+   if (((s16) idx) == 16)
+   {
++#ifdef TARGET_WII
++    SndQueue_RequeueVoice(&m->queue, 16, id, pos);
++#else
+     SndQueue_RequeueVoice(&m->queue, 16, id);
++#endif
+     return -1;
+   }
+   p = (SndVoiceParams *) ((u8 *)((((s16) idx) * 0xCC) + (uptr) m) + 0x1DCC);
+@@ -251,7 +267,11 @@ s32 CAudioWorld__StartVoice(CAudioWorld *m, s32 id)
+   }
+   if (SndVoicePool_GetVoiceState(&m->pool, idx, id) == 0)
+   {
++#ifdef TARGET_WII
++    alSndpSetPitch(pl, p->pitch.f);
++#else
+     alSndpSetPitch(pl, p->pitch.i);
++#endif
+     mix = ((p->fxMix + m->fxMix) < 0x80) ? ((((u8 *) p)[0x11] + (*(((u8 *) m) + 0x2B9F))) & 0xFF) : (0x7F);
+     alSndpSetFXMix(pl, mix);
+     alSndpSetPan(pl, ((u8 *) (&p->pan))[1]);
+@@ -758,7 +778,12 @@ void CAudioWorld__Unlock(CAudioWorld *arg0) {
+     __osRestoreInt(temp_v0);
+ }
+ 
++#ifdef TARGET_WII /* the ROM passes arg1 through (a1): the pool call takes it */
++void SndVoicePool_StopSound(SndVoicePool *pool, s32);
++#define SndVoicePool_StopSound(pool) SndVoicePool_StopSound(pool, arg1)
++#else
+ void SndVoicePool_StopSound(SndVoicePool *pool);                         /* extern */
++#endif
+ void SndQueue_CancelSoundId(SndQueue *queue, s32);                /* extern */
+ 
+ #ifndef TARGET_PORT /* the port's in port/ (port/cmake: CAudioWorld__StopSound) */
+@@ -768,7 +793,12 @@ void CAudioWorld__StopSound(CAudioWorld *mgr, s32 arg1) {
+ }
+ #endif
+ 
++#ifdef TARGET_WII /* arg1 passes through (a1) */
++s32 SndVoicePool_StopByOwner(s32, s32);
++#define SndVoicePool_StopByOwner(pool) SndVoicePool_StopByOwner(pool, arg1)
++#else
+ s32 SndVoicePool_StopByOwner(s32);                         /* extern */
++#endif
+ s32 SndQueue_CancelOwner(sptr, s32);                /* extern */
+ 
+ #ifndef TARGET_PORT /* the port's in port/ (port/cmake: CAudioWorld__StopSoundsByOwner) */
+@@ -778,7 +808,12 @@ void CAudioWorld__StopSoundsByOwner(sptr arg0, s32 arg1) {
+ }
+ #endif
+ 
++#ifdef TARGET_WII /* arg1 passes through (a1) */
++void SndVoicePool_StopByFlags(SndVoicePool *pool, s32);
++#define SndVoicePool_StopByFlags(pool) SndVoicePool_StopByFlags(pool, arg1)
++#else
+ void SndVoicePool_StopByFlags(SndVoicePool *pool);                         /* extern */
++#endif
+ void SndQueue_CancelFlags(SndQueue *queue, s32);                /* extern */
+ 
+ #ifndef TARGET_PORT /* the port's in port/ (port/cmake: CAudioWorld__StopSoundsByFlags) */
+@@ -789,12 +824,22 @@ void CAudioWorld__StopSoundsByFlags(CAudioWorld *mgr, s32 arg1) {
+ #endif
+ 
+ #ifndef TARGET_PORT /* the port's in port/ (port/cmake: CAudioWorld__PlaySoundPitched) */
++#ifdef TARGET_WII /* the caller (Sound.c) uses the result: v0 of the PlaySound call on the N64 */
++s32 CAudioWorld__PlaySoundPitched(ContextRecAt2BC0 *arg0, s32 arg1, CVector3 arg2, s32 arg3, s32 arg4, f32 arg5) {
++    s32 r;
++    arg0->alpha = arg5;
++    r = CAudioWorld__PlaySound(arg0, arg1, arg2, arg3, arg4);
++    arg0->alpha = 1.0f;
++    return r;
++}
++#else
+ void CAudioWorld__PlaySoundPitched(ContextRecAt2BC0 *arg0, s32 arg1, CVector3 arg2, s32 arg3, s32 arg4, f32 arg5) {
+     arg0->alpha = arg5;
+     CAudioWorld__PlaySound(arg0, arg1, arg2, arg3, arg4);
+     arg0->alpha = 1.0f;
+ }
+ #endif
++#endif
+ 
+ /* The game mode (gEngineApp_m_Settings_mode, 13: the ambient track plays) reached from the camera
+  * pool's symbol, 0x13D8 past it: one %hi for both, as in the ROM (a call in Rage Wars). */
+diff --git a/src/us/code/CCache/CCache.c b/src/us/code/CCache/CCache.c
+index 86fce14c..f92b0254 100644
+--- a/src/us/code/CCache/CCache.c
++++ b/src/us/code/CCache/CCache.c
+@@ -1660,7 +1660,7 @@ void **CCache__LoadPersistantIndex(s32 arg0, void **arg1, sptr arg2, void *arg3)
+ 
+ #include "m2c_macros.h"
+ #include "protos/iset.h"
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ /* The N64 function is void, but returns CCache__Request's result in v0 and every caller
+  * reads it (the handle of the sub-block). arg5 is the decompression callback. */
+ void *CCache__LoadPersistantSubBlock(s32 arg0, sptr arg1, s32 arg2, s32 arg3, sptr arg4, sptr arg5, sptr arg6) {
+@@ -1993,7 +1993,7 @@ void CCache__FreeMemEntry(s32 unused, CMemEntry *entry) {
+     gCache.freeEntryCount++;
+ }
+ 
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ /* ABI (docs/port/ABI.md, abicheck void_used): the callers use the result, on MIPS v0 of
+  * the last call; the host returns it. */
+ s32 CCache__FreeOldestMemEntryWithFlags(s32 arg0, s32 arg1, s32 arg2) {
+diff --git a/src/us/code/CCamera/CCamera.c b/src/us/code/CCamera/CCamera.c
+index 3bb08711..18e6674c 100644
+--- a/src/us/code/CCamera/CCamera.c
++++ b/src/us/code/CCamera/CCamera.c
+@@ -714,7 +714,7 @@ found:
+         if (Cinema_PathPlaying() == 0 && gEngineApp_m_Game.m_Settings.mode == 13) {
+             CPlayerPool__DrawHuds(&gEngineApp_m_Game.m_PlayerList, cam);
+         }
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+         Cinema_DrawOverlay(cam);
+         return 0;
+ #else
+diff --git a/src/us/code/CEngineApp/CEngineApp_engine.c b/src/us/code/CEngineApp/CEngineApp_engine.c
+index 3c4d85dc..c8721bf6 100644
+--- a/src/us/code/CEngineApp/CEngineApp_engine.c
++++ b/src/us/code/CEngineApp/CEngineApp_engine.c
+@@ -1293,7 +1293,7 @@ void mainproc(void) {
+ #define APP_AUTOMAP T2_OFFSETOF(CEngineApp, m_Game.m_Automap)
+ 
+ void CEngineApp__NewGame(sptr arg0, s32 arg1, s32 arg2) {
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ /* ABI (docs/port/ABI.md, abicheck missing_args): a1 passes through to CCameraPool__NewGame on MIPS */
+     CCameraPool__NewGame((void *) (arg0 + APP_CAMERAPOOL), arg1);
+ 
+diff --git a/src/us/code/CGameObjectInstance/CGameObjectInstance.c b/src/us/code/CGameObjectInstance/CGameObjectInstance.c
+index f332fa32..7b4307b0 100644
+--- a/src/us/code/CGameObjectInstance/CGameObjectInstance.c
++++ b/src/us/code/CGameObjectInstance/CGameObjectInstance.c
+@@ -2403,7 +2403,7 @@ s32 GameObject_CastsShadow(CGameObjectInstance *);
+ #define GameObject_CastsShadow() GameObject_CastsShadow(a)
+ 
+ f32 func_00298470(f32);     /* sqrtf */
+-#ifdef TARGET_PORT /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
++#if defined(TARGET_PORT) || defined(TARGET_WII) /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
+ #define DLights_GetAtPoint DLights_GetAtPoint_f3
+ #endif
+ 
+@@ -3487,7 +3487,7 @@ DEFERRED s32 func_0021F660(void) {
+ typedef struct B11Region B11Region;
+ /* The angle passed as its word: the port's shim (port/game/t2abi.c, ABI.md float_int), the N64
+  * definition under its own name. */
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ void CMtxF__SetRotateY_i(void *m, s32 a);
+ #else
+ void CMtxF__SetRotateY_i(void *m, s32 a) __asm__("CMtxF__SetRotateY");
+@@ -3668,7 +3668,7 @@ DEFERRED void Anim_GetBoneRotationLerp(void *arg0, s32 arg1, Vector4f *arg2) {
+ 
+ /* The amount passed as its word: the port's shim (port/game/t2abi.c, ABI.md float_int), the N64
+  * definition under its own name. */
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ void CQuaternion__Slerp_i(void *out, s32 amount, void *a, void *b);
+ #else
+ void CQuaternion__Slerp_i(void *out, s32 amount, void *a, void *b) __asm__("CQuaternion__Slerp");
+diff --git a/src/us/code/CLevelActorPool/CLevelActorPool.c b/src/us/code/CLevelActorPool/CLevelActorPool.c
+index bc5e4c55..fa7ccf7e 100644
+--- a/src/us/code/CLevelActorPool/CLevelActorPool.c
++++ b/src/us/code/CLevelActorPool/CLevelActorPool.c
+@@ -161,7 +161,7 @@ void SceneActor_Init(CGameObjectInstance *arg0) {
+ #include "globals/collision.h"
+ 
+ void CLevelActor__Update(CPooledLevelActor *obj);
+-#ifdef TARGET_PORT /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
++#if defined(TARGET_PORT) || defined(TARGET_WII) /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
+ #define Collision_MoveInstance Collision_MoveInstance_f3
+ #endif
+ 
+diff --git a/src/us/code/CMtxF/CMtxF.c b/src/us/code/CMtxF/CMtxF.c
+index a8e1f0d0..0dbd84c0 100644
+--- a/src/us/code/CMtxF/CMtxF.c
++++ b/src/us/code/CMtxF/CMtxF.c
+@@ -2667,7 +2667,7 @@ void LightVolume_Construct(Volume *vol, VolumeRec *rec) {
+     BoundingBox_FromPoints(vol->bounds, 8, corners);
+ }
+ 
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ /* The port: the point as three floats, as Actors_EvaluateLightVolume and abu_protos.h pass it. The N64 body
+  * below takes them as u32 words and reads them back as one CVector3 from the argument save
+  * area (*(CVector3 *)&arg1), which only works with the MIPS o32 convention; on x86-64/arm64
+@@ -2834,7 +2834,7 @@ fail:
+     }
+ }
+ #endif
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ s32 Actors_GetLightVolumeFalloff(ObjectRecAtBC *arg0, f32 x, f32 y, f32 z, CVector3 *arg4, f32 *arg5);
+ #define Actors_GetLightVolumeFalloff_f3 Actors_GetLightVolumeFalloff
+ #else
+diff --git a/src/us/code/CParticle/CParticle.c b/src/us/code/CParticle/CParticle.c
+index 45bb4029..6d197c25 100644
+--- a/src/us/code/CParticle/CParticle.c
++++ b/src/us/code/CParticle/CParticle.c
+@@ -9,7 +9,7 @@
+ void CQuaternion__FromDirection(CQuaternion *out, CVector3 *dir);
+ /* The angle passed as its word (the float's bits in a1): the port's shim (port/game/t2abi.c,
+  * ABI.md float_int), the N64 definition under its own name. */
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ void CMtxF__SetRotateZ_i(void *m, s32 angle);
+ #else
+ void CMtxF__SetRotateZ_i(void *m, s32 angle) __asm__("CMtxF__SetRotateZ");
+@@ -4182,7 +4182,7 @@ struct B19Obj {
+ 
+ void *DLight_Spawn(void *, s32);
+ /* The position as three floats: the port's shim (port/game/t2abi.c), the N64 definition under its own name. */
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ void Sound__Play_f3(s32 id, f32 x, f32 y, f32 z, s32 follow, s32 owner);
+ #else
+ void Sound__Play_f3(s16 id, f32 x, f32 y, f32 z, s32 follow, s32 owner) __asm__("Sound__Play");
+@@ -4799,7 +4799,7 @@ f32 Random_Float(f32 scale); /* prototyped: an unprototyped call would pass the
+ #else
+ s32 Random_Float();                            /* extern */
+ #endif
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ /* ABI (docs/port/ABI.md, abicheck missing_args): on MIPS Random_Float receives func_00232E80's own argument
+  * registers (pass-through); the host passes them. */
+ void func_00232E80(f32 arg0) {
+diff --git a/src/us/code/CPathTrack/CPathTrack.c b/src/us/code/CPathTrack/CPathTrack.c
+index a08771e7..44a51f75 100644
+--- a/src/us/code/CPathTrack/CPathTrack.c
++++ b/src/us/code/CPathTrack/CPathTrack.c
+@@ -59,7 +59,7 @@ void CPathTrack__Advance(AnimPlayer *player) {
+ }
+ 
+ #include "structs/game_object.h"
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ struct CVector3;
+ s16 CScene__FindNearestPathPoint(void *scene, s32 index, struct CVector3 *pt);
+ #else
+@@ -72,7 +72,7 @@ s16 CScene__FindNearestPathPoint(s32 *);                       /* extern */
+ void CPathTrack__StartAtNearestPoint(CPathTrack *arg0, s8 arg1, struct CVector3 *pt) {
+     arg0->m_Mode = 2;
+     arg0->m_nCurrentPathIndex = arg1;
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+     arg0->m_nCurrentPointIndex = CScene__FindNearestPathPoint(&gScene, arg1, pt);
+ #else
+     arg0->m_nCurrentPointIndex = CScene__FindNearestPathPoint(&gScene);
+diff --git a/src/us/code/CPlayer/CPlayer.c b/src/us/code/CPlayer/CPlayer.c
+index da86d095..43664fa0 100644
+--- a/src/us/code/CPlayer/CPlayer.c
++++ b/src/us/code/CPlayer/CPlayer.c
+@@ -8695,7 +8695,12 @@ s32 GameObject_GetFrameDelta(sptr, sptr);
+ #define Sound__Play Sound__Play_i3
+ #endif
+ /* Sound__Play with its CVector3 as the three words it travels in (a1-a3) */
++#ifdef TARGET_WII /* the words made into the CVector3 (port/game/t2abi.c) */
++#define Sound__Play_Words Sound__Play_i3
++s32 Sound__Play_i3(s32, s32, s32, s32, s32, s32);
++#else
+ s32 Sound__Play_Words(s32, s32, sptr, sptr, s32, s32) __asm__("Sound__Play");
++#endif
+ 
+ void CVector3__Add(CVector3 *, CVector3 *, CVector3 *);
+ 
+diff --git a/src/us/code/CScene/CScene.c b/src/us/code/CScene/CScene.c
+index 796ce279..28b65971 100644
+--- a/src/us/code/CScene/CScene.c
++++ b/src/us/code/CScene/CScene.c
+@@ -273,7 +273,7 @@ VM_TEXT void MatrixHeap_Construct(MtxPool *arg0, MtxBlock *arg1, s32 arg2) {
+ 
+ /* The request CCache__LoadPersistantSubBlock leaves in v0 (protos/cache.h declares the N64 definition
+  * void): the N64 symbol by another C name, returning it; the port's definition returns it. */
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ #define CCache__LoadPersistantSubBlock_v(...) ((void **) CCache__LoadPersistantSubBlock(__VA_ARGS__))
+ #else
+ void **CCache__LoadPersistantSubBlock_v() __asm__("CCache__LoadPersistantSubBlock");
+@@ -1098,7 +1098,11 @@ VM_TEXT void CScene__LoadLevel(CScene *w, s32 level, s32 announce) {
+     s32 sound;
+ 
+     if (w->m_nLevel != -1) {
++#ifdef TARGET_WII /* a0 is still w on the N64 */
++        CScene__FlushDelayedEvents(w);
++#else
+         ((void (*)(void)) CScene__FlushDelayedEvents)(); /* see the ABI note above */
++#endif
+     }
+     if (Cinema_IsActive() == 0 && Demo_GetPlayerCount() == 0 && announce != 0 && w->m_bWarpSpawn != 0) {
+         switch (w->m_LevelID) {
+@@ -3062,7 +3066,7 @@ void CScene__FindLightsAt(CScene *world, f32 *pos, CLightVolume **out, s32 *outC
+ typedef struct B19bG8 { u32 flags; u8 pad4[0x8]; u32 fC; } B19bG8;
+ extern B19bG8 gSettingsView[] __asm__("gEngineApp_m_Settings"); /* local type: array view, see above */
+ void CMtxF__TransformPoint(void *, void *, void *);
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ /* The port: the point as three floats (the definition's host signature, func_002123D4.c). */
+ s32 Actors_GetLightVolumeFalloff(void *, f32, f32, f32, void *, f32 *);
+ #else
+@@ -3120,7 +3124,7 @@ void CScene__ComputeLights(B19bLObj **ents, s32 n, f32 *pos, u8 *out) {
+         do {
+             o = ents[k];
+             CMtxF__TransformPoint((u8 *)o + 0x20, pos, &t0);
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+             if (Actors_GetLightVolumeFalloff(o, t0.x, t0.y, t0.z, &g, &wb[k]) != 0) {
+ #else
+             if (Actors_GetLightVolumeFalloff(o, t0, &g, &wb[k]) != 0) {
+@@ -3702,12 +3706,12 @@ void CScene__Blast(CScene *world, CVector3 *target) {
+     }
+ }
+ 
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ void *CScene__GetSwoosh(struct CScene *, s32); /* host: returns the block (docs/port/ABI.md) */
+ #else
+ void CScene__GetSwoosh(struct CScene *);
+ #endif
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ #include "protos/iset.h" /* CISet__GetBlock returns a pointer: implicit int truncated it (--high-memory) */
+ /* ABI (docs/port/ABI.md, abicheck void_used + missing_args): the caller (Trail_AddNode) passes the
+  * swoosh type in a1 and uses the block address; on MIPS a1 passes straight through to
+@@ -5606,7 +5610,12 @@ DEFERRED s32 CScene__FindInstances(void *scene, s32 key0, s32 key1, s32 key2, st
+         }
+         if ((key0 == -1 || rec->unkB8 == key0) && (key1 == -1 || rec->unk14->unk0 == key1)
+             && (key2 == -1 || rec->unk14->unkC == key2)) {
++#ifdef TARGET_WII /* a cast is not an lvalue to GCC after 2.8 */
++            *out = rec;
++            outArg++;
++#else
+             *out++ = rec;
++#endif
+             count++;
+         }
+     }
+diff --git a/src/us/code/Controller/Controller.c b/src/us/code/Controller/Controller.c
+index 3cf52ca2..e6d0908c 100644
+--- a/src/us/code/Controller/Controller.c
++++ b/src/us/code/Controller/Controller.c
+@@ -322,7 +322,7 @@ void Controller_ProcessInput(ControllerProfile *c, s8 x, s8 y, s32 btn) {
+ #include "globals/scene.h"
+ 
+ u32 osMotorStop(void *pfs);
+-#ifdef TARGET_PORT /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
++#if defined(TARGET_PORT) || defined(TARGET_WII) /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
+ #define Rumble_GetLevelAt Rumble_GetLevelAt_i3
+ #endif
+ 
+diff --git a/src/us/code/EnemyAI/EnemyAI.c b/src/us/code/EnemyAI/EnemyAI.c
+index 23d94c6a..c2a4fbfc 100644
+--- a/src/us/code/EnemyAI/EnemyAI.c
++++ b/src/us/code/EnemyAI/EnemyAI.c
+@@ -220,7 +220,7 @@ struct Object {
+     /* 0x27C */ u32 fxFlags;
+ };
+ #endif
+-#ifdef TARGET_PORT /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
++#if defined(TARGET_PORT) || defined(TARGET_WII) /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
+ #define AI_SetTargetOverride AI_SetTargetOverride_f
+ #endif
+ 
+diff --git a/src/us/code/ImpactEvent/ImpactEvent.c b/src/us/code/ImpactEvent/ImpactEvent.c
+index a5ab95d0..98ede5fe 100644
+--- a/src/us/code/ImpactEvent/ImpactEvent.c
++++ b/src/us/code/ImpactEvent/ImpactEvent.c
+@@ -645,17 +645,33 @@ extern void Sound__PlaySpeech(s32);
+  * the position and the value fill a3 and the stack words this definition names q (q.xC: the value); on the host
+  * the vector travels in SSE/FP registers and the value in one general register, so the host
+  * definition takes them as they are passed: the value's first word is what MIPS read. */
++#ifdef TARGET_WII
++/* TARGET_WII: the dispatchers pass the event's 8-byte value as a struct; on PowerPC that is a
++ * pointer to a copy, so a definition that names it an int read an address. MIPS read the
++ * value's first word there. */
++void ImpactEvent_PlaySound(s32 arg0, s32 arg1, s32 arg2, CVector3 pos, CImpactEventWords value) {
++    Sound__PlaySpeech(value.w0);
++}
++#else
+ void ImpactEvent_PlaySound(s32 arg0, s32 arg1, s32 arg2, CVector3 pos, s32 value) {
+     Sound__PlaySpeech(value);
+ }
++#endif
+ 
+ #include "structs/triple.h"
+ 
+ extern void Actor_SpawnParticle(void *, s32, Triple, s32);
+ 
++#ifdef TARGET_WII
++/* As ImpactEvent_PlaySound (TARGET_WII): the particle kind is the value's first word. */
++void ImpactEvent_SpawnParticle(void *actor, int unused1, int unused2, Triple input, CImpactEventWords event) {
++    Actor_SpawnParticle(actor, event.w0, input, 0);
++}
++#else
+ void ImpactEvent_SpawnParticle(void *actor,int unused1,int unused2,Triple input,int event) {
+  Actor_SpawnParticle(actor,event,input,0);
+ }
++#endif
+ 
+ extern void CVector3__Lerp(CVector3 *out, f32 t, CVector3 *a, CVector3 *b);
+ 
+@@ -903,9 +919,16 @@ void ImpactEvent_Null10(s32 arg0, s32 arg1, s32 arg2, CVector3 arg3) {
+ 
+ extern void WeaponActor_FireCallback(void *actor, sptr flagsAddr, s32 arg2);
+ 
++#ifdef TARGET_WII
++/* As ImpactEvent_PlaySound (TARGET_WII). */
++void ImpactEvent_SetWeaponFirePos(s32 arg0, void *arg1, s32 arg2, CVector3 arg3, CImpactEventWords value)
++{
++    s32 t6 = value.w0;
++#else
+ void ImpactEvent_SetWeaponFirePos(s32 arg0, void *arg1, s32 arg2, CVector3 arg3, s32 arg6)
+ {
+     s32 t6 = arg6;
++#endif
+     CPlayer *player = ((CPlayer *)((CGameObjectInstance *)arg1)->m_AI.m_pParent);
+     player->m_vWeaponFirePos = arg3;
+     do { } while (0);
+@@ -1051,12 +1074,12 @@ typedef struct LevelSpecialParams {
+     s32 unk4;
+ } LevelSpecialParams;
+ extern void MantidQueen_SpawnMinion(sptr arg0, sptr arg1, s32 arg2, CVector3 pos, LevelSpecialParams params);
+-#ifdef TARGET_PORT /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
++#if defined(TARGET_PORT) || defined(TARGET_WII) /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
+ #define Primagen_HandleAnimEvent Primagen_HandleAnimEvent_ev
+ #endif
+ 
+ extern void Primagen_HandleAnimEvent(sptr arg0, sptr arg1, s32 arg2, CVector3 pos, LevelSpecialParams params);
+-#ifdef TARGET_PORT /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
++#if defined(TARGET_PORT) || defined(TARGET_WII) /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
+ #define MotherBoss_AnimEvent MotherBoss_AnimEvent_ev
+ #endif
+ 
+@@ -1218,13 +1241,24 @@ void ImpactEvent_BlastSameHeight(CGameObjectInstance *a, sptr b, s32 c, CVector3
+     }
+ }
+ 
++#ifdef TARGET_WII
++/* As ImpactEvent_PlaySound (TARGET_WII): the hot point is the value's first word. */
++void ImpactEvent_SetHotPoint(CGameObjectInstance *arg0, s32 arg1, s32 arg2, CVector3 arg3, CImpactEventWords value) {
++    s32 arg4 = value.w0;
++#else
+ void ImpactEvent_SetHotPoint(CGameObjectInstance *arg0, s32 arg1, s32 arg2, CVector3 arg3, s32 arg4) {
++#endif
+     if (arg0->header.m_Type == 1) {
+         arg0->m_dwHotPointFlags |= 1 << arg4;
+     }
+ }
+ 
++#ifdef TARGET_WII
++void ImpactEvent_ClearHotPoint(CGameObjectInstance *arg0, s32 arg1, s32 arg2, CVector3 arg3, CImpactEventWords value) {
++    s32 arg4 = value.w0;
++#else
+ void ImpactEvent_ClearHotPoint(CGameObjectInstance *arg0, s32 arg1, s32 arg2, CVector3 arg3, s32 arg4) {
++#endif
+     if (arg0->header.m_Type == 1) {
+         arg0->m_dwHotPointFlags &= ~(1 << arg4);
+     }
+@@ -1234,7 +1268,7 @@ typedef struct SpawnEventParams {
+     s32 unk0;           /* 0x0 */
+     f32 size;           /* 0x4 */
+ } SpawnEventParams;
+-#ifdef TARGET_PORT /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
++#if defined(TARGET_PORT) || defined(TARGET_WII) /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
+ #define CInstancePool__SpawnAnimInstance CInstancePool__SpawnAnimInstance_i
+ #endif
+ 
+@@ -1327,6 +1361,13 @@ void ImpactEvent_AIStartSound(void *unused, u8 *object, s32 third, CVector3 pos,
+         AI_StartSound(object, object + T2_OFFSETOF(CGameObjectInstance, m_AI), value);
+     }
+ }
++#elif defined(TARGET_WII)
++/* As ImpactEvent_PlaySound (TARGET_WII): the sound is the value's first word (sixth on MIPS). */
++void ImpactEvent_AIStartSound(void *unused, u8 *object, s32 third, CVector3 pos, CImpactEventWords value) {
++    if (gEngineApp_m_Settings.paused == 0 && object != 0 && object[0] == 1) {
++        AI_StartSound(object, object + 0x140, value.w0);
++    }
++}
+ #else
+ void ImpactEvent_AIStartSound(void *unused, u8 *object, s32 third, struct IntPair pair, s32 fifth, s32 sixth) {
+     if (gEngineApp_m_Settings.paused == 0 && object != 0 && object[0] == 1) {
+diff --git a/src/us/code/PlatformCollide/PlatformCollide.c b/src/us/code/PlatformCollide/PlatformCollide.c
+index 87d236f3..2ea8647d 100644
+--- a/src/us/code/PlatformCollide/PlatformCollide.c
++++ b/src/us/code/PlatformCollide/PlatformCollide.c
+@@ -246,7 +246,7 @@ s32 Platform_CollideGround(Sweep *ctrl, CGameObjectInstance *mover) {
+ #include "globals/collision.h"
+ 
+ typedef void (*FaceFunc)(CollisionQuad *quad, CVector3 *points);
+-#ifdef TARGET_PORT /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
++#if defined(TARGET_PORT) || defined(TARGET_WII) /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
+ #define Quad_ContainsPoint Quad_ContainsPoint_f3
+ #endif
+ 
+@@ -314,7 +314,7 @@ s32 Platform_CollideBox(Sweep *ctrl, CGameObjectInstance *mover) {
+ void Quad_SetBoxTop(CollisionQuad *quad, CVector3 *points);
+ void Sphere_Set(Sphere *cyl, CVector3 *center, f32 radius);
+ s32 Cylinder_ContainsPoint(Sphere *cyl, CVector3 *point);
+-#ifdef TARGET_PORT /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
++#if defined(TARGET_PORT) || defined(TARGET_WII) /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
+ #define Sweep_HitCylinder Sweep_HitCylinder_i
+ #endif
+ 
+diff --git a/src/us/code/SndVoice/SndVoice.c b/src/us/code/SndVoice/SndVoice.c
+index 3c3e2e47..1148d11c 100644
+--- a/src/us/code/SndVoice/SndVoice.c
++++ b/src/us/code/SndVoice/SndVoice.c
+@@ -1027,7 +1027,11 @@ s32 SndVoicePool_GetVoiceState(s32 arg0, s16 arg1)
+   owner = (OwnerCode8025A3EC8025B5F0 *)temp_v1;
+   temp_s0 = owner->sound;
+   alSndpSetSound(temp_s0, owner->samples[slot->index]);
++#ifdef TARGET_WII /* the caller uses the result: v0 of alSndpGetState on the N64 */
++  return alSndpGetState(temp_s0);
++#else
+   alSndpGetState(temp_s0);
++#endif
+ }
+ #endif
+ void SndVoicePool_PlayVoice(SlotRecAtB8 *base, s16 index);
+diff --git a/src/us/code/Sound/Sound.c b/src/us/code/Sound/Sound.c
+index 10332aaf..c0708f4c 100644
+--- a/src/us/code/Sound/Sound.c
++++ b/src/us/code/Sound/Sound.c
+@@ -118,7 +118,11 @@ int Sound__PlayIndex2D(int arg0) {
+ 
+ s32 CAudioWorld__CountHandleVoices(s32 *, s32);              /* extern */
+ 
+-#ifndef TARGET_PORT /* the port defines Sound__IsPlaying in port/audio/t2audio_world.c */
++#ifdef TARGET_WII /* the callers use the result: v0 of the count on the N64 */
++s32 Sound__IsPlaying(s32 arg0) {
++    return CAudioWorld__CountHandleVoices(&gAudioWorld, arg0);
++}
++#elif !defined(TARGET_PORT) /* the port defines Sound__IsPlaying in port/audio/t2audio_world.c */
+ void Sound__IsPlaying(s32 arg0) {
+     CAudioWorld__CountHandleVoices(&gAudioWorld, arg0);
+ }
+diff --git a/src/us/code/SpeechPlayer/SpeechPlayer.c b/src/us/code/SpeechPlayer/SpeechPlayer.c
+index 13fc5e86..d2fac870 100644
+--- a/src/us/code/SpeechPlayer/SpeechPlayer.c
++++ b/src/us/code/SpeechPlayer/SpeechPlayer.c
+@@ -18,11 +18,18 @@ extern void alSndpPlay(char *);
+ 
+ #ifndef TARGET_PORT /* the port defines SpeechPlayer_Update in port/audio/t2audio_world.c */
+ void SpeechPlayer_Update(PlayerRecAt24 *player) {
++#ifdef TARGET_WII /* the file-scope declarations below have other types: GCC after 2.8 refuses both */
++    extern void alSndpSetSound(void *, s16);
++    extern void *CAudioWorld__GetSndPlayer(void *);
++    extern void CAudioWorld__Unlock(void *);
++    extern void CAudioWorld__Lock(void *);
++#else
+     extern void alSndpSetSound(char *, s32);
+-    extern void *CISet__GetBlock(void *, s32);
+     extern char *CAudioWorld__GetSndPlayer(Bank *);
+     extern void CAudioWorld__Unlock(Bank *);
+     extern void CAudioWorld__Lock(Bank *);
++#endif
++    extern void *CISet__GetBlock(void *, s32);
+     s32 rate;
+     char *channel;
+     s32 index;
+diff --git a/src/us/code/Sweep/Sweep.c b/src/us/code/Sweep/Sweep.c
+index c126af3e..27cfdf0a 100644
+--- a/src/us/code/Sweep/Sweep.c
++++ b/src/us/code/Sweep/Sweep.c
+@@ -52,7 +52,7 @@ void CVector3__Lerp(CVector3 *out, f32 t, CVector3 *a, CVector3 *b);
+ s32 Sweep_HitPlane(Sweep *sweep, CVector3 *normal, CVector3 *hit, s32 arg3, s32 arg4, f32 arg5, s32 arg6);
+ s32 GameObject_IsInanimate(HitInst *inst);
+ void ImpactEvent_Send(HitInst *a, HitInst *b, s32 type, s32 arg3, CVector3 pos, EffectParams params);
+-#ifdef TARGET_PORT /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
++#if defined(TARGET_PORT) || defined(TARGET_WII) /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
+ #define Sound__Play Sound__Play_f3
+ #endif
+ 
+diff --git a/src/us/code/Throwable/Throwable.c b/src/us/code/Throwable/Throwable.c
+index 3a275615..b823a55d 100644
+--- a/src/us/code/Throwable/Throwable.c
++++ b/src/us/code/Throwable/Throwable.c
+@@ -100,7 +100,7 @@ void Throwable_Setup(sptr arg0, CAI *ai) {
+     ai->m_pModeTable = gThrowableModeTable;
+     ai->m_pfStep = Throwable_Step;
+     ai->m_pfCollision = Throwable_Collision;
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+     /* func_00264994 + 0xC is Throwable_CalcOrientation (func_002649A0.c: a wrong splat cut); the
+      * host address + 0xC is inside data (STABILITY.md S14: SetupAnimation called a data address). */
+     ai->m_pfCalculateOrientationMatrix = Throwable_CalcOrientation;
+diff --git a/src/us/code/Turret/Turret.c b/src/us/code/Turret/Turret.c
+index 594d27ee..fe018115 100644
+--- a/src/us/code/Turret/Turret.c
++++ b/src/us/code/Turret/Turret.c
+@@ -415,7 +415,7 @@ void Turret_CalcOrientation(CGameObjectInstance *self, CAI *ai) {
+     CMtxF__SwapYZRows(self->m_mfOrient);
+ }
+ 
+-#ifdef TARGET_PORT /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
++#if defined(TARGET_PORT) || defined(TARGET_WII) /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
+ #define CMtxF__RotateX CMtxF__RotateX_i
+ #endif
+ 
+diff --git a/src/us/code/VM/VM.c b/src/us/code/VM/VM.c
+index a2b92dd0..81917ed9 100644
+--- a/src/us/code/VM/VM.c
++++ b/src/us/code/VM/VM.c
+@@ -29,6 +29,13 @@ static __inline__ void fill(void *dst, u8 value, s32 n) {
+ /* Sets up the resource pager: clears it, resets its tables and lists, maps
+  * the expansion pak when present, and starts the manager thread. */
+ #ifndef TARGET_PORT /* the port's in port/ (port/cmake: VM_Initialize) */
++#ifdef TARGET_WII
++/* No pager on the Wii: the VM module's code is the Wii build's and its data
++   is mapped at its address from the start (wii/turok2/turok2_stubs.c). */
++void VM_Initialize(void) {
++    fill(&gPager, 0, sizeof(Pager));
++}
++#else
+ void VM_Initialize(void) {
+     u32 extra;
+     u32 i;
+@@ -80,6 +87,7 @@ void VM_Initialize(void) {
+     osCreateThread(gPager.thread, 0x63, VM_ManagerThread, NULL, gPager.stack + 0x200, 0x93);
+     osStartThread(gPager.thread);
+ }
++#endif /* TARGET_WII */
+ #endif
+ 
+ /* The next TLB slot to use, round-robin from gPager.mapped; the pages it held lose it. */
+@@ -378,7 +386,18 @@ void osMapTLBRdb(void) {
+ #include "rw/abu_types.h"
+ #include "protos/cache.h"
+ 
+-#ifndef TARGET_PORT /* the port's in port/ (port/cmake: VM_Alloc) */
++#ifdef TARGET_WII
++/* A copy of the ROM range in memory (the audio bank and the sound data,
++   CAudioWorld.c), in place of pages read on demand. */
++s32 turok2_vm_alloc(s32 size, s32 rom);
++void turok2_vm_free(s32 addr);
++s32 VM_Alloc(s32 arg0, s32 arg1_unused, s32 arg2) {
++    return turok2_vm_alloc(arg0, arg2);
++}
++void VM_Free(s32 arg0) {
++    turok2_vm_free(arg0);
++}
++#elif !defined(TARGET_PORT) /* the port's in port/ (port/cmake: VM_Alloc) */
+ s32 VM_Alloc(s32 arg0, s32 arg1_unused, s32 arg2)
+ {
+   char sp10[0x18];
+@@ -413,7 +432,7 @@ s32 VM_Alloc(s32 arg0, s32 arg1_unused, s32 arg2)
+ #endif
+ void VM_Free(s32 arg0);
+ 
+-#ifndef TARGET_PORT /* the port's in port/ (port/cmake: VM_Free) */
++#if !defined(TARGET_PORT) && !defined(TARGET_WII) /* the port's in port/ (port/cmake: VM_Free) */
+ void VM_Free(s32 arg0) {
+     char sp10[0x18];
+     Block_func_8023C85C_de block;
+diff --git a/src/us/vm1/AutomapDraw/AutomapDraw.c b/src/us/vm1/AutomapDraw/AutomapDraw.c
+index 9405459c..71280b3b 100644
+--- a/src/us/vm1/AutomapDraw/AutomapDraw.c
++++ b/src/us/vm1/AutomapDraw/AutomapDraw.c
+@@ -786,7 +786,12 @@ void Automap_SetPlayer(Obj00401B30 *obj, struct CGameRegion *a, f32 b, CVector3
+ }
+ #else
+ 
++#ifdef TARGET_WII /* the caller (CPlayer.c) passes the facing as an f32: kept as its bits */
++void Automap_SetPlayer(Obj00401B30 *obj, sptr a, f32 bf, Triple c) {
++    s32 b = *(s32 *)&bf;
++#else
+ void Automap_SetPlayer(Obj00401B30 *obj, sptr a, s32 b, Triple c) {
++#endif
+     obj->a = a;
+     obj->b = b;
+     obj->c = c;
+diff --git a/src/us/vm1/MantidQueen/MantidQueen.c b/src/us/vm1/MantidQueen/MantidQueen.c
+index 2c2cf274..dc61d0f5 100644
+--- a/src/us/vm1/MantidQueen/MantidQueen.c
++++ b/src/us/vm1/MantidQueen/MantidQueen.c
+@@ -671,7 +671,7 @@ DEFERRED void MantidQueen_UpdateMode5(sptr arg0, sptr arg1) {
+     }
+ }
+ 
+-#ifdef TARGET_PORT /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
++#if defined(TARGET_PORT) || defined(TARGET_WII) /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
+ #define AI_AngleToPoint AI_AngleToPoint_i3
+ #endif
+ 
+@@ -1272,7 +1272,7 @@ typedef struct {
+     /* 0xAC */ Vec3_00402A10 prevPos;
+     /* 0xB8 */ s32 prevAngle;
+ } Obj00402A10;
+-#ifdef TARGET_PORT /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
++#if defined(TARGET_PORT) || defined(TARGET_WII) /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
+ #define AI_TurnHeadToTarget AI_TurnHeadToTarget_i
+ #endif
+ 
+diff --git a/src/us/vm1/MenuItem/func_00413230.c b/src/us/vm1/MenuItem/func_00413230.c
+index a240045e..7140fc3a 100644
+--- a/src/us/vm1/MenuItem/func_00413230.c
++++ b/src/us/vm1/MenuItem/func_00413230.c
+@@ -1924,7 +1924,12 @@ void Menu_Close(Menu *arg0) {
+ 
+     temp_v0 = arg0->desc->close;
+     if (temp_v0 != NULL) {
++#ifdef TARGET_WII
++        /* close callbacks take (menu, pool); MIPS left the menu in a0 */
++        temp_v0(arg0, &gEngineApp_m_Game_m_MenuPool);
++#else
+         temp_v0();
++#endif
+     }
+     temp_v0_2 = arg0->controller;
+     temp_v0_2->buttons = 0;
+diff --git a/src/us/vm1/Primagen/Primagen.c b/src/us/vm1/Primagen/Primagen.c
+index f6b4384c..afb3b9cb 100644
+--- a/src/us/vm1/Primagen/Primagen.c
++++ b/src/us/vm1/Primagen/Primagen.c
+@@ -273,7 +273,7 @@ void Primagen_InitAI(CGameObjectInstance *actor, CAI *level) {
+ 
+ #include "globals/onscreen.h"
+ #include "globals/engine.h"
+-#ifdef TARGET_PORT /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
++#if defined(TARGET_PORT) || defined(TARGET_WII) /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
+ #define AI_TurnHeadToTarget AI_TurnHeadToTarget_i
+ #endif
+ 
+@@ -1596,7 +1596,7 @@ void Primagen_EnterMode1(CGameObjectInstance *obj) {
+ }
+ 
+ s32 AI_StartSound(sptr, sptr, s32);
+-#ifdef TARGET_PORT /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
++#if defined(TARGET_PORT) || defined(TARGET_WII) /* ABI (docs/port/ABI.md, abicheck struct_scalar/float_int) */
+ #define Sound__Play_Words Sound__Play_i3
+ s32 Sound__Play_i3(s32, s32, sptr, sptr, s32, s32);
+ #else
+diff --git a/src/us/vm1/Video/Video.c b/src/us/vm1/Video/Video.c
+index 1f33599a..28cc7eef 100644
+--- a/src/us/vm1/Video/Video.c
++++ b/src/us/vm1/Video/Video.c
+@@ -135,6 +135,14 @@ void Video_ResizeViMode(s32 width, s32 height, s32 x, s32 y, s32 borderX, s32 bo
+     mode->fldRegs[0].vStart = v[0];
+     mode->fldRegs[1].vStart = v[1];
+     osViSetMode(mode);
++#ifdef TARGET_WII
++    /* The runtime's osViModeTable holds no register values, so the active
++       area computed above is meaningless; the picture is the size asked for. */
++    {
++        extern void n64rt_gfx_vi_size(int w, int h);
++        n64rt_gfx_vi_size(width, height);
++    }
++#endif
+ }
+ 
+ s32 GetMemSize(void); /* osGetMemSize */
+diff --git a/src/us/vm2/Video/Video_2.c b/src/us/vm2/Video/Video_2.c
+index e88dea17..d652175c 100644
+--- a/src/us/vm2/Video/Video_2.c
++++ b/src/us/vm2/Video/Video_2.c
+@@ -121,6 +121,14 @@ void Video_ResizeViMode_2(s32 width, s32 height, s32 x, s32 y, s32 borderX, s32
+     mode->fldRegs[0].vStart = v[0];
+     mode->fldRegs[1].vStart = v[1];
+     osViSetMode(mode);
++#ifdef TARGET_WII
++    /* The runtime's osViModeTable holds no register values, so the active
++       area computed above is meaningless; the picture is the size asked for. */
++    {
++        extern void n64rt_gfx_vi_size(int w, int h);
++        n64rt_gfx_vi_size(width, height);
++    }
++#endif
+ }
+ 
+ #define MAX(a, b) ((a) >= (b) ? (a) : (b))

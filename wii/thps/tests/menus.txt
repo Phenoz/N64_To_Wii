@@ -1,0 +1,23 @@
+# covers: START at the attract demo and at the title, the main menu (six items; Down skips Two Players, greyed out with one controller), Options and its Player 1 Controls page, B back to the main menu (frames are retraces)
+press 120 6 A
+press 320 6 A
+press 1400 6 START
+press 1610 6 START
+press 1880 6 DD
+press 1940 6 DD
+press 2000 6 DD
+press 2120 6 A
+press 2300 6 DD
+press 2420 6 A
+press 2600 6 B
+press 2780 6 B
+shot 1500
+shot 1800
+shot 1900
+shot 1960
+shot 2060
+shot 2250
+shot 2350
+shot 2500
+shot 2700
+shot 2900

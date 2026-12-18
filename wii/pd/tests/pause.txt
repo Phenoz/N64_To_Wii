@@ -1,0 +1,25 @@
+# covers: the pause menu in the Carrington Institute (START): the blurred level behind it, its tabs, resuming
+press 1300 3 START
+press 1500 3 A
+press 1650 3 A
+stick 1800 10 80 0
+stick 1860 10 80 0
+stick 1920 10 80 0
+press 2000 3 A
+press 2200 3 A
+press 2400 3 A
+press 2600 3 A
+press 2800 3 A
+press 3000 3 A
+press 3200 3 A
+press 3400 3 A
+press 3600 3 A
+press 3800 3 A
+press 4800 3 START
+stick 5100 10 80 0
+press 5300 3 START
+shot 4750
+shot 4900
+shot 5000
+shot 5200
+shot 5450

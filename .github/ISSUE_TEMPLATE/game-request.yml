@@ -1,0 +1,33 @@
+name: Game request
+description: Ask for an N64 game to be ported to the Wii.
+labels: ["game request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A game can be ported only when a decompilation of it is finished (all of its code in C, rebuilding the original ROM exactly). [wii/DECOMP-SURVEY.md](../blob/main/wii/DECOMP-SURVEY.md) lists the complete ones. We port a decompilation only if its authors are happy with it. Please don't link or attach ROMs.
+  - type: input
+    id: game
+    attributes:
+      label: Game
+      placeholder: e.g. Mario Golf
+    validations:
+      required: true
+  - type: input
+    id: decomp
+    attributes:
+      label: Decompilation (link), if you know one
+  - type: dropdown
+    id: complete
+    attributes:
+      label: Is the decompilation finished?
+      options:
+        - "Yes"
+        - Nearly
+        - "No"
+        - Don't know
+  - type: textarea
+    id: why
+    attributes:
+      label: Anything else
+      description: Why this game, which version you own, whether you could test it on a Wii.

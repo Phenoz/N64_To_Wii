@@ -1,0 +1,185 @@
+# src/runtime units the runtime replaces (left out of the build): vram, then
+# 'rt <name>' (the runtime's function of that name stands in for the unit's
+# function) or 'drop' (boot, debug port, exceptions, OS internals, the
+# synthesizer's internals, MIPS 64-bit helpers), then the unit. Names:
+# wii/tools/libultra_names.py against other decomps, and the unit's code.
+80000400	drop	src/runtime/entry_80000400.S
+8000043c	drop	src/runtime/run_startup_initializers_8000043c.S
+80000498	drop	src/runtime/run_startup_finalizers_80000498.S
+800039f0	drop	src/runtime/disable_interrupt_bit.c
+80003a28	drop	src/runtime/enable_interrupt_bits.c
+80003a58	drop	src/runtime/pi_wait_and_store.c
+80003a90	drop	src/runtime/pi_read_word.c
+80003acc	drop	src/runtime/spin_counter.c
+80003b14	drop	src/runtime/read_unaligned_byte.c
+80003b54	drop	src/runtime/read_unaligned_byte_alt.c
+80003c70	drop	src/runtime/store_unaligned_byte.c
+80003dc0	drop	src/runtime/write_byte_via_word_io.c
+80003e38	drop	src/runtime/write_byte_via_word_io_alt.c
+80004068	drop	src/runtime/copy_bytes_via_word_io.c
+800046c8	drop	src/runtime/execute_host_command.c
+80004780	drop	src/runtime/run_protected_command.c
+8000485c	drop	src/runtime/host_file_open.c
+800048ec	drop	src/runtime/host_file_close.c
+80004954	drop	src/runtime/host_read_buffer.c
+80004ae0	drop	src/runtime/host_file_seek.c
+80004b50	drop	src/runtime/jump_to_exception_dispatch.c
+80004b78	drop	src/runtime/jump_to_exception_entry_194.c
+80004b90	drop	src/runtime/copied_vector_tail_80004b90.S
+80004bb0	drop	src/runtime/jump_to_exception_entry_14.c
+80004bc0	drop	src/runtime/install_exception_vectors.c
+80004c6c	drop	src/runtime/invalidate_instruction_cache.c
+80004c88	drop	src/runtime/invalidate_data_cache.c
+80004ca4	drop	src/runtime/read_cop0_status.c
+80004cb0	drop	src/runtime/write_cop0_status.c
+800051f0	drop	src/runtime/save_crash_context_800051f0.S
+8003b034	drop	src/runtime/umul64_high.S
+8003b068	drop	src/runtime/unsigned_div64_wide_8003b068.S
+8003b164	drop	src/runtime/unsigned_div64_word_8003b164.S
+8003b230	drop	src/runtime/signed_div64_8003b230.S
+8003b3a0	drop	src/runtime/div64_dispatch.S
+8003b3c0	drop	src/runtime/div64_call.S
+8003b400	drop	src/runtime/double_to_int64_8003b400.S
+8003b520	drop	src/runtime/int64_to_double_8003b520.S
+80047c50	rt osInvalDCache	src/runtime/invalidate_data_cache_range.c
+80047d60	rt osSetIntMask	src/runtime/set_interrupt_mask.c
+80047e00	rt osWritebackDCache	src/runtime/writeback_data_cache_range.c
+80047e80	rt osWritebackDCacheAll	src/runtime/writeback_data_cache_all.c
+80047eb0	rt osCreateMesgQueue	src/runtime/create_message_queue.c
+80047ee0	rt osCreateThread	src/runtime/create_thread.c
+80047fb0	drop	src/runtime/jump_to_thread_entry.c
+80048614	drop	src/runtime/enqueue_and_yield.c
+80048764	drop	src/runtime/advance_list_head.c
+80048774	drop	src/runtime/dispatch_thread.c
+80048900	drop	src/runtime/disable_interrupts.c
+80048920	drop	src/runtime/enable_interrupt_mask.c
+80048940	rt osDestroyThread	src/runtime/destroy_thread.c
+80048a10	rt osGetTime	src/runtime/get_time.c
+80048aa0	rt osGetCount	src/runtime/read_cop0_count.c
+80048cc0	drop	src/runtime/read_cop0_status_alt.c
+80048cd0	rt osInvalICache	src/runtime/invalidate_instruction_cache_range.c
+80048d50	drop	src/runtime/set_fpc_control_status.c
+80048d60	drop	src/runtime/write_cop0_status_delayed.c
+80048d70	drop	src/runtime/map_debug_tlb_entry.c
+80048dd0	rt osRecvMesg	src/runtime/receive_message.c
+80048f00	rt osSendMesg	src/runtime/send_message.c
+80049030	rt osSetEventMesg	src/runtime/set_event_message.c
+80049090	rt osSetThreadPri	src/runtime/set_thread_priority.c
+80049160	rt osStartThread	src/runtime/start_thread.c
+80049280	drop	src/runtime/dequeue_thread.c
+800492c0	drop	src/runtime/init_timer_services.c
+80049314	drop	src/runtime/timer_interrupt.c
+80049450	drop	src/runtime/set_timer_interrupt.c
+800494b0	drop	src/runtime/insert_timer.c
+800495c0	drop	src/runtime/write_cop0_compare.c
+800495d0	rt osVirtualToPhysical	src/runtime/virtual_to_physical.c
+80049630	drop	src/runtime/probe_tlb.c
+80049ed8	drop	src/runtime/init_runtime_record_defaults.c
+8004b880	drop	src/runtime/init_record.c
+8004b9e0	drop	src/runtime/append_record_word.c
+8004c070	drop	src/runtime/store_when_mode_one.c
+8004c9a0	drop	src/runtime/store_record_mode.c
+8004c9d0	rt alInit	src/runtime/init_runtime_state.c
+8004c9fc	rt alClose	src/runtime/clear_runtime_state.c
+8004ca2c	rt alLink	src/runtime/prepend_doubly_linked_node.c
+8004ca4c	rt alUnlink	src/runtime/unlink_doubly_linked_node.c
+8004ca80	rt alHeapInit	src/runtime/init_aligned_arena.c
+8004cac0	rt alHeapDBAlloc	src/runtime/allocate_aligned_array.c
+8004cfcc	drop	src/runtime/pop_runtime_node.c
+8004cff8	drop	src/runtime/push_runtime_node.c
+8004d010	drop	src/runtime/move_all_runtime_nodes.c
+8004d064	drop	src/runtime/activate_runtime_node.c
+8004d0a4	drop	src/runtime/scale_runtime_value.c
+8004d0ec	drop	src/runtime/scale_runtime_value_aligned.c
+8004d138	drop	src/runtime/select_earliest_runtime_node.c
+8004d1f0	drop	src/runtime/create_indexed_runtime_record.c
+8004d290	rt osAiGetLength	src/runtime/read_audio_interface_dram_addr.c
+8004d2a0	rt osAiGetStatus	src/runtime/read_audio_interface_status.c
+8004d2b0	rt osAiSetFrequency	src/runtime/set_audio_frequency.c
+8004d3e0	rt osAiSetNextBuffer	src/runtime/set_audio_next_buffer.c
+8004d480	drop	src/runtime/audio_interface_status_negative.c
+8004d4a0	rt osViSetSpecialFeatures	src/runtime/set_vi_special_features.c
+8004daa0	drop	src/runtime/si_status_active.c
+8004ddd0	drop	src/runtime/create_si_access_queue.c
+8004de24	drop	src/runtime/get_si_access.c
+8004de90	drop	src/runtime/init_queue_800c45a0.c
+8004e1d0	rt osSetTimer	src/runtime/set_timer.c
+8004fa00	rt osGetThreadPri	src/runtime/get_record_word_4.c
+8004fcc0	rt osEPiStartDma	src/runtime/start_extended_pi_dma.c
+8004fd60	rt osJamMesg	src/runtime/jam_message.c
+8004fea0	drop	src/runtime/get_active_state_7218.c
+80050af0	drop	src/runtime/disable_runtime_flags.c
+80050b40	drop	src/runtime/enable_runtime_flags.c
+80050b80	rt osYieldThread	src/runtime/yield_thread.c
+80050eb0	drop	src/runtime/create_pi_access_queue.c
+80050f04	drop	src/runtime/get_pi_access.c
+80050f70	drop	src/runtime/init_queue_800c6bb0.c
+80050fa0	rt osPiStartDma	src/runtime/start_pi_dma.c
+80051d20	drop	src/runtime/dp_status_active.c
+80051d40	rt osSpTaskLoad	src/runtime/load_sp_task.c
+80051f80	drop	src/runtime/sp_dma_active.c
+80051fa0	drop	src/runtime/write_sp_status.c
+80051fb0	drop	src/runtime/set_sp_pc.c
+80051fe0	drop	src/runtime/start_sp_raw_dma.c
+800520e0	rt osSpTaskYield	src/runtime/set_sp_status_400.c
+80052100	rt osSpTaskYielded	src/runtime/check_sp_task_yielded.c
+80052150	drop	src/runtime/read_sp_status.c
+80052160	rt osViGetCurrentFramebuffer	src/runtime/get_queue_value_63c0.c
+800521a0	rt osViGetNextFramebuffer	src/runtime/get_queue_value_63c4.c
+800521e0	rt osCreateViManager	src/runtime/create_vi_manager.c
+80052520	rt osViSetEvent	src/runtime/set_vi_event.c
+80052580	rt osViSetMode	src/runtime/set_vi_mode.c
+800525d0	rt osViSwapBuffer	src/runtime/swap_vi_buffer.c
+80052620	rt osViBlack	src/runtime/set_vi_black.c
+80003b94	drop	src/runtime/func_80003B94.c
+80003cac	drop	src/runtime/func_80003CAC.c
+80003eb0	drop	src/runtime/func_80003EB0.c
+80003f9c	drop	src/runtime/func_80003F9C.c
+800040dc	drop	src/runtime/func_800040DC.c
+8000428c	drop	src/runtime/func_8000428C.c
+8000438c	drop	src/runtime/func_8000438C.c
+8003b2e0	drop	src/runtime/signed_mod64_8003b2e0.S
+80051c80	drop	src/runtime/set_dp_next_buffer.c
+# n_audio in src/game: the voice calls (by the parameter type each queues)
+# and the synthesizer's internals.
+80040450	rt n_alSynSetFXMix	src/game/queue_runtime_clamped_value_80040450.c
+800404f0	rt n_alSynSetPan	src/game/queue_runtime_value_800404f0.c
+80040580	rt n_alSynSetPitch	src/game/queue_runtime_float_80040580.c
+80040610	rt n_alSynSetVol	src/game/queue_runtime_extended_80040610.c
+800406c0	rt n_alSynStartVoice	src/game/queue_runtime_tagged_800406c0.c
+80040750	rt n_alSynStopVoice	src/game/queue_runtime_marker_80040750.c
+8003eec0	rt n_alSynAddPlayer	src/game/prepend_active_object.c
+8003ef90	rt n_alSynAllocVoice	src/game/n_syn_alloc_voice.c
+8003ef10	drop	src/game/set_active_object_once.c
+8003ef54	drop	src/game/clear_active_object_links.c
+8003f6e8	drop	src/game/update_runtime_mode_8003f6e8.c
+8003faec	drop	src/game/calculate_runtime_sample_8003faec.c
+8004041c	drop	src/game/reset_control_object.c
+80040440	drop	src/game/clear_pointed_state_55af4.c
+80040ba8	drop	src/game/pop_object_node.c
+80040bd4	drop	src/game/push_object_node.c
+80040bec	drop	src/game/release_runtime_list_80040bec.c
+80040c4c	drop	src/game/relink_object_node.c
+80040c84	drop	src/game/scale_runtime_duration.c
+80040cd4	drop	src/game/scale_runtime_units_80040cd4.c
+80040d30	drop	src/game/n_aux_bus_pull.c
+80041db0	drop	src/game/get_prepared_runtime_word_80041db0.c
+80041e00	drop	src/game/init_runtime_manager_80041e00.c
+8004381c	drop	src/game/mix_stream_channels_8004381c.c
+800420d8	drop	src/game/get_runtime_entry_800420d8.c
+80042128	drop	src/game/n_fx_alloc_buffers.c
+80042270	drop	src/game/n_fx_reinit.c
+# src/libultra units (all left out but the gu maths) the game calls by address.
+80048ab0	rt osInitialize	src/libultra/os_initialize.c
+8004db30	rt osContStartReadData	src/libultra/os_cont_start_read_data.c
+8004dbb8	rt osContGetReadData	src/libultra/os_cont_get_read_data.c
+8004dec0	rt osContInit	src/libultra/os_cont_init.c
+8004e270	rt osPfsIsPlug	src/libultra/os_pfs_is_plug.c
+8004e550	rt osMotorStop	src/libultra/os_motor_stop.c
+8004e710	rt osMotorStart	src/libultra/os_motor_start.c
+8004e8d0	rt osMotorInit	src/libultra/os_motor_init.c
+8004f870	rt osCreatePiManager	src/libultra/os_create_pi_manager.c
+8004fec0	rt osCartRomInit	src/libultra/os_cart_rom_init.c
+80051050	rt bzero	src/libultra/bzero.S
+80051f4c	rt osSpTaskStartGo	src/runtime/load_sp_task.c
+80052680	rt bcopy	src/libultra/bcopy.S

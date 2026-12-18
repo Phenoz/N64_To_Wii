@@ -1,0 +1,21 @@
+# covers: the rocket belt (beginner, pilot Kiwi) climbing high over the island and turning to look out to sea, full-size screenshots (the Wii showed thin lines in the sky and along the sea's horizon there, HARDWARE-TESTS)
+fullres
+press 1200 3 START
+press 1400 3 A
+stick 1650 30 80 0
+press 1800 3 A
+stick 1920 30 80 0
+press 2000 3 A
+press 2200 3 A
+press 2400 3 A
+press 2700 1200 A
+stick 3300 120 80 0
+stick 3700 120 80 0
+shot 2600
+shot 2900
+shot 3100
+shot 3300
+shot 3500
+shot 3700
+shot 3900
+shot 4100

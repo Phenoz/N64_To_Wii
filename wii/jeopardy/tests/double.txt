@@ -1,0 +1,78 @@
+# covers: the end of a round: the last clue (NOTABLE NAMES for $200) left unanswered as its time runs out, the correct response shown, the host and the scores, Double Jeopardy!'s introduction and its six categories, Player 1 selecting on the doubled board (the lowest score picks), ENGLISH LITERATURE for $400, a computer player (Jen) buzzing in first and typing RUDYARD KIPLING, her $400, then her pick (ANCIENT HISTORY for $200) and its lockout
+# The game's state variables, logged for the state coverage (wii/jeopardy/states.h;
+# run-tests.sh finds state variables in an N64 ELF, which is not built here).
+watch 800560f8 4 D_800560F8
+watch 80059998 4 D_80059998
+watch 80058858 4 D_80058858
+# The same game on both sides, as round.txt; the seed again once both wait
+# for Player 1 (the original reaches the board later: its videos drop frames),
+# so the computer players decide alike.
+poke 1290 D_80072198 2c5e3a17
+poke 1290 D_800E1008+0x38c 2
+poke 1290 D_800E1008+0x30c 3
+press 1300 4 A
+poke 4380 D_80072198 2c5e3a17
+poke 4380 D_800E1008+0x38c 2
+poke 4380 D_800E1008+0x30c 3
+# The last clue: every tile of the board taken (D_80059B10, 5 rows of 6) but
+# NOTABLE NAMES for $200 (row 1, column 0), one clue left.
+poke 4380 D_80059B10+0 0
+poke 4380 D_80059B10+4 0
+poke 4380 D_80059B10+8 0
+poke 4380 D_80059B10+12 0
+poke 4380 D_80059B10+16 0
+poke 4380 D_80059B10+20 0
+poke 4380 D_80059B10+28 0
+poke 4380 D_80059B10+32 0
+poke 4380 D_80059B10+36 0
+poke 4380 D_80059B10+40 0
+poke 4380 D_80059B10+44 0
+poke 4380 D_80059B10+48 0
+poke 4380 D_80059B10+52 0
+poke 4380 D_80059B10+56 0
+poke 4380 D_80059B10+60 0
+poke 4380 D_80059B10+64 0
+poke 4380 D_80059B10+68 0
+poke 4380 D_80059B10+72 0
+poke 4380 D_80059B10+76 0
+poke 4380 D_80059B10+80 0
+poke 4380 D_80059B10+84 0
+poke 4380 D_80059B10+88 0
+poke 4380 D_80059B10+92 0
+poke 4380 D_80059B10+96 0
+poke 4380 D_80059B10+100 0
+poke 4380 D_80059B10+104 0
+poke 4380 D_80059B10+108 0
+poke 4380 D_80059B10+112 0
+poke 4380 D_80059B10+116 0
+poke 4380 D_80059BA4 1
+press 4400 4 DD
+press 4460 4 A
+# Nobody answers; the round ends (the original at 5957) and Double Jeopardy!
+# starts. Player 1 selects (the original at 7662): the seed again, no Daily
+# Double (99, as before a round's are drawn), down to $400, A. Jen buzzes as the
+# lockout ends, before anyone could; after her pick's lockout (a timed wait:
+# NOTES.md, the reference's clock) the two sides' computer players part.
+poke 7700 D_80072198 2c5e3a17
+poke 7700 D_800E1008+0x38c 2
+poke 7700 D_800E1008+0x30c 3
+poke 7700 D_800DFE08 63
+poke 7700 D_800DFE0C 63
+press 7720 4 DD
+press 7780 4 A
+shot 4500
+shot 5200
+shot 5960
+shot 6300
+shot 7000
+shot 7700
+shot 7790
+shot 8300
+shot 8480
+shot 8600
+shot 8700
+shot 8840
+shot 8900
+shot 9000
+shot 9100
+shot 9200

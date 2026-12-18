@@ -1,0 +1,253 @@
+diff --git a/src/fade.c b/src/fade.c
+index a369618..1c29712 100644
+--- a/src/fade.c
++++ b/src/fade.c
+@@ -311,6 +311,13 @@ f32 fadeRandRange(s32 lo, s32 hi) {
+ 
+ /* A segmented address (its low 24 bits an offset) in a file, in RAM. */
+ u32 fadeSegToRam(u32 addr, u32 file) {
++#ifdef TARGET_WII
++    /* Data of a TLB overlay (its display lists, tables) is built into the
++       Wii program at an ordinary address, not at 0x08xxxxxx in the file. */
++    if (addr >= 0x80400000u && addr < 0x81800000u) {
++        return addr;
++    }
++#endif
+     return fileRamAddr(file) + (addr & 0xFFFFFF);
+ }
+ 
+diff --git a/src/file.c b/src/file.c
+index cd5f7ea..eace0a1 100644
+--- a/src/file.c
++++ b/src/file.c
+@@ -316,6 +316,24 @@ void *fileLoad(u32 file, u8 *ram) {
+     rom = gFileRomTable.offsets[file - 1] & 0x7FFFFFFF;
+     size = (gFileRomTable.offsets[file - 1 + 1] & 0x7FFFFFFF) - rom;
+     end = ram + (gFileRamRangeTable[(file - 1) * 2 + 1] - gFileRamRangeTable[(file - 1) * 2]);
++#ifdef TARGET_WII
++    /* The code overlays at fixed addresses (6 at 0x800C7B10, 8-10 sharing
++       0x801738A0) are built into the Wii program: copying the MIPS file and
++       zeroing its range would write over the variables there.
++       gga_overlay_loaded resets the overlay's variables, as a fresh load does. */
++    if (file == 6 || file == 8 || file == 9 || file == 10) {
++        extern void gga_overlay_loaded(u32 file);
++        /* 8-10's bss (most of their variables have no C definition) is at
++           its N64 addresses in the shared slot, where nothing else of the
++           Wii program is: cleared, as the load below clears it on the N64.
++           Overlay 6's range holds its built-in variables: not touched. */
++        if (file != 6) {
++            for (p = ram; p < end; p++) *p = 0;
++        }
++        gga_overlay_loaded(file);
++        return end;
++    }
++#endif
+     saved = gFileLoaderBusy;
+     gFileLoaderBusy = 1;
+     if (size != 0) {
+@@ -331,6 +349,14 @@ void *fileLoad(u32 file, u8 *ram) {
+         }
+     }
+     gFileLoaderBusy = saved;
++#ifdef TARGET_WII
++    {
++        /* A TLB overlay's file: its code is built into the Wii program;
++           reset its variables, as this load does on the N64. */
++        extern void gga_overlay_loaded(u32 file);
++        gga_overlay_loaded(file);
++    }
++#endif
+     i = 16;
+     while (p < end) {
+         *p++ = 0;
+@@ -5147,6 +5173,15 @@ u32 fileRamAddr(u32 file) {
+ }
+ 
+ u32 fileRamAddrAt(u32 file, u32 offset) {
++#ifdef TARGET_WII
++    /* Data of a TLB overlay built into the Wii program (transferRideData,
++       tlb_0102.c) is already in RAM: as fadeSegToRam. Its low 24 bits as
++       an offset from the file pointed into the Wii's heap, and the
++       transfer's ride wrote there (the attract demo's heap crash). */
++    if (offset >= 0x80400000u && offset < 0x81800000u) {
++        return offset;
++    }
++#endif
+     return (resGetAddr(resFindFile(file)) & 0xBFFFFFFF) + (offset & 0xFFFFFF);
+ }
+ 
+diff --git a/src/fileload.c b/src/fileload.c
+index bf5f76c..dd9e376 100644
+--- a/src/fileload.c
++++ b/src/fileload.c
+@@ -55,6 +55,12 @@ void floadGetSetRam(void **ram, s32 n) {
+ 
+ /* A segmented address (its low 24 bits an offset) in file set n's file i, in RAM. */
+ u32 floadSegToRam(u32 addr, s32 n, s32 i) {
++#ifdef TARGET_WII
++    /* A TLB overlay's data is built into the Wii program (fade.c). */
++    if (addr >= 0x80400000u && addr < 0x81800000u) {
++        return addr;
++    }
++#endif
+     return fileRamAddr(floadGetSetFile(n, i)) + (addr & 0xFFFFFF);
+ }
+ 
+diff --git a/src/geography.c b/src/geography.c
+index fa344f3..7573c39 100644
+--- a/src/geography.c
++++ b/src/geography.c
+@@ -811,6 +811,11 @@ void geoSetMode(s32 mode) {
+ 
+ /* A segmented address in the geography file, in RAM (0: NULL). */
+ void *geoSegToRam(u32 addr) {
++#ifdef TARGET_WII
++    if (addr >= 0x80400000u && addr < 0x81800000u) { /* built into the program: as fadeSegToRam */
++        return (void *) addr;
++    }
++#endif
+     if (addr != 0) {
+         return (void *) ((addr & 0xFFFFFF) + gGeoFileRam);
+     }
+diff --git a/src/scenario.c b/src/scenario.c
+index db5e39f..a87eed8 100644
+--- a/src/scenario.c
++++ b/src/scenario.c
+@@ -959,7 +959,18 @@ void scRunCommands(Obj *obj) {
+             case 11:
+                 w->state = 0;
+                 val = w->pc->arg;
++#ifdef TARGET_WII
++                /* The scenario file holds the function's N64 address. */
++                {
++                    extern void *gga_func(u32 addr);
++                    void (*fn)(void) = (void (*)(void)) gga_func(val);
++                    if (fn != NULL) {
++                        fn();
++                    }
++                }
++#else
+                 ((void (*)(void)) val)();
++#endif
+                 w->pc++;
+                 break;
+             case 17:
+diff --git a/src/stage.c b/src/stage.c
+index 1eac906..5e90426 100644
+--- a/src/stage.c
++++ b/src/stage.c
+@@ -531,7 +531,19 @@ void stageLoad(s32 stage) {
+         saved = fileMappedAddr();
+         fileMapTlb(w->file);
+         DPRINTF("ステージ初期化関数をコールします \n");
++#ifdef TARGET_WII
++        {
++            /* The stage list holds the init function's N64 address, in the
++               stage's TLB overlay (mapped just above). */
++            extern void *gga_func(u32 addr);
++            void (*init)(void) = (void (*)(void)) gga_func((u32) e.init);
++            if (init != NULL) {
++                init();
++            }
++        }
++#else
+         e.init();
++#endif
+         if (saved != 0) {
+             fileMapTlb(saved);
+         }
+diff --git a/src/tlb/tlb_0031_1.c b/src/tlb/tlb_0031_1.c
+index 9d73f56..60c5a16 100644
+--- a/src/tlb/tlb_0031_1.c
++++ b/src/tlb/tlb_0031_1.c
+@@ -2346,7 +2346,13 @@ s32 demo22HyotanProc(Obj *obj, s16 msg, void *arg) {
+                         }
+                         if (demo22HyotanSndOnce) {
+                             sndPlay(0x196);
++#ifdef TARGET_WII
++                            /* As bfriAttackSoundedSet: the second name is a
++                               file address, not the variable. */
++                            demo22HyotanSndOnce = 0;
++#else
+                             demo22HyotanSndOnceClr = 0;
++#endif
+                         }
+                     }
+                     break;
+diff --git a/src/tlb/tlb_0038.c b/src/tlb/tlb_0038.c
+index c4faed2..1a2c981 100644
+--- a/src/tlb/tlb_0038.c
++++ b/src/tlb/tlb_0038.c
+@@ -1738,6 +1738,18 @@ Gfx gasyaHasiDl[] = {
+ }; /* the bridge's display list */
+ extern Gfx gasyaHasiDlB[];
+ extern Gfx gasyaHasiDlA[];
++#ifdef TARGET_WII
++/* The two names above are the one list's at 0x080047D0, for matching only:
++   on the Wii that list (gasyaHasiDl) is built into the program, while the
++   names stay file addresses that fadeSegToRam turns into an offset from the
++   file's base (into the program's code: the attract demo's renderer then
++   read code as a display list and the game crashed). */
++extern Gfx gasyaHasiDl[];
++#undef gasyaHasiDlA
++#undef gasyaHasiDlB
++#define gasyaHasiDlA gasyaHasiDl
++#define gasyaHasiDlB gasyaHasiDl
++#endif
+ extern u8 gasyaHasiAnim0[];           /* its two animations */
+ extern u8 gasyaHasiAnim1[];
+ 
+diff --git a/src/tlb/tlb_0325_1.c b/src/tlb/tlb_0325_1.c
+index 40703d9..63fc433 100644
+--- a/src/tlb/tlb_0325_1.c
++++ b/src/tlb/tlb_0325_1.c
+@@ -867,7 +867,13 @@ s32 bfriSuperHeadbutt(Obj *obj) {
+             }
+             f = w->frame;
+             if ((s32) f->frame == 15 && bfriAttackSounded == 0) {
++#ifdef TARGET_WII
++                /* The second name is a file address (the software TLB's
++                   copy), not the variable built into the program. */
++                bfriAttackSounded = 1;
++#else
+                 bfriAttackSoundedSet = 1;
++#endif
+                 SoundLocation2(0x133, gBattleCamView, f->pos[0], f->pos[1], f->pos[2], 300.0f, 15000.0f,
+                                gBattleCamView->fovy);
+                 f = w->frame;
+diff --git a/src/tmanager.c b/src/tmanager.c
+index 6acf11e..90850c7 100644
+--- a/src/tmanager.c
++++ b/src/tmanager.c
+@@ -177,6 +177,15 @@ s32 tskSendMsg(Obj *obj, s16 msg, void *arg) {
+         fileMapTlb(obj->file);
+     }
+     if (obj->proc != NULL) {
++#ifdef TARGET_WII
++        /* A handler set from the game's data is an N64 address in the file
++           just mapped (0x08000000...): its Wii function (gga_stubs.c). */
++        if (((u32) obj->proc >> 24) == 0x08) {
++            extern void *gga_func(u32 addr);
++            void *fn = gga_func((u32) obj->proc);
++            ret = fn != NULL ? ((s32 (*)(Obj *, s16, void *)) fn)(obj, msg, arg) : 0;
++        } else
++#endif
+         ret = obj->proc(obj, msg, arg);
+     } else {
+         ret = 0;
+diff --git a/src/vram.c b/src/vram.c
+index ee38247..730d484 100644
+--- a/src/vram.c
++++ b/src/vram.c
+@@ -796,6 +796,11 @@ void vramLoadColl(u32 addr, s32 file) {
+ 
+ /* A segmented address in the collision file, in RAM (0: NULL). */
+ void *vramCollToRam(u32 addr) {
++#ifdef TARGET_WII
++    if (addr >= 0x80400000u && addr < 0x81800000u) { /* built into the program: as fadeSegToRam */
++        return (void *) addr;
++    }
++#endif
+     if (addr != 0) {
+         return (void *) ((addr & 0xFFFFFF) + gVramCollFileRam);
+     }

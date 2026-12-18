@@ -1,0 +1,37 @@
+# covers: a new agent (the suggested name, OK), saved on the Game Pak, the main menu, Carrington Institute loads and draws
+press 1300 3 START
+press 1500 3 A
+press 1650 3 A
+stick 1800 10 80 0
+stick 1860 10 80 0
+stick 1920 10 80 0
+press 2000 3 A
+press 2200 3 A
+press 2400 3 A
+press 2600 3 A
+press 2800 3 A
+press 3000 3 A
+press 3200 3 A
+press 3400 3 A
+press 3600 3 A
+press 3800 3 A
+shot 1900
+shot 2050
+shot 2200
+shot 2350
+shot 2500
+shot 2650
+shot 2800
+shot 2950
+shot 3100
+shot 3250
+shot 3400
+shot 3550
+shot 3700
+shot 3850
+shot 4000
+shot 4150
+shot 4300
+shot 4450
+shot 4600
+shot 4750

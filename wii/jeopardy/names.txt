@@ -1,0 +1,32 @@
+# The Wii function that stands in for an N64 function where the decomp's
+# symbols/sdk_symbols.txt has no name or another one: address, name.
+# gen_syms.py tries this name first, then the unit's func_ name, then the
+# SDK name.
+#
+# KMC GCC's 64-bit division (libgcc's, by the code: __udivdi3 calls
+# __udivmoddi4 with no remainder pointer; __umoddi3 with one).
+8003b648	__udivdi3
+8003b668	__udivmoddi4
+8003bca8	__umoddi3
+# libultra: osAiGetLength (reads AI_LEN, 0xA4500004); osPiGetStatus (reads
+# PI_STATUS; jeopardy_stubs.c); alInit, wrapped to record alGlobals
+# (jeopardy_stubs.c).
+8003bcd8	osAiGetLength
+80041248	osPiGetStatus
+8003d534	jp_alInit
+# The lights display-list callback, hand-written assembly: its unit starts
+# four bytes early, on a string's tail; the code and every reference are at
+# 0x80018DF0 (jeopardy_stubs.c).
+80018dec	D_80018DF0
+# libaudio's compressed sequence player, by the event each posts on the
+# player's queue (seqp+0x48): AL_SEQP_SEQ_EVT, _BANK_EVT, _PLAY_EVT,
+# _STOPPING_EVT (cspsetseq.c, cspsetbank.c, cspplay.c, cspstop.c; the
+# game's sequences are compressed: alCSeqNew).
+80044548	alCSPSetSeq
+8003e318	alCSPSetBank
+8003e2e8	alCSPPlay
+80044588	alCSPStop
+# sndp->target = id (sndpsetsound.c).
+8004c688	alSndpSetSound
+# The scheduler (sched.c, built): its command queue.
+8004b888	osScGetCmdQ

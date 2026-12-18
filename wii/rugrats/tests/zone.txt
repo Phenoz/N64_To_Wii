@@ -1,0 +1,57 @@
+# covers: Reptar Rally as in reptar, with the wandering Reptar figure set onto Tommy's next square (20) on both sides: Tommy meets it, Moving To Nearest Entry, A, the computer turns, and Tommy in another baby's zone (the board renderer reads a null room table there: guarded for the Wii)
+press 760 4 A
+press 960 4 A
+press 1040 4 A
+stick 1070 4 0 -70
+stick 1095 4 0 -70
+press 1120 4 A
+press 1200 4 A
+press 1280 4 A
+press 1360 4 A
+press 1440 4 START
+press 1600 4 A
+press 1760 4 A
+press 1860 4 A
+press 1960 4 A
+stick 2100 8 0 70
+poke 1990 800581D0 14
+press 2200 4 A
+press 2350 4 A
+press 2500 4 A
+press 2650 4 A
+press 2800 4 A
+press 2950 4 A
+press 3100 4 A
+press 3250 4 A
+press 3400 4 A
+shot 1950
+shot 2050
+shot 2100
+shot 2150
+shot 2200
+shot 2250
+shot 2300
+shot 2400
+shot 2450
+shot 2500
+shot 2550
+shot 2600
+shot 2650
+shot 2700
+shot 2750
+shot 2800
+shot 2850
+shot 2900
+shot 2950
+shot 3000
+shot 3050
+shot 3100
+shot 3150
+shot 3200
+shot 3250
+shot 3300
+shot 3350
+shot 3400
+shot 3450
+shot 3500
+shot 3550

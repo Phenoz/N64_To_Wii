@@ -1,0 +1,1737 @@
+diff --git a/src/code/collision/80081EA4_collision_hit_query.c b/src/code/collision/80081EA4_collision_hit_query.c
+index a245b31..5d7784a 100644
+--- a/src/code/collision/80081EA4_collision_hit_query.c
++++ b/src/code/collision/80081EA4_collision_hit_query.c
+@@ -12,8 +12,18 @@ int func_8007D484(int);
+ void func_8007D558(Buf *, Hit **);
+ int func_80081C78(Ent *, Buf *);
+ 
++#ifdef TARGET_WII
++int func_80081EA4(Ent *e) {
++    /* func_800B49E0 writes a whole 0x24-byte contact through &hit; the code
++       here reads only its first word, a pointer. The N64's frame had room
++       after the pointer; on the Wii the write ran over the saved registers
++       (the caller's object became null). Give it the room. */
++    union { Hit *ptr; char room[0x28]; } hitbuf;
++#define hit (hitbuf.ptr)
++#else
+ int func_80081EA4(Ent *e) {
+     Hit *hit;
++#endif
+     int base = e->res->base;
+     int r = 0;
+     void *m;
+@@ -21,7 +31,11 @@ int func_80081EA4(Ent *e) {
+     u16 t;
+     int b0;
+ 
++#ifdef TARGET_WII
++    m = func_80082834(e);
++#else
+     m = func_80082834();
++#endif
+     if (m != 0) {
+         k = e->b94;
+         t = func_8007D69C(e, 1);
+@@ -42,3 +56,6 @@ int func_80081EA4(Ent *e) {
+     }
+     return r;
+ }
++#ifdef TARGET_WII
++#undef hit
++#endif
+diff --git a/src/code/collision/800B3748_grid_contact_query.c b/src/code/collision/800B3748_grid_contact_query.c
+index d89e4a8..242f78b 100644
+--- a/src/code/collision/800B3748_grid_contact_query.c
++++ b/src/code/collision/800B3748_grid_contact_query.c
+@@ -106,8 +106,21 @@ u16 func_800B3748(u16 id, int mask, Contact *out, u16 grow, u16 single) {
+         return query_done(n, savedGrow, count);
+     }
+ 
++#ifdef TARGET_WII
++    for (side = 0; side < 4; side++) {
++        /* With 32 records already, func_800B3504 still writes one more
++           (out[count]) before its own limit stops it: up to four records
++           past the callers' 32-entry stack buffers. The N64's frames
++           absorbed that; on the Wii it overwrote saved registers (a null
++           object in the AI's path code). Stop at 32. */
++        if (count >= 32) {
++            break;
++        }
++        row = ((pz + D_801166E8[side]) >> 10) + side * grid->ch;
++#else
+     for (side = 0; side < 4; side++) {
+         row = ((pz + D_801166E8[side]) >> 10) + side * grid->ch;
++#endif
+         col = (px + D_801166E0[side]) >> 10;
+         index = row * grid->cw + col;
+         added = func_800B3504(id, grid->cells[index + 1], side,
+diff --git a/src/code/effects/800EFC70_particle_emitter_create.c b/src/code/effects/800EFC70_particle_emitter_create.c
+index d8d630b..d3042fa 100644
+--- a/src/code/effects/800EFC70_particle_emitter_create.c
++++ b/src/code/effects/800EFC70_particle_emitter_create.c
+@@ -42,7 +42,11 @@ void *func_800EFC70(f32 *pos, s32 c, s32 unused, s16 b, f32 *v, f32 f, s32 a, s3
+ s32 func_800F0064(void *);
+ void func_800EFD74(void *a, s32 *out) { if (func_800F0064(a) == 0) *out = 1; }
+ void func_800F01F0(void);
++#ifdef TARGET_WII
++void func_800EFDA8(void *arg0) { ((void (*)(void *))func_800F01F0)(arg0); }
++#else
+ void func_800EFDA8(void) { func_800F01F0(); }
++#endif
+ typedef struct { u8 pad[0x18]; f32 r0, r1, s; f32 px, py, pz; s16 flag, a, b; } S;
+ void func_800EFDC8(S *o, f32 *pos, s32 a, s32 b, f32 *rot, f32 s) {
+     o->flag = 1;
+diff --git a/src/code/entities/800EE288_entity_message.c b/src/code/entities/800EE288_entity_message.c
+index c263eb5..8a7eab8 100644
+--- a/src/code/entities/800EE288_entity_message.c
++++ b/src/code/entities/800EE288_entity_message.c
+@@ -6,7 +6,11 @@
+ typedef struct { u8 pad[20]; s32 p14; u8 pad18[4]; f32 x, z; u8 pad24[6]; u16 h2A; u8 b2C, b2D, b2E, b2F; } Ent;
+ typedef struct { u8 b0; u8 pad[3]; s32 w4; } Arg;
+ typedef struct { u8 flag; u8 pad[3]; f32 x, z; } Out;
++#ifdef TARGET_WII
++void func_800EDF14(Ent *, s32, Arg *, Out *);
++#else
+ void func_800EDF14(Ent *, s32, Arg *);
++#endif
+ s32 func_8009E9C8(Arg *, f32 *);
+ void func_800DA4F0(s32, f32 *, u16, u8, u16, u8);
+ u32 func_8009D914(void);
+@@ -27,7 +31,11 @@ void func_800EE288(Ent *e_, s32 a1, u32 type, Arg *arg, Out *out) {
+     u8 buf[16];
+     switch (type) {
+     case 0:
++#ifdef TARGET_WII
++        func_800EDF14(e, a1, arg, out); /* the original leaves out in $a3; the callee writes *out */
++#else
+         func_800EDF14(e, a1, arg);
++#endif
+         break;
+     case 4:
+         if (arg->w4 == 0 && e->b2C == arg->b0) {
+diff --git a/src/code/frontend/800C27EC_hud_navigation.c b/src/code/frontend/800C27EC_hud_navigation.c
+index 87e3707..ac20150 100644
+--- a/src/code/frontend/800C27EC_hud_navigation.c
++++ b/src/code/frontend/800C27EC_hud_navigation.c
+@@ -23,18 +23,32 @@ void func_800C27EC(void) {
+     D_8011DC56 = 0;
+ }
+ 
++#ifdef TARGET_WII
++s32 func_800C282C(void *arg0, void *arg1) {
++    if ((D_8011DC56 == 0) && (D_8011DC54 < (D_803A5980 - 1))) {
++        D_8011DC54++;
++        func_800C2528(arg0, arg1);
++#else
+ s32 func_800C282C(void) {
+     if ((D_8011DC56 == 0) && (D_8011DC54 < (D_803A5980 - 1))) {
+         D_8011DC54++;
+         func_800C2528();
++#endif
+     }
+     return 0;
+ }
+ 
++#ifdef TARGET_WII
++s32 func_800C2884(void *arg0, void *arg1) {
++    if ((D_8011DC56 == 0) && (D_8011DC54 != 0)) {
++        D_8011DC54--;
++        func_800C2528(arg0, arg1);
++#else
+ s32 func_800C2884(void) {
+     if ((D_8011DC56 == 0) && (D_8011DC54 != 0)) {
+         D_8011DC54--;
+         func_800C2528();
++#endif
+     }
+     return 0;
+ }
+diff --git a/src/code/frontend/800C42A0_hud_exit_request.c b/src/code/frontend/800C42A0_hud_exit_request.c
+index 6f7f66c..9791d78 100644
+--- a/src/code/frontend/800C42A0_hud_exit_request.c
++++ b/src/code/frontend/800C42A0_hud_exit_request.c
+@@ -1,11 +1,19 @@
+ extern unsigned short D_8011DC74;
+ extern short D_803A5970;
+ void func_800BF000(void);
++#ifdef TARGET_WII
++int func_800C42A0(void *arg0) {
++#else
+ int func_800C42A0(void) {
++#endif
+     int r;
+     if (D_8011DC74 == 0) {
+         D_803A5970 = 1;
++#ifdef TARGET_WII
++        ((void (*)(void *))func_800BF000)(arg0);
++#else
+         func_800BF000();
++#endif
+         r = 1;
+     } else {
+         r = 0;
+diff --git a/src/code/frontend/800C48C4_hud_alt_exit_request.c b/src/code/frontend/800C48C4_hud_alt_exit_request.c
+index bd07422..342edc6 100644
+--- a/src/code/frontend/800C48C4_hud_alt_exit_request.c
++++ b/src/code/frontend/800C48C4_hud_alt_exit_request.c
+@@ -1,7 +1,15 @@
+ extern short D_803A5972;
+ void func_800BF000(void);
++#ifdef TARGET_WII
++int func_800C48C4(void *arg0) {
++#else
+ int func_800C48C4(void) {
++#endif
+     D_803A5972 = 1;
++#ifdef TARGET_WII
++    ((void (*)(void *))func_800BF000)(arg0);
++#else
+     func_800BF000();
++#endif
+     return 0;
+ }
+diff --git a/src/code/frontend/800C674C_hud_page_exit_request.c b/src/code/frontend/800C674C_hud_page_exit_request.c
+index 03b8fed..82d99c9 100644
+--- a/src/code/frontend/800C674C_hud_page_exit_request.c
++++ b/src/code/frontend/800C674C_hud_page_exit_request.c
+@@ -1,9 +1,17 @@
+ extern unsigned short D_8011DC80;
+ extern short D_803A5970;
+ extern void func_800BF000(void);
++#ifdef TARGET_WII
++int func_800C674C(void *arg0) {
++#else
+ int func_800C674C(void) {
++#endif
+     if (D_8011DC80 != 0) return 0;
+     D_803A5970 = 1;
++#ifdef TARGET_WII
++    ((void (*)(void *))func_800BF000)(arg0);
++#else
+     func_800BF000();
++#endif
+     return 1;
+ }
+diff --git a/src/code/gameplay/80078E34_os_get_sr.c b/src/code/gameplay/80078E34_os_get_sr.c
+index f450c48..de8bff7 100644
+--- a/src/code/gameplay/80078E34_os_get_sr.c
++++ b/src/code/gameplay/80078E34_os_get_sr.c
+@@ -1,6 +1,7 @@
+ #include "types.h"
+ 
+ /* Read the MIPS CP0 status register. */
++#ifndef TARGET_WII
+ __asm__(
+     ".text\n"
+     ".set noreorder\n"
+@@ -11,3 +12,7 @@ __asm__(
+     "jr $31\n"
+     "nop\n"
+     ".end __osGetSR\n");
++#else
++/* The CP0 status register: nothing to read on the Wii. */
++u32 __osGetSR(void) { return 0; }
++#endif
+diff --git a/src/code/gameplay/800B95C8_ground_slope_probe.c b/src/code/gameplay/800B95C8_ground_slope_probe.c
+index 543e0bc..6d69449 100644
+--- a/src/code/gameplay/800B95C8_ground_slope_probe.c
++++ b/src/code/gameplay/800B95C8_ground_slope_probe.c
+@@ -71,8 +71,14 @@ float func_800B95C8(u16 id, u16 *angleX, u16 *angleZ)
+     i = 0;
+     loopNode = node;
+     for (; i < 4; i++) {
++#ifdef TARGET_WII
++        /* The original stores past corners[] into heights[], which follows it
++           in the N64's frame; not on the Wii. */
++        heights[i] = func_800B93A4(&cornerBase[i], loopNode->grid);
++#else
+         ((float *)(cornerBase + 4))[i] =
+             func_800B93A4(&cornerBase[i], loopNode->grid);
++#endif
+     }
+ 
+     {
+diff --git a/src/code/gameplay/800F1900_wave_mesh_copy.c b/src/code/gameplay/800F1900_wave_mesh_copy.c
+index 54cdfa4..2f92b4c 100644
+--- a/src/code/gameplay/800F1900_wave_mesh_copy.c
++++ b/src/code/gameplay/800F1900_wave_mesh_copy.c
+@@ -10,7 +10,11 @@ extern float func_8009D510(unsigned short);
+ Gfx *func_800F1900(Gfx *src, Wave *p) {
+     Gfx *dst;
+     int i = 0;
++#ifdef TARGET_WII
++    dst = func_8007B190(((int (*)(void *))func_80079570)(src) >> 3);
++#else
+     dst = func_8007B190(func_80079570() >> 3);
++#endif
+     if (dst == 0) return 0;
+     while (src[i].w0 != 0xDF000000) {
+         dst[i] = src[i];
+diff --git a/src/code/path/8007E64C_path_target_acquire.c b/src/code/path/8007E64C_path_target_acquire.c
+index e9534d2..1bb16e0 100644
+--- a/src/code/path/8007E64C_path_target_acquire.c
++++ b/src/code/path/8007E64C_path_target_acquire.c
+@@ -22,7 +22,11 @@ void func_8007E64C(Ent *e) {
+     u32 i;
+ 
+     if (e->path.state == 2) return;
++#ifdef TARGET_WII
++    g = func_8008865C(e);
++#else
+     g = func_8008865C();
++#endif
+     if (g == 0) return;
+     e->s120 = e->bb8;
+     if (func_8007E2D4(e, g) == 0) return;
+diff --git a/src/code/render/800EBA98_model_vertex_offset_copy.c b/src/code/render/800EBA98_model_vertex_offset_copy.c
+index 6ec124c..f7a4563 100644
+--- a/src/code/render/800EBA98_model_vertex_offset_copy.c
++++ b/src/code/render/800EBA98_model_vertex_offset_copy.c
+@@ -15,7 +15,11 @@ Gfx *func_800EBA98(Gfx *source, signed char *offsets) {
+     Vertex *destinationVertex;
+     Vertex *sourceVertex;
+ 
++#ifdef TARGET_WII
++    destination = func_8007B190((unsigned int)((int (*)(void *))func_80079570)(source) >> 3);
++#else
+     destination = func_8007B190((unsigned int)func_80079570() >> 3);
++#endif
+     if (destination == 0) return 0;
+     while (source[i].words.w0 != 0xDF000000) {
+         destination[i] = source[i];
+diff --git a/src/code/unknown/80077FD0.c b/src/code/unknown/80077FD0.c
+index 262718a..3fe70c9 100644
+--- a/src/code/unknown/80077FD0.c
++++ b/src/code/unknown/80077FD0.c
+@@ -17,7 +17,11 @@ void func_80077FD0(s32 arg0, s32 arg1) {
+     input = arg1;
+     shift = (shift & 3) * 8;
+     value = func_80077CE0(call_arg);
++#ifdef TARGET_WII
++    call_arg = aligned;
++#else
+     __asm__ volatile("addu %0,%1,$0" : "=r"(call_arg) : "r"(aligned));
++#endif
+     value &= ~(0xFFU << shift);
+     __asm__ volatile("" : "=r"(value) : "0"(value));
+     input &= 0xFF;
+diff --git a/src/code/unknown/80078DFC.c b/src/code/unknown/80078DFC.c
+index 68085e6..1677c72 100644
+--- a/src/code/unknown/80078DFC.c
++++ b/src/code/unknown/80078DFC.c
+@@ -1,6 +1,7 @@
+ #include "types.h"
+ 
+ /* Handwritten instruction-cache invalidation routine. */
++#ifndef TARGET_WII
+ __asm__(
+     ".text\n"
+     ".set noreorder\n"
+@@ -16,3 +17,7 @@ __asm__(
+     "jr $31\n"
+     "nop\n"
+     ".end func_80078DFC\n");
++#else
++/* Instruction cache invalidation: the Wii build's code is not rewritten. */
++void func_80078DFC(void) {}
++#endif
+diff --git a/src/code/unknown/80078E18.c b/src/code/unknown/80078E18.c
+index 32d31e8..5b8432e 100644
+--- a/src/code/unknown/80078E18.c
++++ b/src/code/unknown/80078E18.c
+@@ -1,6 +1,7 @@
+ #include "types.h"
+ 
+ /* Handwritten data-cache invalidation routine. */
++#ifndef TARGET_WII
+ __asm__(
+     ".text\n"
+     ".set noreorder\n"
+@@ -16,3 +17,7 @@ __asm__(
+     "jr $31\n"
+     "nop\n"
+     ".end func_80078E18\n");
++#else
++/* Data cache invalidation: nothing to do (no RSP DMA on the Wii). */
++void func_80078E18(void) {}
++#endif
+diff --git a/src/code/unknown/80078E40.c b/src/code/unknown/80078E40.c
+index fcd60da..bbaa0ae 100644
+--- a/src/code/unknown/80078E40.c
++++ b/src/code/unknown/80078E40.c
+@@ -1,6 +1,7 @@
+ #include "types.h"
+ 
+ /* Write the MIPS CP0 status register. */
++#ifndef TARGET_WII
+ __asm__(
+     ".text\n"
+     ".set noreorder\n"
+@@ -11,3 +12,7 @@ __asm__(
+     "jr $31\n"
+     "nop\n"
+     ".end func_80078E40\n");
++#else
++/* Writes the CP0 status register: nothing to do on the Wii. */
++void func_80078E40(u32 value) { (void)value; }
++#endif
+diff --git a/src/code/unknown/80079FF0.c b/src/code/unknown/80079FF0.c
+index e4b3217..4f1af43 100644
+--- a/src/code/unknown/80079FF0.c
++++ b/src/code/unknown/80079FF0.c
+@@ -23,8 +23,14 @@ void func_80079FF0(void) {
+ 
+     state = D_801144F8;
+     source = (Record79FF0 *)((u8 *)state + 0xC8);
++#ifdef TARGET_WII
++    /* ready is cleared by the graphics thread: read it each time round. */
++    while (((volatile State79FF0 *)D_801144F8)->ready != 0) {
++    }
++#else
+     while (D_801144F8->ready != 0) {
+     }
++#endif
+     destination = (Record79FF0 *)((state->index * 0x10) + 0x90 + (u32)state);
+     source->field0 = destination->field4;
+     source->field4 = destination->field8;
+diff --git a/src/code/unknown/8007A818.c b/src/code/unknown/8007A818.c
+index 612e228..fa74cc0 100644
+--- a/src/code/unknown/8007A818.c
++++ b/src/code/unknown/8007A818.c
+@@ -29,12 +29,29 @@ void func_8007A818(void) {
+     RendererContext8007A818 *context = D_80114500;
+     s16 candidate;
+ 
++#ifdef TARGET_WII
++    /* The graphics thread changes these while this waits: read them each
++       time round. A slot frees at a retrace: sleep meanwhile, so threads
++       below this one run and the test runner's fast-forward sees the game
++       idle. */
++    extern void plat_sleep_us(unsigned int us);
++    while (((volatile RendererContext8007A818 *)context)->work_slot != -1)
++        plat_sleep_us(200);
++
++    for (;;) {
++        __asm__ volatile("" : : : "memory");
++        candidate = find_free_slot(context);
++        if (candidate != -1) break;
++        plat_sleep_us(200);
++    }
++#else
+     do {
+     } while (context->work_slot != -1);
+ 
+     do {
+         candidate = find_free_slot(context);
+     } while (candidate == -1);
++#endif
+ 
+     candidate = find_free_slot(D_80114500);
+     D_80114500->work_slot = candidate;
+diff --git a/src/code/unknown/8007AD40.c b/src/code/unknown/8007AD40.c
+index 377cc3c..63d43be 100644
+--- a/src/code/unknown/8007AD40.c
++++ b/src/code/unknown/8007AD40.c
+@@ -3,6 +3,19 @@
+ extern u8 *D_80114500;
+ 
+ /* Append count eight-byte records to the current arena stream. */
++#ifdef TARGET_WII
++void func_8007AD40(s32 count, const void *records) {
++    u8 **cursor = (u8 **)(D_80114500 + 0xC8);
++    const s32 *src = (const s32 *)records;
++    while (count-- != 0) {
++        s32 *dst = (s32 *)*cursor;
++        *cursor = (u8 *)dst + 8;
++        dst[0] = src[0];
++        dst[1] = src[1];
++        src += 2;
++    }
++}
++#else
+ void func_8007AD40(s32 count, const void *records) {
+     __asm__ volatile(
+         "addu $8,$4,$0\n"
+@@ -30,3 +43,4 @@ void func_8007AD40(s32 count, const void *records) {
+         :
+         : "$2", "$3", "$4", "$5", "$8", "$9", "$10", "memory");
+ }
++#endif
+diff --git a/src/code/unknown/8007B190.c b/src/code/unknown/8007B190.c
+index bec9e58..bf073b6 100644
+--- a/src/code/unknown/8007B190.c
++++ b/src/code/unknown/8007B190.c
+@@ -5,6 +5,17 @@ extern u8 D_80114512;
+ extern u8 D_8017CEE0[];
+ 
+ /* Allocates from the current 0x2000-byte arena and returns its banked address. */
++#ifdef TARGET_WII
++void *func_8007B190(s32 arg0) {
++    s32 pos = D_80114510;
++    if (pos + arg0 >= 0x2001) {
++        return 0;
++    }
++    D_80114510 = pos + arg0;
++    /* The bank number in the upper half, as the original adds it. */
++    return (void *)(((u32)D_80114512 << 16) + (u32)&D_8017CEE0[pos * 8]);
++}
++#else
+ void *func_8007B190(s32 arg0) {
+     register void *result __asm__("$2");
+ 
+@@ -38,3 +49,4 @@ void *func_8007B190(s32 arg0) {
+         : "$1", "$3", "$4", "$5", "$6", "memory");
+     return result;
+ }
++#endif
+diff --git a/src/code/unknown/8007D628.c b/src/code/unknown/8007D628.c
+index 6ca5387..6eebbf0 100644
+--- a/src/code/unknown/8007D628.c
++++ b/src/code/unknown/8007D628.c
+@@ -1,6 +1,18 @@
+ #include "types.h"
+ 
+ /* Return the orientation of three two-dimensional points. */
++#ifdef TARGET_WII
++s32 func_8007D628(const f32 *a, const f32 *b, const f32 *c) {
++    f32 cross = (a[1] - b[1]) * (c[0] - b[0]) - (c[1] - b[1]) * (a[0] - b[0]);
++    if (0.0f < cross) {
++        return 1;
++    }
++    if (cross < 0.0f) {
++        return 2;
++    }
++    return 0;
++}
++#else
+ s32 func_8007D628(const f32 *a, const f32 *b, const f32 *c) {
+     register s32 result __asm__("$2");
+     __asm__ volatile(
+@@ -36,3 +48,4 @@ s32 func_8007D628(const f32 *a, const f32 *b, const f32 *c) {
+         : "$f0", "$f2", "$f4", "$f6", "$f8", "$f10");
+     return result;
+ }
++#endif
+diff --git a/src/code/unknown/8007DB84.c b/src/code/unknown/8007DB84.c
+index 553e10b..5569685 100644
+--- a/src/code/unknown/8007DB84.c
++++ b/src/code/unknown/8007DB84.c
+@@ -3,6 +3,18 @@
+ 
+ extern u8 *D_80114680;
+ 
++#ifdef TARGET_WII
++/* Pushes step node arg0 (24 bytes each) on the list whose head is at
++   +0xC000 in the step pool. */
++void Steps_SpliceIn(s32 arg0) {
++    u8 *node = (arg0 & 0xFFFF) ? D_80114680 + (arg0 & 0xFFFF) * 24 : 0;
++    u8 **head = (u8 **)(D_80114680 + 0xC000);
++    *(u8 **)(node + 4) = *head;
++    *head = node;
++    M2C_FIELD(node, s16 *, 8) = arg0;
++    M2C_FIELD(node, s8 *, 0) = 1;
++}
++#else
+ void Steps_SpliceIn(s32 arg0) {
+     register u8 *node __asm__("$5");
+ 
+@@ -38,3 +50,4 @@ void Steps_SpliceIn(s32 arg0) {
+     M2C_FIELD(node, s16 *, 8) = arg0;
+     M2C_FIELD(node, s8 *, 0) = 1;
+ }
++#endif
+diff --git a/src/code/unknown/8007DFA0.c b/src/code/unknown/8007DFA0.c
+index 8578bb8..4228194 100644
+--- a/src/code/unknown/8007DFA0.c
++++ b/src/code/unknown/8007DFA0.c
+@@ -5,6 +5,7 @@ extern u16 Steps_InitStepPool(void *);
+ 
+ /* Validate a chain of type-three records and return its aggregate length.
+  * Transitional exact reconstruction for branch-likely scheduling. */
++#ifndef TARGET_WII
+ __asm__(
+ ".text\n"
+ ".globl Steps_InitStep\n"
+@@ -47,3 +48,24 @@ __asm__(
+ "jr $ra\n"
+ "nop\n"
+ );
++#else
++u16 Steps_InitStep(void *arg0, s32 count) {
++    u16 n = count & 0xFFFF;
++    u16 i = 0;
++    u8 *at = (u8 *)arg0;
++    while (i < n) {
++        u16 id = *(u16 *)at;
++        u8 *rec;
++        if (id == 0) {
++            return 0;
++        }
++        rec = D_80114680 + id * 24;
++        if (rec[0] != 3) {
++            return 0;
++        }
++        at = rec + 0x16;
++        i++;
++    }
++    return Steps_InitStepPool(at) & 0xFFFF;
++}
++#endif
+diff --git a/src/code/unknown/80080AF4.c b/src/code/unknown/80080AF4.c
+index 392dabf..4202adc 100644
+--- a/src/code/unknown/80080AF4.c
++++ b/src/code/unknown/80080AF4.c
+@@ -13,7 +13,11 @@ s32 func_80080AF4(void *arg0) {
+     if (node == 0) {
+         goto done;
+     }
++#ifdef TARGET_WII
++    kind = 2;
++#else
+     __asm__ volatile("addiu %0,$0,2" : "=r"(kind));
++#endif
+ loop:
+     result = *node;
+     if (result == kind) {
+diff --git a/src/code/unknown/80080B58.c b/src/code/unknown/80080B58.c
+index 66ba616..5946f91 100644
+--- a/src/code/unknown/80080B58.c
++++ b/src/code/unknown/80080B58.c
+@@ -6,6 +6,7 @@ extern u16 Steps_CopyObstacleRef(void *);
+ /* Follow the linked object chain and report whether it contains target_id.
+  * Transitional exact reconstruction: the KMC compiler will not reproduce the
+  * original branch-likely schedule from structured C yet. */
++#ifndef TARGET_WII
+ __asm__(
+ ".text\n"
+ ".globl func_80080B58\n"
+@@ -39,3 +40,19 @@ __asm__(
+ "jr $ra\n"
+ "nop\n"
+ );
++#else
++s32 func_80080B58(void *arg0, s32 target) {
++    u16 id = *(u16 *)((u8 *)arg0 + 0xF4);
++    u16 want = target & 0xFFFF;
++    for (;;) {
++        void *step = Steps_InitStep_Free(id);
++        if (step == 0) {
++            return 0;
++        }
++        if (id == want) {
++            return 1;
++        }
++        id = Steps_CopyObstacleRef(step);
++    }
++}
++#endif
+diff --git a/src/code/unknown/80082834.c b/src/code/unknown/80082834.c
+index 639b964..b4fca28 100644
+--- a/src/code/unknown/80082834.c
++++ b/src/code/unknown/80082834.c
+@@ -7,7 +7,11 @@ s32 func_80082834(void *arg0) {
+     s32 result;
+ 
+     if (M2C_FIELD(arg0, u16 *, 0x130) == M2C_FIELD(arg0, u16 *, 0xF4)) {
++#ifdef TARGET_WII
++        result = func_8007E784(arg0);
++#else
+         result = func_8007E784();
++#endif
+         if (result != 0) {
+             return result + 4;
+         }
+diff --git a/src/code/unknown/80082B68.c b/src/code/unknown/80082B68.c
+index ece052a..bca640f 100644
+--- a/src/code/unknown/80082B68.c
++++ b/src/code/unknown/80082B68.c
+@@ -3,6 +3,24 @@
+ extern s32 D_8021945C;
+ 
+ /* Select one of the object's timed states. */
++#ifdef TARGET_WII
++void func_80082B68(void *arg0, s32 state) {
++    u8 *obj = (u8 *)arg0;
++    switch (state) {
++    case 1:
++        *(s32 *)(obj + 0x158) = state;
++        break;
++    case 2:
++        *(s32 *)(obj + 0x158) = state;
++        *(s32 *)(obj + 0x15C) = D_8021945C + 0x78;
++        break;
++    case 3:
++        *(s32 *)(obj + 0x158) = state;
++        *(s32 *)(obj + 0x15C) = D_8021945C + 0x1E;
++        break;
++    }
++}
++#else
+ void func_80082B68(void *arg0, s32 state) {
+     __asm__ volatile(
+         "addiu $2,$0,2\n"
+@@ -39,3 +57,4 @@ void func_80082B68(void *arg0, s32 state) {
+         :
+         : "$2", "$4", "$5", "memory");
+ }
++#endif
+diff --git a/src/code/unknown/80083028.c b/src/code/unknown/80083028.c
+index c063c17..891af69 100644
+--- a/src/code/unknown/80083028.c
++++ b/src/code/unknown/80083028.c
+@@ -5,6 +5,7 @@ extern void func_80088ABC(void *, void *, f32, s32);
+ 
+ /* Apply the linked auxiliary record when the object's mode allows it.
+  * Transitional exact reconstruction for register allocation. */
++#ifndef TARGET_WII
+ __asm__(
+ ".text\n"
+ ".globl func_80083028\n"
+@@ -49,3 +50,28 @@ __asm__(
+ "jr $ra\n"
+ "nop\n"
+ );
++#else
++void func_80083028(void *arg0) {
++    u8 *obj = (u8 *)arg0;
++    u8 mode = obj[0xC5];
++    u8 slot;
++    u8 *rec;
++    void *aux;
++    if (mode != 0) {
++        if (mode != 1) {
++            return;
++        }
++        if ((*(s32 *)(*(u8 **)(obj + 0xC8) + 0x1E0) & 3) == 3) {
++            return;
++        }
++    }
++    slot = obj[0x95];
++    rec = slot == 0x7F ? 0 : D_80235F00 + slot * 0x250;
++    aux = *(void **)(rec + 0x1B8);
++    if (aux != 0) {
++        /* func_80088ABC takes the value as s32 (400.0f's bits): the build's
++           generated wrapper converts (wii/bt2/gen_float_wrappers.py). */
++        func_80088ABC(obj, aux, 400.0f, 0);
++    }
++}
++#endif
+diff --git a/src/code/unknown/800830F8.c b/src/code/unknown/800830F8.c
+index e219923..9738792 100644
+--- a/src/code/unknown/800830F8.c
++++ b/src/code/unknown/800830F8.c
+@@ -14,14 +14,25 @@ void func_800830F8(void *arg0) {
+     }
+     if (M2C_FIELD(arg0, s32 *, 0x1D8) <= M2C_FIELD(arg0, s32 *, 0x1C8)) {
+         offset = M2C_FIELD(arg0, s32 *, 0x98) * 0xD0;
++#ifdef TARGET_WII
++        {
++            extern u8 D_80122EB8[];
++            flags = *(s32 *)(D_80122EB8 + offset);
++        }
++#else
+         __asm__("lui $1,%%hi(D_80122EB8)\n"
+                 "addu $1,$1,%1\n"
+                 "lw %0,%%lo(D_80122EB8)($1)"
+                 : "=r"(flags) : "r"(offset));
++#endif
+         if (flags & 1) {
+             func_80086208(arg0, 0x15);
+             return;
+         }
+     }
++#ifdef TARGET_WII
++    ((void (*)(void *))func_80088854)(arg0);
++#else
+     func_80088854();
++#endif
+ }
+diff --git a/src/code/unknown/80085C30.c b/src/code/unknown/80085C30.c
+index 6f97b9f..d361233 100644
+--- a/src/code/unknown/80085C30.c
++++ b/src/code/unknown/80085C30.c
+@@ -15,7 +15,11 @@ void func_80085C30(void *arg0, s32 arg1) {
+     register u32 five_bits __asm__("$5");
+     u16 id;
+ 
++#ifdef TARGET_WII
++    five_bits = 0x40A00000; /* 5.0f */
++#else
+     __asm__ volatile("lui %0,0x40a0" : "=r"(five_bits));
++#endif
+     id = *(volatile u16 *)((u8 *)arg0 + 0x20);
+     M2C_FIELD(arg0, s32 *, 0x170) = 1;
+     flags |= 0x100;
+@@ -25,7 +29,11 @@ void func_80085C30(void *arg0, s32 arg1) {
+     M2C_FIELD(arg0, f32 *, 0x178) = base_height;
+     M2C_FIELD(arg0, f32 *, 0x17C) = x;
+     M2C_FIELD(arg0, f32 *, 0x180) = y;
++#ifdef TARGET_WII
++    ((void (*)(void *, f32, u16))func_8009DAB0)((u8 *)arg0 + 0x184, 5.0f, id);
++#else
+     func_8009DAB0(arg0 + 0x184, five_bits, id, expires);
++#endif
+     M2C_FIELD(arg0, s32 *, 0x18C) = arg1;
+     func_80088720(arg0);
+     func_80089008(arg0);
+diff --git a/src/code/unknown/80085CC4.c b/src/code/unknown/80085CC4.c
+index 1cfe932..bf0e548 100644
+--- a/src/code/unknown/80085CC4.c
++++ b/src/code/unknown/80085CC4.c
+@@ -15,7 +15,11 @@ void func_80085CC4(void *arg0, void *arg1) {
+     M2C_FIELD(arg1, s32 *, 0x10) = 0;
+     M2C_FIELD(arg1, u16 *, 8) = temp_v0;
+     M2C_FIELD(arg1, f32 *, 4) = temp_f0;
++#ifdef TARGET_WII
++    func_80087EF0(arg0, arg1);
++#else
+     func_80087EF0();
++#endif
+     if (func_8008F3FC(M2C_FIELD(arg0, u16 *, 0x1F4), 0x201008, 0, 0) == 0) {
+         M2C_FIELD(arg0, f32 *, 8) = M2C_FIELD(arg0, f32 *, 8) + M2C_FIELD(arg0, f32 *, 0x184);
+         M2C_FIELD(arg0, f32 *, 0xC) = M2C_FIELD(arg0, f32 *, 0xC) + M2C_FIELD(arg0, f32 *, 0x188);
+diff --git a/src/code/unknown/8008616C.c b/src/code/unknown/8008616C.c
+index f9e2d93..888a8fa 100644
+--- a/src/code/unknown/8008616C.c
++++ b/src/code/unknown/8008616C.c
+@@ -1,8 +1,19 @@
+ #include "types.h"
+ 
++#ifdef TARGET_WII
++/* The original passes its $a1 (the caller's mode) through to func_80085C30,
++   which stores it at 0x18C. */
++extern void func_80085C30(void *state, s32 arg1);
++
++void func_8008616C(void *state, s32 arg1) {
++    *(s32 *)((u8 *)state + 0x168) = 25;
++    func_80085C30(state, arg1);
++}
++#else
+ extern void func_80085C30(void *state);
+ 
+ void func_8008616C(void *state) {
+     *(s32 *)((u8 *)state + 0x168) = 25;
+     func_80085C30(state);
+ }
++#endif
+diff --git a/src/code/unknown/800866B0.c b/src/code/unknown/800866B0.c
+index 62f4fac..ca4ba11 100644
+--- a/src/code/unknown/800866B0.c
++++ b/src/code/unknown/800866B0.c
+@@ -16,8 +16,12 @@ loop:
+         register u8 *fixed_candidate __asm__("$2");
+ 
+         /* Preserve the original operand order: addu v0, v0, a3. */
++#ifdef TARGET_WII
++        fixed_candidate = base + (index & 0xFFFF) * 0x1C;
++#else
+         __asm__(".word 0x00471021" : "=r"(fixed_candidate)
+                                   : "r"((index & 0xFFFF) * 0x1C), "r"(base));
++#endif
+         candidate = fixed_candidate;
+     }
+     if (arg0 != candidate) {
+diff --git a/src/code/unknown/80086BEC.c b/src/code/unknown/80086BEC.c
+index 21950d9..03dc3ee 100644
+--- a/src/code/unknown/80086BEC.c
++++ b/src/code/unknown/80086BEC.c
+@@ -4,6 +4,7 @@ extern s32 func_80095B68(void);
+ 
+ /* Report whether the object is in one of the active interaction states.
+  * Transitional exact reconstruction for the original predicate layout. */
++#ifndef TARGET_WII
+ __asm__(
+ ".text\n"
+ ".globl func_80086BEC\n"
+@@ -50,3 +51,17 @@ __asm__(
+ "jr $ra\n"
+ "nop\n"
+ );
++#else
++s32 func_80086BEC(void *arg0) {
++    u8 *obj = (u8 *)arg0;
++    s32 state;
++    if (((s32 (*)(void *))func_80095B68)(arg0) == 0) {
++        return 0;
++    }
++    if (obj[0x94] != 0) {
++        return 0;
++    }
++    state = *(s32 *)(obj + 0x168);
++    return state == 6 || state == 9 || ((u32)state >= 0x11 && (u32)state < 0x16);
++}
++#endif
+diff --git a/src/code/unknown/80087DD4.c b/src/code/unknown/80087DD4.c
+index 4a08528..1f6734a 100644
+--- a/src/code/unknown/80087DD4.c
++++ b/src/code/unknown/80087DD4.c
+@@ -2,6 +2,11 @@
+ 
+ extern s32 func_8008E620(void);
+ 
++#ifdef TARGET_WII
++s32 func_80087DD4(void *arg0, void *arg1) {
++    return ((s32 (*)(void *, void *))func_8008E620)(arg0, arg1) < 10;
++#else
+ s32 func_80087DD4(void) {
+     return func_8008E620() < 10;
++#endif
+ }
+diff --git a/src/code/unknown/800890E8.c b/src/code/unknown/800890E8.c
+index 58a85d4..c69e657 100644
+--- a/src/code/unknown/800890E8.c
++++ b/src/code/unknown/800890E8.c
+@@ -8,17 +8,31 @@ u16 func_8009DFAC(M2C_UNK *);                       /* extern */
+ s32 func_80089154();                                /* static */
+ 
+ s32 func_800890E8(void *arg0, s32 *arg1) {
++#ifdef TARGET_WII
++    /* func_8009DA44 writes a 2D vector (8 bytes) here. */
++    M2C_UNK sp10[2];
++#else
+     M2C_UNK sp10;
++#endif
+     s32 temp_v0;
+     u16 var_a0;
+ 
++#ifdef TARGET_WII
++    temp_v0 = func_80089154(arg0);
++#else
+     temp_v0 = func_80089154();
++#endif
+     if (temp_v0 == 0) {
+         var_a0 = M2C_FIELD(arg0, u16 *, 0x20);
+         *arg1 = 0;
+     } else {
++#ifdef TARGET_WII
++        func_8009DA44(sp10, arg0 + 8, temp_v0);
++        var_a0 = func_8009DFAC(sp10);
++#else
+         func_8009DA44(&sp10, arg0 + 8, temp_v0);
+         var_a0 = func_8009DFAC(&sp10);
++#endif
+         *arg1 = 1;
+     }
+     return var_a0 & 0xFFFF;
+diff --git a/src/code/unknown/80089610.c b/src/code/unknown/80089610.c
+index a59dc36..b72f60b 100644
+--- a/src/code/unknown/80089610.c
++++ b/src/code/unknown/80089610.c
+@@ -6,6 +6,21 @@ extern u8 D_801ACEF8[];
+ extern u8 D_801ACEF9[];
+ 
+ /* Initialize the 24-by-24 lookup grid and its control fields. */
++#ifdef TARGET_WII
++/* Every pair (i, j), i < j < 24, as two bytes; then the last index. */
++void func_80089610(void) {
++    s32 n = 0, i, j;
++    for (i = 0; i < 0x18; i++) {
++        for (j = i + 1; j < 0x18; j++) {
++            D_801ACEF9[n * 2] = j;
++            D_801ACEF8[n * 2] = i;
++            n++;
++        }
++    }
++    D_801ACEF4 = 0x113;
++    D_801ACEF0 = 0;
++}
++#else
+ void func_80089610(void) {
+     __asm__ volatile(
+         "addu $5,$0,$0\n"
+@@ -41,3 +56,4 @@ void func_80089610(void) {
+         :
+         : "$1", "$2", "$3", "$4", "$5", "memory");
+ }
++#endif
+diff --git a/src/code/unknown/8008AD80.c b/src/code/unknown/8008AD80.c
+index de994a2..a07787a 100644
+--- a/src/code/unknown/8008AD80.c
++++ b/src/code/unknown/8008AD80.c
+@@ -7,6 +7,7 @@ extern u8 D_801AD1CC[];
+ 
+ /* Clear the spatial grid and initialize each row's ownership bit.
+  * Transitional exact reconstruction for the original address scheduling. */
++#ifndef TARGET_WII
+ __asm__(
+ ".text\n"
+ ".globl func_8008AD80\n"
+@@ -46,3 +47,15 @@ __asm__(
+ "jr $ra\n"
+ "nop\n"
+ );
++#else
++/* 24 rows of 1228 bytes; each row's ownership word (at 0xA4 into the grid)
++   gets its own bit. */
++void func_8008AD80(void) {
++    s32 i;
++    _bzero(D_801AD128, 0x7320);
++    D_801AD120 = 0;
++    for (i = 0; i < 0x18; i++) {
++        *(s32 *)(D_801AD1CC + i * 1228) = 1 << i;
++    }
++}
++#endif
+diff --git a/src/code/unknown/8008E6BC.c b/src/code/unknown/8008E6BC.c
+index 2e0293c..89e0865 100644
+--- a/src/code/unknown/8008E6BC.c
++++ b/src/code/unknown/8008E6BC.c
+@@ -6,6 +6,12 @@ s32 func_8008E6BC(void *unused, s32 index) {
+     if (index == 1) {
+         return 1;
+     }
++#ifdef TARGET_WII
++    {
++        extern u8 D_801146D4[];
++        result = D_801146D4[index];
++    }
++#else
+     __asm__ volatile(
+         "lui $1,%%hi(D_801146D4)\n"
+         "addu $1,$1,$5\n"
+@@ -14,5 +20,6 @@ s32 func_8008E6BC(void *unused, s32 index) {
+         : "r"(index)
+         : "$1");
+     __asm__ volatile("" : "=r"(result) : "0"(result));
++#endif
+     return result < 11;
+ }
+diff --git a/src/code/unknown/8008EC40.c b/src/code/unknown/8008EC40.c
+index 2d056af..51dcef7 100644
+--- a/src/code/unknown/8008EC40.c
++++ b/src/code/unknown/8008EC40.c
+@@ -12,7 +12,11 @@ void func_8008EC40(void *arg0, s32 arg1, s32 arg2) {
+         register void *fixed_entry __asm__("$2");
+ 
+         /* Preserve the original operand order: addu v0, a0, a3. */
++#ifdef TARGET_WII
++        fixed_entry = (u8 *)arg0 + offset;
++#else
+         __asm__(".word 0x00871021" : "=r"(fixed_entry) : "r"(arg0), "r"(offset));
++#endif
+         entry = fixed_entry;
+     }
+     M2C_FIELD(entry, u16 *, 0x1F6) =
+diff --git a/src/code/unknown/80090218.c b/src/code/unknown/80090218.c
+index cc87d54..24f17bc 100644
+--- a/src/code/unknown/80090218.c
++++ b/src/code/unknown/80090218.c
+@@ -8,6 +8,13 @@ void func_80090218(void *arg0) {
+     register f32 decrement __asm__("$f0") = D_80071DC8;
+ 
+     temp_f4 -= decrement;
++#ifdef TARGET_WII
++    /* The store is in the branch's delay slot: it always happens. */
++    M2C_FIELD(arg0, f32 *, 0x250) = temp_f4;
++    if ((f64)temp_f4 <= 0.0) {
++        M2C_FIELD(arg0, s32 *, 0x1E0) &= ~0x20;
++    }
++#else
+     __asm__ volatile(
+         "mtc1 $0,$f2\n"
+         "mtc1 $0,$f3\n"
+@@ -24,4 +31,5 @@ void func_80090218(void *arg0) {
+         :
+         : "r"(arg0), "f"(temp_f4)
+         : "$2", "$3", "$f2", "$f3", "memory");
++#endif
+ }
+diff --git a/src/code/unknown/8009025C.c b/src/code/unknown/8009025C.c
+index b91e657..fdcfd68 100644
+--- a/src/code/unknown/8009025C.c
++++ b/src/code/unknown/8009025C.c
+@@ -3,6 +3,26 @@
+ extern s32 D_8021945C;
+ 
+ /* Advance the two timed record cursors when their delays expire. */
++#ifdef TARGET_WII
++void func_8009025C(void *arg0) {
++    s32 now = D_8021945C;
++    s32 i;
++    for (i = 0; i < 2; i++) {
++        u8 *obj = (u8 *)arg0 + i * 4;
++        s32 start = *(s32 *)(obj + 0x230);
++        u8 *rec;
++        if (start < 0) {
++            continue;
++        }
++        rec = *(u8 **)(obj + 0x238);
++        if (now - start < *(s32 *)(rec + 8)) {
++            continue;
++        }
++        *(u8 **)(obj + 0x238) = rec + 0xC;
++        *(s32 *)(obj + 0x230) = *(s32 *)(rec + 0x14) != 0 ? now : -1000;
++    }
++}
++#else
+ void func_8009025C(void *arg0) {
+     __asm__ volatile(
+         ".set noreorder\n"
+@@ -37,3 +57,4 @@ void func_8009025C(void *arg0) {
+         :
+         : "$2", "$3", "$4", "$5", "$6", "$7", "$8", "memory");
+ }
++#endif
+diff --git a/src/code/unknown/80094744.c b/src/code/unknown/80094744.c
+index f31fe8c..c96cf5d 100644
+--- a/src/code/unknown/80094744.c
++++ b/src/code/unknown/80094744.c
+@@ -15,7 +15,11 @@ void func_80094744(void *arg0) {
+         if (M2C_FIELD(object, s32 *, 0x1E0) & 0x1000) {
+             func_80092C38(object, object + 8, 0);
+             position[0] = M2C_FIELD(object, f32 *, 0x150);
++#ifdef TARGET_WII
++            call_object = object;
++#else
+             __asm__("addu %0,%1,$0" : "=r"(call_object) : "r"(object));
++#endif
+             position[2] = M2C_FIELD(object, f32 *, 0x10);
+             source = position;
+             mode = 1;
+diff --git a/src/code/unknown/80097844.c b/src/code/unknown/80097844.c
+index 844de8f..02f62d1 100644
+--- a/src/code/unknown/80097844.c
++++ b/src/code/unknown/80097844.c
+@@ -58,10 +58,16 @@ void func_80097844(TaskInput97844 *input) {
+     if (D_80224B40 == 0) {
+         pending = D_801147E8;
+         current = &task;
++#ifdef TARGET_WII
++        /* Waits for the audio thread to take the previous task. */
++        while (*(void *volatile *)&D_801147E8 != 0) {
++        }
++#else
+         if (pending != 0) {
+             do {
+             } while (pending != 0);
+         }
++#endif
+         D_801147E8 = current;
+     }
+     osRecvMesg(D_801B4590, 0, 1);
+diff --git a/src/code/unknown/80097BA4.c b/src/code/unknown/80097BA4.c
+index 1f056ce..0ae0b7c 100644
+--- a/src/code/unknown/80097BA4.c
++++ b/src/code/unknown/80097BA4.c
+@@ -2,6 +2,11 @@
+ 
+ extern void func_800FB7D4(void);
+ 
++#ifdef TARGET_WII
++void func_80097BA4(void *arg0, void *arg1) {
++    ((void (*)(void *, void *))func_800FB7D4)(arg0, arg1);
++#else
+ void func_80097BA4(void) {
+     func_800FB7D4();
++#endif
+ }
+diff --git a/src/code/unknown/80097BC4.c b/src/code/unknown/80097BC4.c
+index eafab17..8585c06 100644
+--- a/src/code/unknown/80097BC4.c
++++ b/src/code/unknown/80097BC4.c
+@@ -1,6 +1,10 @@
+ #include "types.h"
+ 
++#ifdef TARGET_WII
++extern void func_8009ED00(u32 devAddr, void *dramAddr, s32 size);
++#else
+ extern void func_8009ED00(u32 value);
++#endif
+ 
+ typedef struct Entry80097BC4 {
+     u32 argument;
+@@ -11,7 +15,12 @@ extern Entry80097BC4 D_80114710[];
+ 
+ u32 func_80097BC4(s32 index, s32 unused, u32 value) {
+     if (value <= D_80114710[index].limit) {
++#ifdef TARGET_WII
++        /* the original leaves $a1/$a2 (destination, size) for the DMA */
++        func_8009ED00(D_80114710[index].argument, (void *)unused, value);
++#else
+         func_8009ED00(D_80114710[index].argument);
++#endif
+         return value;
+     }
+     return 0;
+diff --git a/src/code/unknown/80098534.c b/src/code/unknown/80098534.c
+index 736cb25..0c50f38 100644
+--- a/src/code/unknown/80098534.c
++++ b/src/code/unknown/80098534.c
+@@ -15,10 +15,17 @@ void func_80098534(void) {
+         base = D_80219208;
+         do {
+             offset = base[(u16)index] * 6;
++#ifdef TARGET_WII
++            {
++                extern u8 D_80219238[];
++                value = *(u16 *)(D_80219238 + offset);
++            }
++#else
+             __asm__("lui $1,%%hi(D_80219238)\n"
+                     "addu $1,$1,%1\n"
+                     "lhu %0,%%lo(D_80219238)($1)"
+                     : "=r"(value) : "r"(offset), "r"(index));
++#endif
+             *(u16 *)(D_80219218 + offset) = value;
+             index += 1;
+         } while ((u16)index < count);
+diff --git a/src/code/unknown/80099160.c b/src/code/unknown/80099160.c
+index 82010fc..9f4e62c 100644
+--- a/src/code/unknown/80099160.c
++++ b/src/code/unknown/80099160.c
+@@ -3,6 +3,25 @@
+ extern u8 D_80114814[];
+ 
+ /* Translate at most length bytes through the game's compact text table. */
++#ifdef TARGET_WII
++void func_80099160(u8 *dst, const u8 *src, s32 length) {
++    u8 c = *src;
++    s32 n = 0;
++    while (n < length && c != 0) {
++        u8 out = 0x20;
++        src++;
++        n++;
++        if ((u32)(c - 0x42) < 0x54) {
++            out = 0x2A;
++        } else if ((u32)(c - 0x10) < 0x33) {
++            out = D_80114814[c];
++        }
++        *dst++ = out;
++        c = *src;
++    }
++    *dst = 0;
++}
++#else
+ void func_80099160(u8 *dst, const u8 *src, s32 length) {
+     register u8 *out __asm__("$4") = dst;
+     __asm__ volatile(
+@@ -40,3 +59,4 @@ void func_80099160(u8 *dst, const u8 *src, s32 length) {
+         : "$1", "$2", "$3", "$5", "$7", "$8", "memory");
+     *out = 0;
+ }
++#endif
+diff --git a/src/code/unknown/8009B35C.c b/src/code/unknown/8009B35C.c
+index 1f808e3..7f38f78 100644
+--- a/src/code/unknown/8009B35C.c
++++ b/src/code/unknown/8009B35C.c
+@@ -4,6 +4,21 @@ extern u8 D_802194A6;
+ extern u8 D_80235F00[];
+ 
+ /* Mark every active flagged record with state two. */
++#ifdef TARGET_WII
++void func_8009B35C(void) {
++    s32 i;
++    for (i = 0; i < D_802194A6; i++) {
++        u8 *rec = D_80235F00 + i * 0x250;
++        /* Record 127 is never reached (the original would read address 0). */
++        if (i == 0x7F) {
++            continue;
++        }
++        if (rec[0xA] & 2) {
++            *(s32 *)(rec + 0x74) = 2;
++        }
++    }
++}
++#else
+ void func_8009B35C(void) {
+     __asm__ volatile(
+         "lui $3,%%hi(D_802194A6)\n"
+@@ -39,3 +54,4 @@ void func_8009B35C(void) {
+         :
+         : "$2", "$3", "$4", "$5", "$6", "$7", "$8", "$9", "memory");
+ }
++#endif
+diff --git a/src/code/unknown/8009B3C8.c b/src/code/unknown/8009B3C8.c
+index 8579109..0d0d85e 100644
+--- a/src/code/unknown/8009B3C8.c
++++ b/src/code/unknown/8009B3C8.c
+@@ -4,6 +4,21 @@ extern u8 D_802194A6;
+ extern u8 D_80235F00[];
+ 
+ /* Mark every active flagged record with state one. */
++#ifdef TARGET_WII
++void func_8009B3C8(void) {
++    s32 i;
++    for (i = 0; i < D_802194A6; i++) {
++        u8 *rec = D_80235F00 + i * 0x250;
++        /* Record 127 is never reached (the original would read address 0). */
++        if (i == 0x7F) {
++            continue;
++        }
++        if (rec[0xA] & 2) {
++            *(s32 *)(rec + 0x74) = 1;
++        }
++    }
++}
++#else
+ void func_8009B3C8(void) {
+     __asm__ volatile(
+         "lui $3,%%hi(D_802194A6)\n"
+@@ -39,3 +54,4 @@ void func_8009B3C8(void) {
+         :
+         : "$2", "$3", "$4", "$5", "$6", "$7", "$8", "$9", "memory");
+ }
++#endif
+diff --git a/src/code/unknown/8009E948.c b/src/code/unknown/8009E948.c
+index 47744ce..9b56fb5 100644
+--- a/src/code/unknown/8009E948.c
++++ b/src/code/unknown/8009E948.c
+@@ -4,6 +4,7 @@ extern f32 sqrtf(f32);
+ 
+ /* Normalize a two-dimensional vector and return its original length.
+  * Transitional exact reconstruction for the original sqrt scheduling. */
++#ifndef TARGET_WII
+ __asm__(
+ ".text\n"
+ ".globl func_8009E948\n"
+@@ -43,3 +44,14 @@ __asm__(
+ "jr $ra\n"
+ "nop\n"
+ );
++#else
++f32 func_8009E948(f32 *v) {
++    f32 len = sqrtf(v[0] * v[0] + v[1] * v[1]);
++    if (len == 0.0f) {
++        return 0.0f;
++    }
++    v[0] = v[0] / len;
++    v[1] = v[1] / len;
++    return len;
++}
++#endif
+diff --git a/src/code/unknown/8009F444.c b/src/code/unknown/8009F444.c
+index c66154a..3c942d0 100644
+--- a/src/code/unknown/8009F444.c
++++ b/src/code/unknown/8009F444.c
+@@ -1,6 +1,22 @@
+ #include "types.h"
+ 
+ /* Copy a 4x4 matrix while scaling its first three rows. */
++#ifdef TARGET_WII
++/* The scale arrives as its bits in an integer register (the assembly moves
++   it with mtc1; its caller declares it s32). */
++void func_8009F444(const f32 *src, f32 *dst, s32 scaleBits) {
++    union { s32 i; f32 f; } u;
++    f32 scale;
++    s32 r, c;
++    u.i = scaleBits;
++    scale = u.f;
++    for (r = 0; r < 4; r++) {
++        for (c = 0; c < 4; c++) {
++            dst[r * 4 + c] = (r < 3 && c < 3) ? src[r * 4 + c] * scale : src[r * 4 + c];
++        }
++    }
++}
++#else
+ void func_8009F444(const f32 *src, f32 *dst, f32 scale) {
+     __asm__ volatile(
+         "mtc1 $6,$f2\n"
+@@ -37,3 +53,4 @@ void func_8009F444(const f32 *src, f32 *dst, f32 scale) {
+         :
+         : "$2", "$3", "$4", "$5", "$6", "$7", "$8", "$9", "$10", "$f0", "$f2", "memory");
+ }
++#endif
+diff --git a/src/code/unknown/800A2E5C.c b/src/code/unknown/800A2E5C.c
+index ee6c12b..cb250a9 100644
+--- a/src/code/unknown/800A2E5C.c
++++ b/src/code/unknown/800A2E5C.c
+@@ -18,10 +18,17 @@ void func_800A2E5C(void *arg0, s32 *arg1) {
+             index = previous + 0x10;
+         }
+         index = (index >> 4) * 4;
++#ifdef TARGET_WII
++        {
++            extern u8 D_80114D3C[];
++            value = *(s32 *)(D_80114D3C + index);
++        }
++#else
+         __asm__("lui $1,%%hi(D_80114D3C)\n"
+                 "addu $1,$1,%1\n"
+                 "lw %0,%%lo(D_80114D3C)($1)"
+                 : "=r"(value) : "r"(index));
++#endif
+         func_800CA620(0, value, 0x2D);
+         if (((s32)M2C_FIELD(arg0, s32 *, 0xC) / 16) == 0x3A) {
+             *arg1 = 1;
+diff --git a/src/code/unknown/800A8690.c b/src/code/unknown/800A8690.c
+index 7b554d4..6b160f8 100644
+--- a/src/code/unknown/800A8690.c
++++ b/src/code/unknown/800A8690.c
+@@ -41,7 +41,11 @@ void func_800A8690(int id) {
+     Pad *p;
+ 
+     if ((u->flags & 2) && D_80117EB4 != 10) {
++#ifdef TARGET_WII
++        p = func_80098250(id);
++#else
+         p = func_80098250();
++#endif
+         if (p->pressed & u->fireMask) {
+             func_800A8E84(u);
+         }
+diff --git a/src/code/unknown/800A977C.c b/src/code/unknown/800A977C.c
+index 953ed73..1f37a23 100644
+--- a/src/code/unknown/800A977C.c
++++ b/src/code/unknown/800A977C.c
+@@ -3,6 +3,19 @@
+ extern u8 D_80122EC8[];
+ 
+ /* Sum the resource costs of both linked object lists. */
++#ifdef TARGET_WII
++s32 func_800A977C(void *arg0) {
++    s32 sum = 0;
++    u8 *node;
++    for (node = *(u8 **)((u8 *)arg0 + 0x1C4); node != 0; node = *(u8 **)(node + 4)) {
++        sum += *(s32 *)(D_80122EC8 + *(s32 *)(node + 0x98) * 0xD0);
++    }
++    for (node = *(u8 **)((u8 *)arg0 + 0x1B8); node != 0; node = *(u8 **)(node + 4)) {
++        sum += *(s32 *)(D_80122EC8 + *(s32 *)(node + 0x98) * 0xD0);
++    }
++    return sum;
++}
++#else
+ s32 func_800A977C(void *arg0) {
+     register s32 sum __asm__("$6");
+     __asm__ volatile(
+@@ -45,3 +58,4 @@ s32 func_800A977C(void *arg0) {
+         : "$1", "$2", "$3", "$4", "$5", "memory");
+     return sum;
+ }
++#endif
+diff --git a/src/code/unknown/800A98B8.c b/src/code/unknown/800A98B8.c
+index bf8e430..3b491fb 100644
+--- a/src/code/unknown/800A98B8.c
++++ b/src/code/unknown/800A98B8.c
+@@ -18,7 +18,11 @@ s32 func_800A98B8(void *arg0, void *arg1) {
+         value = M2C_FIELD(arg1, s32 *, 4);
+     }
+     if ((value == 0) & (index < 3U)) {
++#ifdef TARGET_WII
++        entry = (u8 *)arg0 + index * 4;
++#else
+         __asm__("addu %0,%1,%2" : "=r"(entry) : "r"(index * 4), "r"(arg0));
++#endif
+         do {
+             entry += 4;
+             value = M2C_FIELD(entry, s32 *, 0x1B8);
+diff --git a/src/code/unknown/800A9B64.c b/src/code/unknown/800A9B64.c
+index 29101bf..3e25ebe 100644
+--- a/src/code/unknown/800A9B64.c
++++ b/src/code/unknown/800A9B64.c
+@@ -15,19 +15,37 @@ void func_800A9B64(void *arg0, s32 arg1) {
+     if (arg0 != 0) {
+         offset = arg1 * 4;
+         if (M2C_FIELD(arg0, u8 *, 0xA) & 2) {
++#ifdef TARGET_WII
++            entry = (u8 *)arg0 + offset;
++#else
+             __asm__("addu %0,%1,%2" : "=r"(entry) : "r"(offset), "r"(arg0));
++#endif
+             if ((D_8021945C - M2C_FIELD(entry, s32 *, 0x21C)) >= 0x3D) {
+                 M2C_FIELD(entry, s32 *, 0x21C) = D_8021945C;
+                 owner = M2C_FIELD(arg0, u8 *, 0xB);
++#ifdef TARGET_WII
++                {
++                    extern u8 D_8011666C[];
++                    sound = *(s32 *)(D_8011666C + offset);
++                }
++#else
+                 __asm__ volatile("lui $1,%%hi(D_8011666C)\n"
+                                  "addu $1,$1,%1\n"
+                                  "lw %0,%%lo(D_8011666C)($1)"
+                                  : "=r"(sound) : "r"(offset));
++#endif
+                 func_800CA620(owner, sound, 0x2D);
++#ifdef TARGET_WII
++                {
++                    extern u8 D_801166A0[];
++                    effect = *(s32 *)(D_801166A0 + offset);
++                }
++#else
+                 __asm__ volatile("lui $1,%%hi(D_801166A0)\n"
+                                  "addu $1,$1,%1\n"
+                                  "lw %0,%%lo(D_801166A0)($1)"
+                                  : "=r"(effect) : "r"(offset));
++#endif
+                 func_800979F4(effect);
+             }
+         }
+diff --git a/src/code/unknown/800A9CCC.c b/src/code/unknown/800A9CCC.c
+index c2b15c8..ce4d04b 100644
+--- a/src/code/unknown/800A9CCC.c
++++ b/src/code/unknown/800A9CCC.c
+@@ -2,6 +2,27 @@
+ 
+ extern u8 D_80236B30[];
+ 
++#ifdef TARGET_WII
++/* Appends a 16-byte entry (12 bytes from arg1, then arg2..arg5) to slot
++   arg0's table: 268-byte slots, the count at byte 3, at most 16 entries. */
++void func_800A9CCC(s32 arg0, void *arg1, s8 arg2, s8 arg3, u8 arg4, u8 arg5) {
++    u8 *state = D_80236B30 + (arg0 & 0xFF) * 268;
++    u8 count = state[3];
++    u8 *entry;
++    if (count == 0x10) {
++        return;
++    }
++    state[3] = count + 1;
++    entry = state + count * 0x10 + 4;
++    entry[0xC] = arg2;
++    entry[0xD] = arg3;
++    entry[0xE] = arg4;
++    entry[0xF] = arg5;
++    *(s32 *)entry = *(s32 *)arg1;
++    *(s32 *)(entry + 4) = *(s32 *)((u8 *)arg1 + 4);
++    *(s32 *)(entry + 8) = *(s32 *)((u8 *)arg1 + 8);
++}
++#else
+ void func_800A9CCC(s32 arg0, void *arg1, s8 arg2, s8 arg3, u8 arg4, u8 arg5) {
+     register u8 *source __asm__("$10");
+     register volatile u8 *state __asm__("$3");
+@@ -56,3 +77,4 @@ void func_800A9CCC(s32 arg0, void *arg1, s8 arg2, s8 arg3, u8 arg4, u8 arg5) {
+         *(s32 *)(entry + 8) = third;
+     }
+ }
++#endif
+diff --git a/src/code/unknown/800B0268.c b/src/code/unknown/800B0268.c
+index 7191b08..74ea18d 100644
+--- a/src/code/unknown/800B0268.c
++++ b/src/code/unknown/800B0268.c
+@@ -12,15 +12,26 @@ void func_800B0268(void) {
+     s32 value;
+ 
+     func_800AAAE0();
++#ifdef TARGET_WII
++    count = D_802194A5;
++#else
+     __asm__("lbu %0,D_802194A5" : "=r"(count));
++#endif
+     if (count > 0) {
+         index = 0;
+         offset = 0;
+         do {
++#ifdef TARGET_WII
++            {
++                extern u8 D_802194D9[];
++                value = D_802194D9[offset];
++            }
++#else
+             __asm__("lui $1,%%hi(D_802194D9)\n"
+                     "addu $1,$1,%1\n"
+                     "lbu %0,%%lo(D_802194D9)($1)"
+                     : "=r"(value) : "r"(offset), "r"(index));
++#endif
+             func_800AF978(value, index);
+             index++;
+             offset += 0x28;
+diff --git a/src/code/unknown/800B5D1C.c b/src/code/unknown/800B5D1C.c
+index 74cf21d..ab4009a 100644
+--- a/src/code/unknown/800B5D1C.c
++++ b/src/code/unknown/800B5D1C.c
+@@ -14,7 +14,11 @@ void func_800B5D1C(void *arg0, void *arg1) {
+     M2C_FIELD(arg0, f32 *, 4) = (f32) (M2C_FIELD(arg0, f32 *, 4) * temp_f4);
+     M2C_FIELD(arg0, f32 *, 0) = (f32) (M2C_FIELD(arg0, f32 *, 0) + M2C_FIELD(arg1, f32 *, 0));
+     M2C_FIELD(arg0, f32 *, 4) = (f32) (M2C_FIELD(arg0, f32 *, 4) + M2C_FIELD(arg1, f32 *, 4));
++#ifdef TARGET_WII
++    temp_f0 = func_8009E948(arg0);
++#else
+     temp_f0 = func_8009E948();
++#endif
+     M2C_FIELD(arg0, f32 *, 8) = temp_f0;
+     M2C_FIELD(arg0, f32 *, 8) = (f32) (temp_f0 / (f32) M2C_FIELD(arg0, u16 *, 0x18));
+ }
+diff --git a/src/code/unknown/800B99AC.c b/src/code/unknown/800B99AC.c
+index 1186bca..bad41ec 100644
+--- a/src/code/unknown/800B99AC.c
++++ b/src/code/unknown/800B99AC.c
+@@ -1,3 +1,4 @@
++#ifndef TARGET_WII
+ __asm__(
+     ".text\n"
+     ".set noreorder\n"
+@@ -10,3 +11,7 @@ __asm__(
+     "jr $31\n"
+     "nop\n"
+     ".end func_800B99AC\n");
++#else
++extern int D_803A57E0;
++void func_800B99AC(void) { D_803A57E0 = 0; }
++#endif
+diff --git a/src/code/unknown/800BF798.c b/src/code/unknown/800BF798.c
+index af5bed0..bb5df02 100644
+--- a/src/code/unknown/800BF798.c
++++ b/src/code/unknown/800BF798.c
+@@ -15,11 +15,15 @@ void func_800BF798(void) {
+     index = 0;
+     do {
+         register u32 offset __asm__("$2") = (index & 0xFFFF) * 0x10;
++#ifdef TARGET_WII
++        *(u16 *)(D_803A57F0 + offset) = 0;
++#else
+         __asm__("lui $1,%%hi(D_803A57F0)\n"
+                 "addu $1,$1,%0\n"
+                 "sh $0,%%lo(D_803A57F0)($1)"
+                 :
+                 : "r"(offset));
++#endif
+         index++;
+     } while ((u32)(index & 0xFFFF) < 0x14);
+     D_80116840 = 0;
+diff --git a/src/code/unknown/800C11B8.c b/src/code/unknown/800C11B8.c
+index c22645b..518be6f 100644
+--- a/src/code/unknown/800C11B8.c
++++ b/src/code/unknown/800C11B8.c
+@@ -6,7 +6,11 @@ extern void *func_800BD880(void);
+ extern void func_800BD8B8(void *current, void *target);
+ 
+ void func_800C11B8(void *owner) {
++#ifdef TARGET_WII
++    u8 *record = ((u8 *(*)(void *))func_800BD880)(owner);
++#else
+     u8 *record = func_800BD880();
++#endif
+     u8 *selected = 0;
+ 
+     switch (**(u8 **)(record + 8)) {
+diff --git a/src/code/unknown/800C123C.c b/src/code/unknown/800C123C.c
+index 6e205e9..8559a33 100644
+--- a/src/code/unknown/800C123C.c
++++ b/src/code/unknown/800C123C.c
+@@ -5,8 +5,13 @@ typedef unsigned char u8;
+ extern void *func_800BD880(void);
+ extern void func_800BD8B8(void *current, void *target);
+ 
++#ifdef TARGET_WII
++void func_800C123C(void *arg0) {
++    u8 *record = ((u8 *(*)(void *))func_800BD880)(arg0);
++#else
+ void func_800C123C(void) {
+     u8 *record = func_800BD880();
++#endif
+     u8 *selected = 0;
+ 
+     switch (**(u8 **)(record + 8)) {
+diff --git a/src/code/unknown/800C21AC.c b/src/code/unknown/800C21AC.c
+index c288d21..269422d 100644
+--- a/src/code/unknown/800C21AC.c
++++ b/src/code/unknown/800C21AC.c
+@@ -4,6 +4,27 @@
+ M2C_UNK func_800C1F08(u16, M2C_UNK, void *);
+ extern u32 D_80117F24[];
+ 
++#ifdef TARGET_WII
++s32 func_800C21AC(void *arg0) {
++    u16 index = M2C_FIELD(arg0, u16 *, 0x14);
++    u32 kind = D_80117F24[index];
++    s32 value;
++    /* The assembly's delay slots set the result before each test. */
++    if (kind == 2) {
++        value = 1;
++    } else if (kind < 3) {
++        value = 3;
++    } else if (kind == 3) {
++        value = 4;
++    } else if (kind == 4) {
++        value = 2;
++    } else {
++        value = 3;
++    }
++    func_800C1F08(index, value, arg0);
++    return 0;
++}
++#else
+ s32 func_800C21AC(void *arg0) {
+     register M2C_UNK var_a1 __asm__("$5");
+     u16 temp_a0;
+@@ -32,3 +53,4 @@ s32 func_800C21AC(void *arg0) {
+     func_800C1F08(temp_a0, var_a1, arg0);
+     return 0;
+ }
++#endif
+diff --git a/src/code/unknown/800C2218.c b/src/code/unknown/800C2218.c
+index 796577d..6889897 100644
+--- a/src/code/unknown/800C2218.c
++++ b/src/code/unknown/800C2218.c
+@@ -4,6 +4,26 @@
+ M2C_UNK func_800C1F08(u16, M2C_UNK, void *);
+ extern u32 D_80117F24[];
+ 
++#ifdef TARGET_WII
++s32 func_800C2218(void *arg0) {
++    u16 index = M2C_FIELD(arg0, u16 *, 0x14);
++    u32 kind = D_80117F24[index];
++    s32 value;
++    if (kind == 2) {
++        value = 4;
++    } else if (kind < 3) {
++        value = 2;
++    } else if (kind == 3) {
++        value = 1;
++    } else if (kind == 4) {
++        value = 3;
++    } else {
++        value = 2;
++    }
++    func_800C1F08(index, value, arg0);
++    return 0;
++}
++#else
+ s32 func_800C2218(void *arg0) {
+     register M2C_UNK var_a1 __asm__("$5");
+     u16 temp_a0;
+@@ -32,3 +52,4 @@ s32 func_800C2218(void *arg0) {
+     func_800C1F08(temp_a0, var_a1, arg0);
+     return 0;
+ }
++#endif
+diff --git a/src/code/weapons/8008E6E0_weapon_inventory.c b/src/code/weapons/8008E6E0_weapon_inventory.c
+index 59a4d86..c42b570 100644
+--- a/src/code/weapons/8008E6E0_weapon_inventory.c
++++ b/src/code/weapons/8008E6E0_weapon_inventory.c
+@@ -75,7 +75,11 @@ return_zero:
+ }
+ 
+ void func_8008E780(Obj *o, int slot, int force, int arg3) {
++#ifdef TARGET_WII
++    int w = ((int *)((char *)o + 0x21C))[slot]; /* sel[1] reaches cur and last: index past [1] without letting GCC assume 0 */
++#else
+     int w = o->sel[slot];
++#endif
+     int t;
+     float elapsed;
+     short k;
+diff --git a/src/libmus/800FB7D4_player_api_handles.c b/src/libmus/800FB7D4_player_api_handles.c
+index 8affcc7..86c4566 100644
+--- a/src/libmus/800FB7D4_player_api_handles.c
++++ b/src/libmus/800FB7D4_player_api_handles.c
+@@ -5,7 +5,11 @@ extern int D_803AD998;
+ extern int D_803AD99C;
+ extern int D_803AD9A0;
+ extern int D_803AD9A4;
++#ifdef TARGET_WII
++extern int func_800FD2A0(void *bank, void *wbank);
++#else
+ extern int func_800FD2A0(void *bank);
++#endif
+ 
+ typedef struct {
+     unsigned char type;
+@@ -158,9 +162,17 @@ int func_800FBAAC(int handle, int pan)
+     return count;
+ }
+ 
++#ifdef TARGET_WII
++/* The original passes its $a1 (the wave bank's ROM address) through: the
++   remap adds it to every sample's base. */
++void func_800FBB34(void *bank, void *wbank)
++{
++    func_800FD2A0(bank, wbank);
++#else
+ void func_800FBB34(void *bank)
+ {
+     func_800FD2A0(bank);
++#endif
+     if (D_803AD99C == 0)
+         D_803AD99C = (int)bank;
+ }

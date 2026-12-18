@@ -1,0 +1,62 @@
+# covers: a new game into Spiral Mountain (as play), then the game's own map change (transitionToMap's fields) to Gruntilda's Lair, the statue room (map 0x71, entrance 0x2): the room loads, Banjo walks in
+press 2200 3 START
+press 2500 3 A
+press 2800 3 A
+press 3100 3 A
+press 3250 3 A
+press 3400 3 A
+press 3550 3 A
+press 3700 3 A
+press 3850 3 A
+press 4000 3 A
+press 4150 3 A
+press 4300 3 A
+press 4450 3 A
+press 4600 3 A
+press 4750 3 A
+press 4900 3 A
+press 5050 3 A
+press 5200 3 A
+press 5350 3 A
+press 5500 3 A
+press 5650 3 A
+press 5800 3 A
+press 5950 3 A
+press 6100 3 A
+press 6250 3 A
+press 6400 3 A
+press 6550 3 A
+press 6700 3 A
+press 6850 3 A
+press 7000 3 A
+press 7150 3 A
+press 7300 3 A
+press 7450 3 A
+press 7600 3 A
+press 7750 3 A
+press 7900 3 A
+press 8050 3 A
+press 8200 3 A
+press 8350 3 A
+press 8500 3 A
+press 8650 3 A
+press 8800 3 A
+press 8950 3 A
+press 9100 3 A
+press 9250 3 A
+press 9400 3 A
+press 9550 3 A
+press 9700 3 A
+press 9850 3 A
+press 10450 3 A
+stick 10000 200 0 80
+pokeb 10600 sGameState+0x15 71
+pokeb 10600 sGameState+0x16 2
+pokeb 10600 sGameState+0x17 1
+pokeb 10600 sGameState+0x14 1
+shot 10700
+shot 10900
+shot 11100
+stick 11200 200 0 80
+shot 11300
+shot 11450

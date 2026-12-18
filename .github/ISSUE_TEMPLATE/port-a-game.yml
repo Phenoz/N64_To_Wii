@@ -1,0 +1,58 @@
+name: Port a game
+description: Claim or propose a game to port, so work is not duplicated.
+labels: ["port"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill in what you know from [PORTING.md, step 0](../blob/main/PORTING.md#0-intake-can-this-game-be-ported). Unknowns are fine.
+  - type: input
+    id: game
+    attributes:
+      label: Game and region
+    validations:
+      required: true
+  - type: input
+    id: decomp
+    attributes:
+      label: Decompilation project (link)
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Are you porting it?
+      options:
+        - Yes, I'm starting on it
+        - No, suggesting it
+    validations:
+      required: true
+  - type: dropdown
+    id: complete
+    attributes:
+      label: Is the decomp complete (no INCLUDE_ASM left in built code)?
+      options:
+        - "Yes"
+        - "No"
+        - Don't know
+  - type: input
+    id: ucode
+    attributes:
+      label: Graphics microcode
+      placeholder: F3DEX2, F3DEX, F3DLX, S2DEX, custom (Rare, Factor 5...), don't know
+  - type: input
+    id: os
+    attributes:
+      label: OS layer
+      placeholder: NuSystem, libultra, don't know
+  - type: input
+    id: saves
+    attributes:
+      label: Saves
+      placeholder: EEPROM, SRAM, Flash, Controller Pak
+  - type: checkboxes
+    id: maintainers
+    attributes:
+      label: Decomp maintainers
+      options:
+        - label: The decomp's maintainers know about this port (or I am one)

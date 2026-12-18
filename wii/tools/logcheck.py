@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Check a Dolphin run log (wii/dolphin-user/run.log) for trouble that the
+screenshots do not show.
+
+Usage: logcheck.py <run.log> [program.elf]
+
+Reports, and exits 1 if any of them occur:
+  - invalid memory reads/writes. Dolphin tolerates them, but on a real Wii
+    such an access is a DSI exception: a crash. With the ELF, each program
+    counter is named (function, source line).
+  - fatal errors from the runtime (plat_fatal), GPU lock-ups, game-logic stalls
+  - display list commands the renderer does not implement
+Warnings (exit status unaffected): S2DEX commands skipped.
+"""
+import collections, re, subprocess, sys
+
+if len(sys.argv) < 2:
+    sys.exit(__doc__)
+log = open(sys.argv[1], "rb").read().decode("latin-1").splitlines()
+elf = sys.argv[2] if len(sys.argv) > 2 else None
+
+invalid = collections.Counter()   # (kind, pc) -> count
+addrs = collections.defaultdict(set)
+problems, warnings = [], []
+for line in log:
+    m = re.search(r"Invalid (read|write) from (0x[0-9a-f]+), PC = (0x[0-9a-f]+)", line)
+    if m:
+        invalid[(m[1], m[3])] += 1
+        if len(addrs[(m[1], m[3])]) < 3:
+            addrs[(m[1], m[3])].add(m[2])
+        continue
+    text = line.split("| ", 1)[-1] if "OSREPORT" in line else line
+    if re.search(r"unhandled display list command", text):
+        problems.append(text.strip())
+    elif re.search(r"GPU did not finish|Game logic stopped|stopped responding", text):
+        problems.append(text.strip())
+    elif re.search(r"\bFATAL\b|exception occurred|n64rt crash: exception|too many threads|to a NULL queue|on a NULL queue|self-test FAILED", text):
+        problems.append(text.strip())
+    elif "S2DEX skipped" in text:
+        m = re.search(r"(\d+) S2DEX skipped", text)
+        if m and int(m[1]) > 0:
+            warnings.append("S2DEX commands skipped (sprites/backgrounds not drawn)")
+
+def where(pc):
+    if not elf:
+        return ""
+    try:
+        out = subprocess.run(["powerpc-eabi-addr2line", "-f", "-e", elf, pc], capture_output=True, text=True).stdout.split()
+        return f"  {out[0]} {out[1].split('/')[-1]}" if len(out) >= 2 else ""
+    except OSError:
+        return ""
+
+for (kind, pc), n in sorted(invalid.items(), key=lambda kv: -kv[1]):
+    problems.append(f"invalid {kind} x{n} at PC {pc}{where(pc)} (addresses {', '.join(sorted(addrs[(kind, pc)]))})")
+
+seen = set()
+for p in problems:
+    if p not in seen:
+        print("PROBLEM", p)
+        seen.add(p)
+for w in sorted(set(warnings)):
+    print("warning", w)
+if not problems:
+    print("log clean")
+sys.exit(1 if problems else 0)

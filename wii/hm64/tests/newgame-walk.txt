@@ -1,0 +1,132 @@
+# covers: title, new game, naming, first steps on the farm
+press 700 3 START
+press 950 3 START
+press 1010 3 START
+press 1150 3 A
+press 1350 3 A
+stick 1480 12 0 80
+stick 1500 12 -80 0
+press 1530 3 A
+press 1560 3 A
+press 1590 3 A
+press 1620 3 A
+press 1660 3 START
+press 1700 3 A
+press 1740 3 A
+press 1780 3 A
+press 1820 3 A
+press 1860 3 A
+press 1900 3 A
+stick 1960 12 0 80
+stick 1980 12 -80 0
+press 2010 3 A
+press 2040 3 A
+press 2070 3 A
+press 2100 3 A
+press 2140 3 START
+press 2180 3 A
+press 2220 3 A
+press 2260 3 A
+press 2300 3 A
+press 2340 3 A
+press 2380 3 A
+stick 2440 12 0 80
+stick 2460 12 -80 0
+press 2490 3 A
+press 2520 3 A
+press 2550 3 A
+press 2580 3 A
+press 2620 3 START
+press 2660 3 A
+press 2700 3 A
+press 2740 3 A
+press 2780 3 A
+press 2820 3 A
+press 2860 3 A
+stick 2920 12 0 80
+stick 2940 12 -80 0
+press 2970 3 A
+press 3000 3 A
+press 3030 3 A
+press 3060 3 A
+press 3100 3 START
+press 3140 3 A
+press 3180 3 A
+press 3220 3 A
+press 3260 3 A
+press 3300 3 A
+press 3340 3 A
+stick 3400 12 0 80
+stick 3420 12 -80 0
+press 3450 3 A
+press 3480 3 A
+press 3510 3 A
+press 3540 3 A
+press 3580 3 START
+press 3620 3 A
+press 3660 3 A
+press 3700 3 A
+press 3740 3 A
+press 3780 3 A
+press 3820 3 A
+stick 3880 12 0 80
+stick 3900 12 -80 0
+press 3930 3 A
+press 3960 3 A
+press 3990 3 A
+press 4020 3 A
+press 4060 3 START
+press 4100 3 A
+press 4140 3 A
+press 4180 3 A
+press 4220 3 A
+press 4260 3 A
+press 4300 3 A
+stick 4450 140 0 -80
+shot 4585
+stick 4600 140 -80 -80
+shot 4735
+stick 4750 140 -80 0
+shot 4885
+stick 4900 140 80 -80
+shot 5035
+stick 5050 140 80 0
+shot 5185
+stick 5200 140 0 80
+shot 5335
+stick 5350 140 -80 80
+shot 5485
+stick 5500 140 80 80
+shot 5635
+stick 5650 140 0 -80
+shot 5785
+stick 5800 140 -80 -80
+shot 5935
+stick 5950 140 -80 0
+shot 6085
+stick 6100 140 80 -80
+shot 6235
+stick 6250 140 80 0
+shot 6385
+stick 6400 140 0 80
+shot 6535
+stick 6550 140 -80 80
+shot 6685
+stick 6700 140 80 80
+shot 6835
+stick 6850 140 0 -80
+shot 6985
+stick 7000 140 -80 -80
+shot 7135
+stick 7150 140 -80 0
+shot 7285
+stick 7300 140 80 -80
+shot 7435
+stick 7450 140 80 0
+shot 7585
+stick 7600 140 0 80
+shot 7735
+stick 7750 140 -80 80
+shot 7885
+stick 7900 140 80 80
+shot 8035

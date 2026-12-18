@@ -1,0 +1,1120 @@
+diff --git a/src/game/advance_object_runtime_index.c b/src/game/advance_object_runtime_index.c
+index 4f855a9..d1e1da3 100644
+--- a/src/game/advance_object_runtime_index.c
++++ b/src/game/advance_object_runtime_index.c
+@@ -7,12 +7,22 @@ typedef struct ObjectState {
+     s16 state;
+ } ObjectState;
+ 
++#ifdef TARGET_WII
++extern int func_80005598(void *);
++#else
+ extern int func_80005598(void);
++#endif
+ extern int func_80006DB0(int, int);
+ 
+ void func_800079B0(ObjectState *object, int amount) {
+     int count;
+ 
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++    count = func_80006DB0(object->state, func_80005598(object) == 0);
++#else
+     count = func_80006DB0(object->state, func_80005598() == 0);
++#endif
+     object->index = (object->index + amount) % count;
+ }
+diff --git a/src/game/append_far_draw_node.c b/src/game/append_far_draw_node.c
+index cddd0a8..4977927 100644
+--- a/src/game/append_far_draw_node.c
++++ b/src/game/append_far_draw_node.c
+@@ -59,7 +59,13 @@ extern s32 D_80052A98;
+ extern s32 D_80052A90;
+ extern DrawNode *D_800581B4;
+ 
++#ifdef TARGET_WII
++/* o32 passed the vector's three words in a1-a3 (the callers pass three
++   floats): on the PowerPC a struct by value is a pointer, so take the floats. */
++DrawNode *func_8000C034(struct Ctrl_DL *ctrl, f32 pos_x, f32 pos_y, f32 pos_z, s32 unused, s32 a5, u32 mask) {
++#else
+ DrawNode *func_8000C034(struct Ctrl_DL *ctrl, Vec3f pos, s32 unused, s32 a5, u32 mask) {
++#endif
+     u8 done = 0;
+     DrawNode *cur;
+     DrawNode *node;
+diff --git a/src/game/bonus_position_shuffle_menu.c b/src/game/bonus_position_shuffle_menu.c
+index fa96480..2b5cef4 100644
+--- a/src/game/bonus_position_shuffle_menu.c
++++ b/src/game/bonus_position_shuffle_menu.c
+@@ -41,7 +41,11 @@ extern void *func_80038E90(void *, s32, s32);
+ extern s32 func_8003A840(void);
+ extern void func_80033118(void);
+ extern void func_8001380C(s32, char *, s32, s32);
++#ifdef TARGET_WII
++extern void func_80023274(void *);
++#else
+ extern void func_80023274(void);
++#endif
+ extern u32 func_800166B0(struct Player_800055A4 *);
+ extern int func_8001F138(s32);
+ extern void func_8001AFE8(s32, s32);
+@@ -105,7 +109,11 @@ void func_8001B08C(void) {
+             } else {
+                 struct Player_800055A4 *p = D_8005B214;
+                 if (p->unk11C == -1) {
++#ifdef TARGET_WII
++                    func_80023274(p); /* the ROM passes the player it just tested (a0) */
++#else
+                     func_80023274();
++#endif
+                     p = D_8005B214;
+                 }
+                 buttons = func_800166B0(p);
+diff --git a/src/game/call_func_80019bd4.c b/src/game/call_func_80019bd4.c
+index 1bf0eb9..b6bb498 100644
+--- a/src/game/call_func_80019bd4.c
++++ b/src/game/call_func_80019bd4.c
+@@ -1,7 +1,21 @@
++#ifdef TARGET_WII
++extern void func_80019BD4(int);
++#else
+ extern void func_80019BD4(void);
++#endif
+ 
++#ifdef TARGET_WII
++void func_8000D768(int value) {
++#else
+ void func_8000D768(void) {
++#endif
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++    func_80019BD4(value);
++#else
+     func_80019BD4();
++#endif
+ }
+ 
+ __asm__(".word 0");
+diff --git a/src/game/call_func_8001ff88.c b/src/game/call_func_8001ff88.c
+index aabfedc..ac9dd55 100644
+--- a/src/game/call_func_8001ff88.c
++++ b/src/game/call_func_8001ff88.c
+@@ -1,5 +1,19 @@
++#ifdef TARGET_WII
++extern int func_8001FF88(unsigned char *);
++#else
+ extern void func_8001FF88(void);
++#endif
+ 
++#ifdef TARGET_WII
++int func_80013AF4(unsigned char *str) {
++#else
+ void func_80013AF4(void) {
++#endif
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++    return func_8001FF88(str); /* the text width: its callers use the result */
++#else
+     func_8001FF88();
++#endif
+ }
+diff --git a/src/game/check_table_entry_ce08.c b/src/game/check_table_entry_ce08.c
+index a732d13..64f6b9c 100644
+--- a/src/game/check_table_entry_ce08.c
++++ b/src/game/check_table_entry_ce08.c
+@@ -1,5 +1,17 @@
+ typedef struct { unsigned short h; short p; int q; int r; } Ent;
+ typedef struct { char pad[0x20]; Ent arr[1]; } Tab;
+ typedef struct { char pad[0x18]; Tab *t; } Obj;
++#ifdef TARGET_WII
++extern int func_8000CDC8(Obj *o, int i);
++#else
+ extern int func_8000CDC8(void);
+-int func_8000CE08(Obj *o, int i) { Tab *t; int r = 0; if ((t = o->t) != 0) { t = (Tab *)((char *)t + i * 12); r = t->arr[0].h; if (r == 0) r = func_8000CDC8(); } return r; }
++#endif
++int func_8000CE08(Obj *o, int i) { Tab *t; int r = 0; if ((t = o->t) != 0) { t = (Tab *)((char *)t + i * 12); r = t->arr[0].h; if (r == 0) r =
++#ifdef TARGET_WII
++    /* The N64 build calls it with nothing: this function's own arguments
++       were still in a0/a1. */
++    func_8000CDC8(o, i);
++#else
++    func_8000CDC8();
++#endif
++    } return r; }
+diff --git a/src/game/clear_grid_record_flag.c b/src/game/clear_grid_record_flag.c
+index 088ae31..cbc409d 100644
+--- a/src/game/clear_grid_record_flag.c
++++ b/src/game/clear_grid_record_flag.c
+@@ -8,7 +8,11 @@ void func_8000DE4C(int row, int column) {
+     row <<= 16;
+     row >>= 9;
+     column <<= 16;
++#ifdef TARGET_WII
++    base = *(u8 **)(base - 0x7E10);
++#else
+     __asm__ volatile ("lw %0, -0x7E10(%0)" : "+r" (base));
++#endif
+     column >>= 15;
+     row += (int)base;
+     row += 0x12;
+diff --git a/src/game/create_enabled_object.c b/src/game/create_enabled_object.c
+index a55dc4a..30b07dd 100644
+--- a/src/game/create_enabled_object.c
++++ b/src/game/create_enabled_object.c
+@@ -1,7 +1,21 @@
++#ifdef TARGET_WII
++extern void *func_8003E210(void *);
++#else
+ extern void *func_8003E210(void);
++#endif
+ extern void func_8003C3F8(void *object);
++#ifdef TARGET_WII
++void *func_8003BA20(void *address) {
++#else
+ void *func_8003BA20(void) {
++#endif
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++    void *object = func_8003E210(address);
++#else
+     void *object = func_8003E210();
++#endif
+     func_8003C3F8(object);
+     return object;
+ }
+diff --git a/src/game/create_round_controller.c b/src/game/create_round_controller.c
+index 37f9da1..3846b20 100644
+--- a/src/game/create_round_controller.c
++++ b/src/game/create_round_controller.c
+@@ -36,7 +36,11 @@ extern void func_8001EEBC(void);
+ extern void func_8001ECE4(s32 resource, s32 size);
+ extern void func_8001260C(void *object);
+ extern void func_8001271C(void *object);
++#ifdef TARGET_WII
++extern void func_80005528(void *object, s16 value);
++#else
+ extern void func_80005528(void *object);
++#endif
+ extern void func_80012778(void *object, s32 player);
+ extern void func_80007EFC(void *object, void *resource, s32 count, s32 mode);
+ 
+@@ -64,7 +68,11 @@ void func_800124B0(s32 player) {
+     object->mode = 2;
+     object->state = 0;
+     object->value_f8 = 7;
++#ifdef TARGET_WII
++    func_80005528(object, player); /* the ROM passes player in a1 */
++#else
+     func_80005528(object);
++#endif
+     object->player = player;
+     func_80012778(object, player);
+     object->value_fc = 5;
+diff --git a/src/game/dispatch_mode_handler_9d80.c b/src/game/dispatch_mode_handler_9d80.c
+index c744674..05db909 100644
+--- a/src/game/dispatch_mode_handler_9d80.c
++++ b/src/game/dispatch_mode_handler_9d80.c
+@@ -1,7 +1,17 @@
++#ifdef TARGET_WII
++extern unsigned int func_8000551C(void *);
++#else
+ extern unsigned int func_8000551C(void);
++#endif
+ extern void func_80009DF8(int); extern void func_80009FD8(int); extern void func_8000A488(int);
+ void func_80009D80(int a) {
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++    switch (func_8000551C((void *)a)) {
++#else
+     switch (func_8000551C()) {
++#endif
+     case 0: func_80009DF8(a); break;
+     case 1: func_80009FD8(a); break;
+     case 2: func_8000A488(a); break;
+diff --git a/src/game/draw_marker_actors.c b/src/game/draw_marker_actors.c
+index 47d0f29..bbf29d3 100644
+--- a/src/game/draw_marker_actors.c
++++ b/src/game/draw_marker_actors.c
+@@ -16,7 +16,12 @@ extern void *func_8001E630(void);
+ extern Actor_800197C8 *func_800197C8(s32 id);
+ extern void func_8000C3AC(void *obj, Vec3f *pos);
+ extern void func_80047A38(void *mtx, f32 rx, f32 ry, f32 rz, f32 scale, f32 x, f32 y, f32 z);
++#ifdef TARGET_WII
++/* The vector's three floats, as o32 passed them (insert_fixed_depth_draw_node.c). */
++extern void *func_8000BDFC(void *, f32, f32, f32, void *, void *, s32);
++#else
+ extern void *func_8000BDFC(void *, Vec3f, void *, void *, s32);
++#endif
+ extern void func_8000C674(void *obj);
+ extern Vec3f D_80054A0C[3];
+ extern Vec3f D_80059D48;
+@@ -32,7 +37,11 @@ void func_800344A8(void) {
+         pos = D_80054A0C[i];
+         func_8000C3AC(func_800197C8(i + 0x1A2)->unk2C, &pos);
+         func_80047A38(mtx, 0.0f, 0.0f, 0.0f, 1.0f, pos.x, pos.y, pos.z);
++#ifdef TARGET_WII
++        func_8000BDFC(func_800197C8(i + 0x1A2)->unk2C, ((f32 *)&D_80059D48)[0], ((f32 *)&D_80059D48)[1], ((f32 *)&D_80059D48)[2], D_80059CF0, mtx, 0x20000000);
++#else
+         func_8000BDFC(func_800197C8(i + 0x1A2)->unk2C, D_80059D48, D_80059CF0, mtx, 0x20000000);
++#endif
+         func_8000C674(func_800197C8(i + 0x1A2)->unk2C);
+     }
+ }
+diff --git a/src/game/draw_path_markers.c b/src/game/draw_path_markers.c
+index bb1af96..b541bbf 100644
+--- a/src/game/draw_path_markers.c
++++ b/src/game/draw_path_markers.c
+@@ -24,7 +24,12 @@ extern s16 D_800C3E44;
+ extern void *func_8001E630(void);
+ extern void func_80047A38(void *, f32 rx, f32 ry, f32 rz, f32 scale, f32 x, f32 y, f32 z);
+ extern u8 *func_80019788(s32 id);
++#ifdef TARGET_WII
++/* The vector's three floats, as o32 passed them (insert_fixed_depth_draw_node.c). */
++extern void *func_8000BDFC(void *, f32, f32, f32, void *, void *, s32);
++#else
+ extern void *func_8000BDFC(void *, Vec3f_58F0, void *, void *, s32);
++#endif
+ 
+ void func_800358F0(void) {
+     s32 i;
+@@ -37,6 +42,10 @@ void func_800358F0(void) {
+         D_8005B33C = func_8001E630();
+         func_80047A38(D_8005B33C, 0.0f, obj->unk38, 0.0f, 1.0f, obj->x, obj->y,
+                       obj->z + ((i == D_800C3E44) ? 800.0f : 0.0f));
++#ifdef TARGET_WII
++        func_8000BDFC(func_80019788(obj->unk34) + 0x2C, ((f32 *)&D_80059D48)[0], ((f32 *)&D_80059D48)[1], ((f32 *)&D_80059D48)[2], D_80059CF0, D_8005B33C, 0);
++#else
+         func_8000BDFC(func_80019788(obj->unk34) + 0x2C, D_80059D48, D_80059CF0, D_8005B33C, 0);
++#endif
+     }
+ }
+diff --git a/src/game/draw_player_toy_models.c b/src/game/draw_player_toy_models.c
+index 6499466..5721892 100644
+--- a/src/game/draw_player_toy_models.c
++++ b/src/game/draw_player_toy_models.c
+@@ -28,7 +28,12 @@ extern void *func_8001E630(void);
+ extern Actor_800197C8 *func_800197C8(s32 id);
+ extern void func_8000C3AC(void *obj, Vec3f *out);
+ extern void func_80047A38(void *mtx, f32 rx, f32 ry, f32 rz, f32 scale, f32 x, f32 y, f32 z);
++#ifdef TARGET_WII
++/* The vector's three floats, as o32 passed them (insert_fixed_depth_draw_node.c). */
++extern void *func_8000BDFC(void *, f32, f32, f32, void *, void *, s32);
++#else
+ extern void *func_8000BDFC(void *, Vec3f, void *, void *, s32);
++#endif
+ extern void func_8000C674(void *obj);
+ 
+ void func_800345EC(void) {
+@@ -56,7 +61,11 @@ void func_800345EC(void) {
+         pos.y += ofs.y;
+         pos.z += ofs.z;
+         func_80047A38(mtx, zero, (f32)(i * 180), zero, 1.0f, pos.x, pos.y, pos.z);
++#ifdef TARGET_WII
++        func_8000BDFC(func_800197C8(p->actorId)->unk2C, ((f32 *)&D_80059D48)[0], ((f32 *)&D_80059D48)[1], ((f32 *)&D_80059D48)[2], D_80059CF0, mtx, 0x20000000);
++#else
+         func_8000BDFC(func_800197C8(p->actorId)->unk2C, D_80059D48, D_80059CF0, mtx, 0x20000000);
++#endif
+         func_8000C674(func_800197C8(p->actorId)->unk2C);
+         if (D_80054A9C != 0) {
+             p->pos.x += p->vel.x;
+diff --git a/src/game/func_8000711C.c b/src/game/func_8000711C.c
+index 061039f..0fcaa4a 100644
+--- a/src/game/func_8000711C.c
++++ b/src/game/func_8000711C.c
+@@ -2,12 +2,22 @@ typedef int s32;
+ 
+ extern s32 D_80052F18;
+ extern void func_8000771C(void *object);
++#ifdef TARGET_WII
++extern void func_8000715C(void *);
++#else
+ extern void func_8000715C(void);
++#endif
+ 
+ void func_8000711C(void *object) {
+     if (D_80052F18 == 2) {
+         func_8000771C(object);
+     } else {
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++        func_8000715C(object);
++#else
+         func_8000715C();
++#endif
+     }
+ }
+diff --git a/src/game/func_8001CC40.c b/src/game/func_8001CC40.c
+index 48ac5ef..a93f501 100644
+--- a/src/game/func_8001CC40.c
++++ b/src/game/func_8001CC40.c
+@@ -40,7 +40,11 @@ extern void func_800139F8(char *, s32, s32);
+ extern void func_80033118(void);
+ extern void *func_80032870(s32);
+ extern void func_8003295C(void *, s32, s32);
++#ifdef TARGET_WII
++extern void func_80023544(void *);
++#else
+ extern void func_80023544(void);
++#endif
+ extern u32 func_800166B0(struct Player_800055A4 *);
+ extern void func_8001BED8(s32);
+ extern void func_8001BF24(s32);
+@@ -63,7 +67,11 @@ void func_8001CC40(void) {
+         func_8003295C(func_80032870(i + 0x3C), y, 0x69);
+     }
+     if (D_800529F0->unk11C == -1) {
++#ifdef TARGET_WII
++        func_80023544(D_800529F0); /* the ROM passes the player it just tested (a0) */
++#else
+         func_80023544();
++#endif
+     }
+     buttons = func_800166B0(D_800529F0);
+     if (buttons & 0x400) {
+diff --git a/src/game/func_8001D91C.c b/src/game/func_8001D91C.c
+index 377f00d..6eb08e5 100644
+--- a/src/game/func_8001D91C.c
++++ b/src/game/func_8001D91C.c
+@@ -114,9 +114,19 @@ void func_8001D91C(void) {
+         case 40:
+         case 41:
+         case 48:
++#ifdef TARGET_WII
++            /* The ROM's code keeps the dim flag (skips the toggle) when the
++               camera's state is not 2, as func_8002D51C does; the decomp's
++               C (a normalized unit) has the test the other way round, and
++               the rules screen was drawn undimmed. */
++            if (D_80052F04->unkF0 != 2) {
++                break;
++            }
++#else
+             if (D_80052F04->unkF0 == 2) {
+                 break;
+             }
++#endif
+         default:
+             D_80052EE0 ^= 1;
+             break;
+diff --git a/src/game/func_8001E204.c b/src/game/func_8001E204.c
+index ad86bf8..197c12b 100644
+--- a/src/game/func_8001E204.c
++++ b/src/game/func_8001E204.c
+@@ -23,13 +23,23 @@ typedef struct {
+ } Block_8005B830;
+ 
+ extern Block_8005B830 D_8005B830;
++#ifdef TARGET_WII
++extern Range_8001E204 *func_80013238(int);
++#else
+ extern Range_8001E204 *func_80013238(void);
++#endif
+ extern void func_8000FAE8(Range_8001E204 *);
+ 
+ void func_8001E204(s32 arg0) {
+     Range_8001E204 *r;
+ 
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++    r = func_80013238(arg0);
++#else
+     r = func_80013238();
++#endif
+     D_8005B830.unk4 = r;
+     func_8000FAE8(r);
+     D_8005B830.unk0 = arg0;
+diff --git a/src/game/func_8001E2B0.c b/src/game/func_8001E2B0.c
+index 4aa8dd6..3b5fb9b 100644
+--- a/src/game/func_8001E2B0.c
++++ b/src/game/func_8001E2B0.c
+@@ -60,7 +60,11 @@ extern Mtx D_80058878[];
+ extern f32 D_80001D60;
+ extern f32 D_80001D64;
+ 
++#ifdef TARGET_WII
++extern void func_8001E28C(unsigned int, unsigned int);
++#else
+ extern void func_8001E28C(void);
++#endif
+ extern void func_8000F2B8(Track_8005B834 *, u32, Vec3s *, Vec3s *);
+ extern void func_800461E0(MtxF *, f32, f32, f32, f32, f32, f32, f32, f32, f32);
+ extern void func_800468F0(MtxF *, Mtx *);
+@@ -87,7 +91,14 @@ s32 func_8001E2B0(void) {
+     Gfx *g;
+ 
+     if (D_8007782C != 0) {
++#ifdef TARGET_WII
++        /* The N64 code loads D_8007782C into a0 for this call (the ROM's
++           code; the decomp's C passes nothing): the steps to move the track
++           on. The second parameter is overwritten by the callee. */
++        func_8001E28C(D_8007782C, 0);
++#else
+         func_8001E28C();
++#endif
+     }
+     if (D_8005B830.frame >= D_8005B830.track->total + D_8005B830.extra) {
+         return 1;
+diff --git a/src/game/func_8002C714.c b/src/game/func_8002C714.c
+index 0799a25..fbaf0db 100644
+--- a/src/game/func_8002C714.c
++++ b/src/game/func_8002C714.c
+@@ -32,12 +32,24 @@ extern void func_800138FC(char *D_8005B218, s32 x, s32 y);
+ extern s32 func_800301C8(struct Actor_8002C714 *a, s32 i);
+ extern void func_80013790();
+ 
++#ifdef TARGET_WII
++/* The caller passes the position packed in one word, (x << 16) | y, which
++   o32 passed in a0 for this struct; on the PowerPC a struct by value is a
++   pointer. */
++void func_8002C714(s32 packed, struct Actor_8002C714 *arg1) {
++    Pos_8002C714 pos;
++#else
+ void func_8002C714(Pos_8002C714 pos, struct Actor_8002C714 *arg1) {
++#endif
+     s32 i;
+     s32 off;
+     s32 n;
+     s32 k;
+ 
++#ifdef TARGET_WII
++    pos.x = (s16)(packed >> 16);
++    pos.y = (s16)packed;
++#endif
+     k = arg1->unkF8;
+     func_80033144(0xFF, 0xFF, 0xFF, 0xA0);
+     i = 0;
+diff --git a/src/game/func_800327A0.c b/src/game/func_800327A0.c
+index 8b90264..847fc00 100644
+--- a/src/game/func_800327A0.c
++++ b/src/game/func_800327A0.c
+@@ -35,7 +35,13 @@ void func_800327A0(Obj_800327A0 *obj) {
+     func_80031C2C(idx);
+     func_80019BD4(D_8005480C);
+     D_8005480C = -1;
++#ifdef TARGET_WII
++    /* The ROM (0x80032804 bne) stores it only when unk11C is -1; the
++       decomp's C (a normalized unit) has the test the other way round. */
++    if (obj->unk11C == -1) {
++#else
+     if (obj->unk11C != -1) {
++#endif
+         obj->unk198 = obj->unk11C;
+     }
+     if (func_80025E48() == 0 && (obj->flags & 1)) {
+diff --git a/src/game/get_cached_resource_80032870.c b/src/game/get_cached_resource_80032870.c
+index 80bfbcd..7158e06 100644
+--- a/src/game/get_cached_resource_80032870.c
++++ b/src/game/get_cached_resource_80032870.c
+@@ -1,9 +1,19 @@
+ extern int D_8005A990[];
++#ifdef TARGET_WII
++extern void func_80019C50(int);
++#else
+ extern void func_80019C50(void);
++#endif
+ extern int func_80013238(int);
+ 
+ int func_80032870(int i) {
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++    func_80019C50(i);
++#else
+     func_80019C50();
++#endif
+     if (D_8005A990[i] == 0) {
+         D_8005A990[i] = func_80013238(i);
+     }
+diff --git a/src/game/get_grid_record_halfword.c b/src/game/get_grid_record_halfword.c
+index 3fb37a6..1c43bfb 100644
+--- a/src/game/get_grid_record_halfword.c
++++ b/src/game/get_grid_record_halfword.c
+@@ -7,7 +7,11 @@ s16 func_8000DF14(int row, int column) {
+     row <<= 16;
+     row >>= 9;
+     column <<= 16;
++#ifdef TARGET_WII
++    base = *(u8 **)(base - 0x7E10);
++#else
+     __asm__ volatile ("lw %0, -0x7E10(%0)" : "+r" (base));
++#endif
+     column >>= 15;
+     row += (int)base;
+     row += column;
+diff --git a/src/game/get_or_create_runtime_object.c b/src/game/get_or_create_runtime_object.c
+index e79d42f..3373b2c 100644
+--- a/src/game/get_or_create_runtime_object.c
++++ b/src/game/get_or_create_runtime_object.c
+@@ -1,9 +1,19 @@
+ extern void *D_8005A990[];
++#ifdef TARGET_WII
++extern void func_80019C50(int);
++#else
+ extern void func_80019C50(void);
++#endif
+ extern void *func_80013238(int);
+ 
+ void *func_8000D050(int index) {
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++    func_80019C50(index);
++#else
+     func_80019C50();
++#endif
+     if (D_8005A990[index] == 0) {
+         D_8005A990[index] = func_80013238(index);
+     }
+diff --git a/src/game/handle_board_player_event_80024df8.c b/src/game/handle_board_player_event_80024df8.c
+index 990a634..debf651 100644
+--- a/src/game/handle_board_player_event_80024df8.c
++++ b/src/game/handle_board_player_event_80024df8.c
+@@ -32,7 +32,11 @@ extern void func_800245FC(void *);
+ extern void func_80024BDC(void *);
+ extern void func_80024D14(void *, s32, s32);
+ extern void func_80024DAC(void *);
++#ifdef TARGET_WII
++extern void func_80025730(void *);
++#else
+ extern void func_80025730(void);
++#endif
+ 
+ void func_80024DF8(void *arg)
+ {
+@@ -48,7 +52,13 @@ void func_80024DF8(void *arg)
+     register s32 finish __asm__("$fp") = special;
+ 
+     if (D_80052F18 == 2) {
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++        func_80025730(arg);
++#else
+         func_80025730();
++#endif
+         return;
+     }
+ 
+diff --git a/src/game/insert_fixed_depth_draw_node.c b/src/game/insert_fixed_depth_draw_node.c
+index e2ffa3b..7925fc8 100644
+--- a/src/game/insert_fixed_depth_draw_node.c
++++ b/src/game/insert_fixed_depth_draw_node.c
+@@ -60,7 +60,13 @@ extern s32 D_80052A9C;
+ extern DrawNode *D_800581B8;
+ extern void func_8000C1A4(struct Ctrl_DL *ctrl, void **outBuf, void **prevBuf);
+ 
++#ifdef TARGET_WII
++/* o32 passed the vector's three words in a1-a3 (the callers pass three
++   floats): on the PowerPC a struct by value is a pointer, so take the floats. */
++DrawNode *func_8000BDFC(struct Ctrl_DL *ctrl, f32 pos_x, f32 pos_y, f32 pos_z, s32 unused, s32 a5, u32 mask) {
++#else
+ DrawNode *func_8000BDFC(struct Ctrl_DL *ctrl, Vec3f pos, s32 unused, s32 a5, u32 mask) {
++#endif
+     u8 done = 0;
+     void *buf;
+     void *prev;
+diff --git a/src/game/jump_to_state_handler.c b/src/game/jump_to_state_handler.c
+index 7c1fd2a..2f31476 100644
+--- a/src/game/jump_to_state_handler.c
++++ b/src/game/jump_to_state_handler.c
+@@ -1,3 +1,4 @@
++#ifndef TARGET_WII /* a branch into the middle of func_80014084 that nothing references: not built */
+ __asm__(
+     ".set noreorder\n"
+     ".globl func_80011558\n"
+@@ -6,3 +7,4 @@ __asm__(
+     "nop\n\t"
+     ".set reorder"
+ );
++#endif
+diff --git a/src/game/mus_virtual_to_physical.c b/src/game/mus_virtual_to_physical.c
+index 83b7b5c..c6d38bc 100644
+--- a/src/game/mus_virtual_to_physical.c
++++ b/src/game/mus_virtual_to_physical.c
+@@ -4,14 +4,28 @@ typedef struct {
+     unsigned int addr;
+ } region_t;
+ 
++#ifdef TARGET_WII
++extern region_t *func_8004290C(unsigned int addr, int len);
++#else
+ extern region_t *func_8004290C(unsigned int addr);
++#endif
+ extern unsigned int func_800495D0(unsigned int addr);
+ 
++#ifdef TARGET_WII
++unsigned int func_800428A0(unsigned int addr, int len)
++#else
+ unsigned int func_800428A0(unsigned int addr)
++#endif
+ {
+     region_t *r;
+ 
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++    r = func_8004290C(addr, len);
++#else
+     r = func_8004290C(addr);
++#endif
+     if (r == 0)
+         return func_800495D0(addr);
+     if ((addr & 0xFF000000) == 0xFF000000)
+diff --git a/src/game/parser_set_position.c b/src/game/parser_set_position.c
+index 3921d1f..2d47dee 100644
+--- a/src/game/parser_set_position.c
++++ b/src/game/parser_set_position.c
+@@ -13,18 +13,30 @@ void *func_8003EB58(void *object, u8 *input) {
+ 
+     *(u16 *)(bytes + 0xA2) = 1;
+     second_high <<= 8;
++#ifdef TARGET_WII
++    second_high += second_low;
++#else
+     __asm__("addu %0,%0,%2" : "=r"(second_high)
+                            : "0"(second_high), "r"(second_low));
++#endif
+     *(u32 *)(bytes + 0x38) = *(u32 *)(bytes + 0x8C) + second_high;
+     third_high = input[0];
+     third_low = input[1];
+     first_high <<= 8;
++#ifdef TARGET_WII
++    first_high += first_low;
++#else
+     __asm__("addu %0,%0,%2" : "=r"(first_high)
+                            : "0"(first_high), "r"(first_low));
++#endif
+     *(u16 *)(bytes + 0xA4) = 1;
+     third = third_high << 8;
++#ifdef TARGET_WII
++    third += third_low;
++#else
+     __asm__("addu %0,%0,%2" : "=r"(third)
+                            : "0"(third), "r"(third_low));
++#endif
+     *(u32 *)(bytes + 0x34) = *(u32 *)(bytes + 0x88) + third;
+     return (void *)(*(u32 *)(bytes + 0x80) + first_high);
+ }
+diff --git a/src/game/printf_channel1_8003a5d4.c b/src/game/printf_channel1_8003a5d4.c
+index 0c3cd6c..980985f 100644
+--- a/src/game/printf_channel1_8003a5d4.c
++++ b/src/game/printf_channel1_8003a5d4.c
+@@ -1,5 +1,12 @@
++#ifdef TARGET_WII
++/* The extra arguments travel in registers on the PowerPC: the real va_list
++   (formatted_output_core.c takes it). */
++typedef __builtin_va_list va_list; /* not <stdarg.h>: ultralib's MIPS one is first on the path */
++#define va_start(ap, last) __builtin_va_start(ap, last)
++#else
+ typedef char *va_list;
+ #define va_start(ap, last) (ap = (va_list)__builtin_next_arg(last))
++#endif
+ extern int D_800C3E60;
+ extern int D_800C3E64;
+ extern char *D_800C3E68;
+diff --git a/src/game/printf_channel2_8003a648.c b/src/game/printf_channel2_8003a648.c
+index b568d22..97b32a4 100644
+--- a/src/game/printf_channel2_8003a648.c
++++ b/src/game/printf_channel2_8003a648.c
+@@ -1,5 +1,12 @@
++#ifdef TARGET_WII
++/* The extra arguments travel in registers on the PowerPC: the real va_list
++   (formatted_output_core.c takes it). */
++typedef __builtin_va_list va_list; /* not <stdarg.h>: ultralib's MIPS one is first on the path */
++#define va_start(ap, last) __builtin_va_start(ap, last)
++#else
+ typedef char *va_list;
+ #define va_start(ap, last) (ap = (va_list)__builtin_next_arg(last))
++#endif
+ extern int D_800C3E60;
+ extern int D_800C3E64;
+ extern char *D_800C3E68;
+diff --git a/src/game/register_first_object.c b/src/game/register_first_object.c
+index b915306..5d30881 100644
+--- a/src/game/register_first_object.c
++++ b/src/game/register_first_object.c
+@@ -1,10 +1,24 @@
+ typedef void *Ptr;
+ 
+ extern Ptr D_800C3FFC;
++#ifdef TARGET_WII
++extern void func_8003DA50(Ptr, Ptr);
++#else
+ extern void func_8003DA50(Ptr);
++#endif
+ 
++#ifdef TARGET_WII
++void func_8003C2E4(Ptr object, Ptr wave) {
++#else
+ void func_8003C2E4(Ptr object) {
++#endif
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++    func_8003DA50(object, wave);
++#else
+     func_8003DA50(object);
++#endif
+     if (D_800C3FFC == 0) {
+         D_800C3FFC = object;
+     }
+diff --git a/src/game/remap_identifier_neighbor.c b/src/game/remap_identifier_neighbor.c
+index ae9c0ad..c01dde8 100644
+--- a/src/game/remap_identifier_neighbor.c
++++ b/src/game/remap_identifier_neighbor.c
+@@ -1,6 +1,14 @@
++#ifdef TARGET_WII
++extern void func_8000DC38(int, unsigned char *, unsigned char *);
++#else
+ extern void func_8000DC38(int);
++#endif
+ 
++#ifdef TARGET_WII
++void func_8000695C(int id, unsigned char *row, unsigned char *col) {
++#else
+ void func_8000695C(int id) {
++#endif
+     switch (id) {
+     case 0xF9: id = 0xFA; break;
+     case 0xFA: id = 0xF9; break;
+@@ -8,5 +16,11 @@ void func_8000695C(int id) {
+     case 0xFC: id = 0xFB; break;
+     default: return;
+     }
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++    func_8000DC38(id, row, col);
++#else
+     func_8000DC38(id);
++#endif
+ }
+diff --git a/src/game/render_board_scene.c b/src/game/render_board_scene.c
+index 9752850..1d4afab 100644
+--- a/src/game/render_board_scene.c
++++ b/src/game/render_board_scene.c
+@@ -371,7 +371,16 @@ draw:
+         }
+     }
+ 
++#ifdef TARGET_WII
++    /* Reptar Rally (mode 2) loads no room table (D_800581F0 stays null)
++     * and leaves rect null: in a baby's zone the original reads 0x264C
++     * and 0xA here, keeps running and draws nothing more (Mupen64Plus);
++     * on the Wii those reads fault. */
++    if (D_800581F0 != 0 &&
++        ROOM(D_800581E9)->unk1C == 0x4B && D_800529F0 != 0 && func_80025FC4(D_800529F0, 0xF)) {
++#else
+     if (ROOM(D_800581E9)->unk1C == 0x4B && D_800529F0 != 0 && func_80025FC4(D_800529F0, 0xF)) {
++#endif
+         v.x = 3900.0f;
+         v.z = 2100.0f;
+         mtx = func_8001E630();
+@@ -391,7 +400,11 @@ draw:
+         func_80005544();
+         func_80010B0C();
+         zero = 0.0f;
++#ifdef TARGET_WII
++        for (record = (u8 *)rect; rect != 0 && i < rect->count; i++, record += 0x10) {
++#else
+         for (record = (u8 *)rect; i < rect->count; i++, record += 0x10) {
++#endif
+             register struct Model_800197C8 *m __asm__("$18");
+ 
+             it = (struct Placed_8000DD88 *)record;
+diff --git a/src/game/render_minigame_players_80033e90.c b/src/game/render_minigame_players_80033e90.c
+index d7ba561..fe9167e 100644
+--- a/src/game/render_minigame_players_80033e90.c
++++ b/src/game/render_minigame_players_80033e90.c
+@@ -97,7 +97,11 @@ render_slot:
+                 local.position = *alternate_position;
+             }
+ 
++#ifdef TARGET_WII /* $30 is angle_base */
++            angle_twice = angle_base << 1;
++#else
+             __asm__ volatile("sll %0,$30,1" : "=r"(angle_twice));
++#endif
+             matrix = func_8001E630();
+             func_80047A38(matrix, zero, (f32)angle_twice, zero,
+                           1.0f, local.position.x, local.position.y, local.position.z);
+@@ -139,7 +143,9 @@ render_slot:
+         fixed_position = D_80054840;
+         __asm__ volatile("" : "+r"(fixed_position));
+         fixed_position += 4;
++#ifndef TARGET_WII /* zero = 0.0f below does the same */
+         __asm__ volatile("mtc1 $0,$f20");
++#endif
+         zero = 0.0f;
+         slot = 0;
+         do {
+diff --git a/src/game/return_command_token.c b/src/game/return_command_token.c
+index 6be940e..d6e3991 100644
+--- a/src/game/return_command_token.c
++++ b/src/game/return_command_token.c
+@@ -1,3 +1,7 @@
++#ifdef TARGET_WII
++/* Returns its first argument (the asm moves $4 to $2). */
++int func_8003AF30(int a0, int a1) { return a0; }
++#else
+ __asm__(
+     ".set noreorder\n"
+     ".globl func_8003AF30\n"
+@@ -9,3 +13,4 @@ __asm__(
+     "move $2, $1\n\t"
+     ".set reorder"
+ );
++#endif
+diff --git a/src/game/set_grid_record_halfword.c b/src/game/set_grid_record_halfword.c
+index 2db9877..3037e69 100644
+--- a/src/game/set_grid_record_halfword.c
++++ b/src/game/set_grid_record_halfword.c
+@@ -7,7 +7,11 @@ void func_8000DEEC(int row, int column, s16 value) {
+     row <<= 16;
+     row >>= 9;
+     column <<= 16;
++#ifdef TARGET_WII
++    base = *(u8 **)(base - 0x7E10);
++#else
+     __asm__ volatile ("lw %0, -0x7E10(%0)" : "+r" (base));
++#endif
+     column >>= 15;
+     row += (int)base;
+     row += column;
+diff --git a/src/game/sprintf_8003a57c.c b/src/game/sprintf_8003a57c.c
+index 575c548..c6d7eea 100644
+--- a/src/game/sprintf_8003a57c.c
++++ b/src/game/sprintf_8003a57c.c
+@@ -1,5 +1,12 @@
++#ifdef TARGET_WII
++/* The extra arguments travel in registers on the PowerPC: the real va_list
++   (formatted_output_core.c takes it). */
++typedef __builtin_va_list va_list; /* not <stdarg.h>: ultralib's MIPS one is first on the path */
++#define va_start(ap, last) __builtin_va_start(ap, last)
++#else
+ typedef char *va_list;
+ #define va_start(ap, last) (ap = (va_list)__builtin_next_arg(last))
++#endif
+ extern int D_800C3E60;
+ extern char *D_800C3E68;
+ extern char *D_800C3E6C;
+diff --git a/src/game/square_root.c b/src/game/square_root.c
+index 0ffe2f8..6839919 100644
+--- a/src/game/square_root.c
++++ b/src/game/square_root.c
+@@ -1,6 +1,10 @@
+ float func_80045CE0(float value) {
+     float result;
+ 
++#ifdef TARGET_WII
++    result = __builtin_sqrtf(value);
++#else
+     __asm__("sqrt.s %0,%1" : "=f"(result) : "f"(value));
++#endif
+     return result;
+ }
+diff --git a/src/game/start_rotating_stream.c b/src/game/start_rotating_stream.c
+index 4413778..e276e88 100644
+--- a/src/game/start_rotating_stream.c
++++ b/src/game/start_rotating_stream.c
+@@ -8,19 +8,33 @@ extern u16 D_80061E54[2];
+ extern s32 D_80053930;
+ extern s32 D_80061E00;
+ 
++#ifdef TARGET_WII
++extern s32 func_8001361C(unsigned int);
++#else
+ extern s32 func_8001361C(void);
++#endif
+ extern s32 func_80043554(u16);
+ extern u16 func_800433F4(s32, s32, u16);
+ extern void func_80047E80(void);
+ 
++#ifdef TARGET_WII
++u16 func_8001F1C4(unsigned int index) {
++#else
+ u16 func_8001F1C4(void) {
++#endif
+     s32 resource;
+     u16 *streamArgs;
+     volatile u16 *slots;
+     u32 *streamIndex;
+     u16 handle;
+ 
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++    resource = func_8001361C(index);
++#else
+     resource = func_8001361C();
++#endif
+     if (func_80043554(D_80053978[D_80061D80])) {
+         D_80061D80++;
+         if (D_80061D80 >= 4) {
+diff --git a/src/game/store_nearest_actor_result.c b/src/game/store_nearest_actor_result.c
+index 2a97363..294a4ea 100644
+--- a/src/game/store_nearest_actor_result.c
++++ b/src/game/store_nearest_actor_result.c
+@@ -1,8 +1,22 @@
+ typedef int s32;
+ 
+ extern s32 D_80058188;
++#ifdef TARGET_WII
++extern int func_800218BC(void *);
++#else
+ extern s32 func_800218BC(void);
++#endif
+ 
++#ifdef TARGET_WII
++void func_80009610(void *a) {
++#else
+ void func_80009610(void) {
++#endif
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++    D_80058188 = func_800218BC(a);
++#else
+     D_80058188 = func_800218BC();
++#endif
+ }
+diff --git a/src/game/update_indexed_state_byte.c b/src/game/update_indexed_state_byte.c
+index 2b7807f..dee1754 100644
+--- a/src/game/update_indexed_state_byte.c
++++ b/src/game/update_indexed_state_byte.c
+@@ -1,5 +1,9 @@
+ extern unsigned char D_80052C04[];
++#ifdef TARGET_WII
++extern int func_80010EF8(int);
++#else
+ extern int func_80010EF8(void);
++#endif
+ 
+ int func_80010FB4(int index)
+ {
+@@ -9,7 +13,13 @@ int func_80010FB4(int index)
+     if (*state == 0) {
+         return 0;
+     }
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++    result = func_80010EF8(index);
++#else
+     result = func_80010EF8();
++#endif
+     if (result != 0) {
+         return result;
+     }
+diff --git a/src/game/update_object_variant.c b/src/game/update_object_variant.c
+index 1dc13c6..09fac80 100644
+--- a/src/game/update_object_variant.c
++++ b/src/game/update_object_variant.c
+@@ -3,14 +3,24 @@ typedef struct ObjectState {
+     int variant;
+ } ObjectState;
+ 
++#ifdef TARGET_WII
++extern void func_8000AA1C(void *);
++#else
+ extern void func_8000AA1C(void);
++#endif
+ extern void func_8000AB74(ObjectState *object);
+ 
+ void func_8000A9E0(ObjectState *object) {
+     register ObjectState *current __asm__("$3") = object;
+ 
+     if (object->variant == 0) {
++#ifdef TARGET_WII
++/* The N64 call passed nothing: the callee read the caller's own arguments,
++   still in a0/a1 (the ROM's code). Passed explicitly on the Wii. */
++        func_8000AA1C(object);
++#else
+         func_8000AA1C();
++#endif
+     } else {
+         __asm__("" : "=r"(current) : "0"(current));
+         func_8000AB74(current);
+diff --git a/src/game/update_spinning_marker.c b/src/game/update_spinning_marker.c
+index 0f71c60..ca3b389 100644
+--- a/src/game/update_spinning_marker.c
++++ b/src/game/update_spinning_marker.c
+@@ -21,7 +21,12 @@ extern s32 D_800549B8[];
+ extern void *func_8001E630(void);
+ extern void func_80047A38(void *, f32, f32, f32, f32, f32, f32, f32);
+ extern u8 *func_800197C8(s32);
++#ifdef TARGET_WII
++/* The vector's three floats, as o32 passed them (insert_fixed_depth_draw_node.c). */
++extern void *func_8000BDFC(void *, f32, f32, f32, void *, void *, s32);
++#else
+ extern void *func_8000BDFC(void *, Vec3f, void *, void *, s32);
++#endif
+ extern void func_800138FC(s32, s32, s32);
+ 
+ void func_80031D80(void) {
+@@ -29,7 +34,11 @@ void func_80031D80(void) {
+     D_800B9368 = func_8001E630();
+     func_80047A38(D_800B9368, 0.0f, 0.0f, (f32)D_80054814, 1.0f,
+                   D_800547CC.x, D_800547CC.y, D_800547CC.z);
++#ifdef TARGET_WII
++    func_8000BDFC(func_800197C8(D_8005480C) + 0x2C, ((f32 *)&D_80059D48)[0], ((f32 *)&D_80059D48)[1], ((f32 *)&D_80059D48)[2], D_80059CF0, D_800B9368, 0);
++#else
+     func_8000BDFC(func_800197C8(D_8005480C) + 0x2C, D_80059D48, D_80059CF0, D_800B9368, 0);
++#endif
+     if (D_800B9371 != 0) {
+         D_800B9371--;
+         if (D_800B9370 == 1) {
+diff --git a/src/runtime/formatted_output_core.c b/src/runtime/formatted_output_core.c
+index 19df5aa..01cf6f5 100644
+--- a/src/runtime/formatted_output_core.c
++++ b/src/runtime/formatted_output_core.c
+@@ -2,9 +2,16 @@
+  * Size: 0xC9C  Pipeline: KMC GCC 2.7.2 -O1 -G0 -mips3 -mgp32 -mfp32
+  * Confidence: medium */
+ 
++#ifdef TARGET_WII
++/* The callers' extra arguments travel in registers on the PowerPC, not in
++   the stack slots after the named ones: the real va_list. */
++typedef __builtin_va_list va_list; /* not <stdarg.h>: ultralib's MIPS one is first on the path */
++#define va_arg(ap, T) __builtin_va_arg(ap, T)
++#else
+ typedef char *va_list;
+ #define __va_rounded_size(T) (((sizeof(T) + sizeof(int) - 1) / sizeof(int)) * sizeof(int))
+ #define va_arg(AP, T) (*(T *)(void *)((AP = (char *)((__alignof__(T) > 4 ? ((int)(AP) + 7) & -8 : ((int)(AP) + 3) & -4) + __va_rounded_size(T))) - (sizeof(T) < 4 ? sizeof(T) : __va_rounded_size(T))))
++#endif
+ 
+ typedef unsigned char u8;
+ typedef signed char s8;
+@@ -145,7 +152,11 @@ s32 func_800398E0(char *buf, const char *fmt, va_list ap) {
+                 goto integer;
+             case 'c':
+                 s = D_800C3EA0;
++#ifdef TARGET_WII
++                *s = (char)va_arg(ap, int); /* a char argument is passed as an int */
++#else
+                 *s = va_arg(ap, char);
++#endif
+                 len = 1;
+                 goto emit;
+             case 's':
+diff --git a/src/runtime/random_number.c b/src/runtime/random_number.c
+index 8178347..4f0adf8 100644
+--- a/src/runtime/random_number.c
++++ b/src/runtime/random_number.c
+@@ -1,4 +1,10 @@
++#ifdef TARGET_WII
++/* The N64's own word (0x80056010, in the data image, which holds the same
++   start value), so that a test can peek it in both runs. */
++#define seed (*(volatile unsigned int *)0x80056010)
++#else
+ static unsigned int seed = 174823885;
++#endif
+ 
+ int func_80047C20(void)
+ {

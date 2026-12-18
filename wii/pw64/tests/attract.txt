@@ -1,0 +1,7 @@
+# covers: start-up, intro flight and the title screen with no input
+shot 100
+shot 300
+shot 500
+shot 700
+shot 900
+shot 1100

@@ -1,0 +1,101 @@
+# covers: Battle Race, 3 players in split screen: player count, every player's Controller Pak and Rumble Pak steps, character and board select, Rookie Mountain start and first stretch
+press 1650 4 START
+press 1720 3 A
+press 1745 2 DD
+press 1760 2 DD
+press 1790 3 A
+press 1790 3 A 2
+press 1790 3 A 3
+press 1850 3 A
+press 1850 3 A 2
+press 1850 3 A 3
+press 1910 3 A
+press 1910 3 A 2
+press 1910 3 A 3
+press 1970 3 A
+press 1970 3 A 2
+press 1970 3 A 3
+press 2030 3 A
+press 2030 3 A 2
+press 2030 3 A 3
+press 2090 3 A
+press 2090 3 A 2
+press 2090 3 A 3
+press 2130 3 DU
+press 2130 3 DU 2
+press 2130 3 DU 3
+press 2170 3 A
+press 2170 3 A 2
+press 2170 3 A 3
+press 2230 3 A
+press 2230 3 A 2
+press 2230 3 A 3
+press 2290 3 A
+press 2290 3 A 2
+press 2290 3 A 3
+press 2350 3 A
+press 2350 3 A 2
+press 2350 3 A 3
+press 2410 3 A
+press 2410 3 A 2
+press 2410 3 A 3
+press 2470 3 A
+press 2470 3 A 2
+press 2470 3 A 3
+press 2530 3 A
+press 2530 3 A 2
+press 2530 3 A 3
+press 2590 3 A
+press 2590 3 A 2
+press 2590 3 A 3
+press 2650 3 A
+press 2650 3 A 2
+press 2650 3 A 3
+press 2710 3 A
+press 2710 3 A 2
+press 2710 3 A 3
+press 2770 3 A
+press 2770 3 A 2
+press 2770 3 A 3
+press 2830 3 A
+press 2830 3 A 2
+press 2830 3 A 3
+press 2890 3 A
+press 2890 3 A 2
+press 2890 3 A 3
+press 2950 3 A
+press 2950 3 A 2
+press 2950 3 A 3
+press 3010 3 A
+press 3010 3 A 2
+press 3010 3 A 3
+press 3070 3 A
+press 3070 3 A 2
+press 3070 3 A 3
+press 3130 3 A
+press 3130 3 A 2
+press 3130 3 A 3
+press 3190 3 A
+press 3190 3 A 2
+press 3190 3 A 3
+press 3250 3 A
+press 3250 3 A 2
+press 3250 3 A 3
+press 3310 3 A
+press 3310 3 A 2
+press 3310 3 A 3
+press 3370 3 A
+press 3370 3 A 2
+press 3370 3 A 3
+shot 1820
+shot 1940
+shot 2120
+shot 2270
+shot 2420
+shot 2630
+shot 2900
+shot 2960
+shot 3080
+shot 3200
+shot 3320
+shot 3440

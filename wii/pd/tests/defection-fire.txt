@@ -1,0 +1,32 @@
+# covers: dataDyne Central: Defection, firing the Falcon 2 on the rooftop (Z): the gun, muzzle flash and impacts, then reloading (B)
+press 1300 3 START
+press 1500 3 A
+press 1650 3 A
+stick 1800 10 80 0
+stick 1860 10 80 0
+stick 1920 10 80 0
+press 2000 3 A
+press 2200 3 A
+press 2400 3 A
+stick 2550 3 0 -80
+press 2600 3 A
+press 2800 3 A
+press 3000 3 A
+press 3200 3 A
+press 3400 3 A
+press 3700 3 START
+press 4000 3 START
+press 4150 3 Z
+press 4200 3 Z
+press 4250 3 Z
+press 4300 3 Z
+press 4350 3 Z
+press 4500 3 B
+shot 4100
+shot 4152
+shot 4202
+shot 4255
+shot 4300
+shot 4400
+shot 4520
+shot 4600

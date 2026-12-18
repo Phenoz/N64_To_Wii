@@ -1,0 +1,69 @@
+# Findings of wii/tools/static_checks.py that were looked at and are fine.
+# Format: <check> <file> <symbol>   # why
+#
+# Most of these come from the decomp's own PC-port blocks: the check reads
+# the text, so it sees both sides of "#if defined(TARGET_PORT) ||
+# defined(TARGET_WII)". The Wii build takes the port's declarations (the
+# right types and counts, renamed with #define to adapters where the N64
+# code passed floats in integer registers). tools/port/abicheck.py, run on
+# the preprocessed Wii sources (NOTES.md), finds no float_int, void_used,
+# missing_args or noreturn_used left.
+
+# The #else (N64) side of port blocks; the Wii build declares these with
+# the definition's types (decomp-wii.patch, NOTES.md "ABI").
+param-type include/rw/abu_protos.h CQuaternion__Slerp:2
+param-type src/us/code/Anim/Anim.c CQuaternion__Slerp:2
+param-type src/us/code/Anim/Anim.c CVector3__Lerp:2
+param-type src/us/code/CGameObjectInstance/CGameObjectInstance.c CMtxF__SetRotateY:2
+param-type src/us/code/CGameObjectInstance/CGameObjectInstance.c CQuaternion__Slerp:2
+param-type src/us/code/CGameObjectInstance/CGameObjectInstance.c DLights_GetAtPoint:2
+param-type src/us/code/CGameObjectInstance/CGameObjectInstance.c DLights_GetAtPoint:3
+param-type src/us/code/CGameObjectInstance/CGameObjectInstance.c DLights_GetAtPoint:4
+param-type src/us/code/CParticle/CParticle.c CMtxF__SetRotateZ:2
+param-type src/us/code/EnemyAI/EnemyAI.c AI_SetTargetOverride:4
+param-type src/us/code/ImpactEvent/ImpactEvent.c CInstancePool__SpawnAnimInstance:5
+param-type src/us/code/PlatformCollide/PlatformCollide.c Sweep_HitCylinder:9
+param-type src/us/code/Turret/Turret.c CMtxF__RotateX:2
+param-type src/us/vm1/MantidQueen/MantidQueen.c AI_TurnHeadToTarget:3
+param-type src/us/vm1/Primagen/Primagen.c AI_TurnHeadToTarget:3
+arg-count include/rw/abu_protos.h CGameRegion__GetCeilingNormal
+arg-count src/us/code/CParticle/CParticle.c Random_Float
+arg-count src/us/code/CPathTrack/CPathTrack.c CScene__FindNearestPathPoint
+arg-count src/us/code/CScene/CScene.c Actors_GetLightVolumeFalloff
+dropped-arg src/us/code/CScene/CScene.c CScene__FlushDelayedEvents
+
+# Module 2 (vm2) is not built: the Wii build links module 1 only.
+param-type src/us/vm2/Primagen/Primagen_2.c AI_TurnHeadToTarget:3
+arg-count src/us/vm2/CPlayer/CPlayer_2.c CPlayer__PickSpawnPoint
+dropped-arg src/us/vm2/SceneLoad/SceneLoad_2.c CScene__FlushDelayedEvents_2
+
+# The N64 side of the patched sound calls: under TARGET_WII the declarations
+# take the definition's parameters and pass the register MIPS left there.
+arg-count src/us/code/CAudioWorld/CAudioWorld.c SndQueue_RequeueVoice
+arg-count src/us/code/CAudioWorld/CAudioWorld.c SndVoicePool_StopByFlags
+arg-count src/us/code/CAudioWorld/CAudioWorld.c SndVoicePool_StopByOwner
+arg-count src/us/code/CAudioWorld/CAudioWorld.c SndVoicePool_StopSound
+
+# The jump into the N64 boot code: the Wii VM_Initialize does not take it.
+dropped-arg src/us/code/VM/VM.c 0x80000400
+
+# A static inline fill() of AI.c's own, not VM.c's.
+arg-count src/us/code/AI/AI.c fill
+
+# The values go into u8 fields (m_MaxOpacity, m_FlashColor): truncated the same.
+param-type src/us/code/CPlayer/CPlayer.c CCamera__StartFlash:2
+param-type src/us/code/CPlayer/CPlayer.c CCamera__StartFlash:3
+param-type src/us/code/Pickup/Pickup.c CCamera__StartFlash:2
+
+# Comma expressions inside && / ||, which sequence them.
+arg-order src/us/code/CParticle/CParticle.c temp_v1
+arg-order src/us/code/EnemySwim/EnemySwim.c temp_v1
+
+# alLoadParam is a filter's setParam; the synthesizer ignores its result.
+no-return src/us/code/alAdpcmPull/alAdpcmPull.c alLoadParam
+# An initializer with no C callers; nothing reads a result.
+no-return src/us/code/CPlayer/CPlayer.c func_002551B8
+
+# Built with -fno-aggressive-loop-optimizations (Makefile).
+short-array src/us/code/CAudioWorld/CAudioWorld.c entries
+short-array src/us/code/CParticle/CParticle.c matrices

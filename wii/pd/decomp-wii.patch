@@ -1,0 +1,370 @@
+diff --git a/src/game/camdraw.c b/src/game/camdraw.c
+index 9a5e76aa7..418a7ffce 100644
+--- a/src/game/camdraw.c
++++ b/src/game/camdraw.c
+@@ -763,11 +763,15 @@ void func0f14a830(void)
+ 	}
+ }
+ 
++#ifndef TARGET_WII
++/* Unused, and filelist.c defines a function of the same name (the one that
++   is called): GCC's linker will not take both. */
+ struct textureconfig *phead_get_texture(s32 index)
+ {
+ 	struct perfecthead *head = phead_find(index);
+ 	return &head->fullsizetex;
+ }
++#endif
+ 
+ bool editor_get_unk0d4_00(void)
+ {
+diff --git a/src/game/menugfx.c b/src/game/menugfx.c
+index 537cb998b..e8ca55a36 100644
+--- a/src/game/menugfx.c
++++ b/src/game/menugfx.c
+@@ -74,6 +74,17 @@ void menugfx_create_blur(void)
+ 
+ 	main_override_variable("cccc", &cccc);
+ 
++#ifdef TARGET_WII
++	{
++		/* The Wii build never writes its frames to N64 memory: fill the
++		   framebuffer with the frame on screen before blurring it. */
++		extern void plat_gfx_read_shown(unsigned short *dst, int w, int h, int stride);
++		extern void plat_log(const char *fmt, ...);
++		plat_gfx_read_shown((unsigned short *) fb, vi_get_width(), vi_get_height(), vi_get_width());
++		plat_log("pd: menu background blurred from the %dx%d frame on screen", vi_get_width(), vi_get_height());
++	}
++#endif
++
+ 	for (dsty = 0; dsty < BLURIMG_HEIGHT; dsty++) {
+ 
+ 		for (dstx = 0; dstx < BLURIMG_WIDTH; dstx++) {
+diff --git a/src/lib/audiomgr.c b/src/lib/audiomgr.c
+index 464ddb827..c8824bd3f 100644
+--- a/src/lib/audiomgr.c
++++ b/src/lib/audiomgr.c
+@@ -116,23 +116,32 @@ void amgr_create(ALSynConfig *config)
+ 
+ #define ms *(((s32) ((f32) 44.1))&~0x7)
+ 
++/* The reverb tables below are arrays local to a block, and the synthesizer
++   config keeps pointers to them past the end of the block (n_alInit runs
++   after it). IDO left those stack slots alone; GCC reuses them. */
++#ifdef TARGET_WII
++#define AMGR_PARAMS static
++#else
++#define AMGR_PARAMS
++#endif
++
+ 	{
+-		s32 sp590[] = { 1, 132 ms,
++		AMGR_PARAMS s32 sp590[] = { 1, 132 ms,
+ 			// input output    fbcoef ffcoef gain   chorusrate chorusdepth filtercoef
+ 			0 ms,    123.8 ms, 19724, 0,     21503, 0,         0,          0,
+ 		};
+ 
+-		s32 sp568[] = { 1, 11 ms,
++		AMGR_PARAMS s32 sp568[] = { 1, 11 ms,
+ 			// input output  fbcoef ffcoef gain   chorusrate chorusdepth filtercoef
+ 			0 ms,    2.6 ms, 16384, 0,     32767, 7600,      7000,       0
+ 		};
+ 
+-		s32 sp540[] = { 1, 11 ms,
++		AMGR_PARAMS s32 sp540[] = { 1, 11 ms,
+ 			// input output  fbcoef ffcoef gain   chorusrate chorusdepth filtercoef
+ 			0 ms,    2.6 ms, 0,     24575, 32767, 380,       500,        0,
+ 		};
+ 
+-		s32 sp478[] = { 6, 156.2 ms,
++		AMGR_PARAMS s32 sp478[] = { 6, 156.2 ms,
+ 			// input output    fbcoef ffcoef  gain   chorusrate chorusdepth filtercoef
+ 			0 ms,    8.8 ms,   9830,  -9830,  0,     0,         0,          0,
+ 			9.8 ms,  40 ms,    9054,  -9830,  29964, 0,         0,          3018,
+@@ -142,34 +151,34 @@ void amgr_create(ALSynConfig *config)
+ 			0 ms,    148 ms,   13000, -13000, 0,     0,         0,          17664,
+ 		};
+ 
+-		s32 sp430[] = { 2, 55.6 ms,
++		AMGR_PARAMS s32 sp430[] = { 2, 55.6 ms,
+ 			// input output   fbcoef ffcoef  gain   chorusrate chorusdepth filtercoef
+ 			38.4 ms, 47.2 ms, 28994, 0,      23551, 0,         0,          31689,
+ 			0 ms,    33 ms,   24359, -19832, 32497, 0,         1,          26299,
+ 		};
+ 
+-		s32 sp3c8[] = { 3, 72 ms,
++		AMGR_PARAMS s32 sp3c8[] = { 3, 72 ms,
+ 			// input output   fbcoef ffcoef  gain  chorusrate chorusdepth filtercoef
+ 			0 ms,    8.8 ms,  9830,  -9830,  0,    0,         0,          0,
+ 			9.8 ms,  40 ms,   9054,  -9830,  5874, 0,         0,          3018,
+ 			19.8 ms, 63.8 ms, 16384, -16384, 6251, 0,         0,          4742,
+ 		};
+ 
+-		s32 sp360[] = { 3, 72 ms,
++		AMGR_PARAMS s32 sp360[] = { 3, 72 ms,
+ 			// input output   fbcoef ffcoef  gain  chorusrate chorusdepth filtercoef
+ 			0 ms,    8.8 ms,  9830,  -9830,  0,    0,         0,          0,
+ 			9.8 ms,  40 ms,   9054,  -9830,  5874, 0,         0,          3018,
+ 			19.8 ms, 63.8 ms, 16384, -16384, 6251, 0,         0,          4742,
+ 		};
+ 
+-		s32 sp2f8[] = { 3, 55 ms,
++		AMGR_PARAMS s32 sp2f8[] = { 3, 55 ms,
+ 			// input output   fbcoef ffcoef gain   chorusrate chorusdepth filtercoef
+ 			0 ms,    29.6 ms, 9830,  -9830, 0,     0,         0,          0,
+ 			10.4 ms, 20.8 ms, 3276,  -3276, 16383, 0,         0,          0,
+ 			0 ms,    33 ms,   5000,  0,     0,     0,         0,          20480,
+ 		};
+ 
+-		s32 sp270[] = { 4, 55 ms,
++		AMGR_PARAMS s32 sp270[] = { 4, 55 ms,
+ 			// input output   fbcoef ffcoef gain   chorusrate chorusdepth filtercoef
+ 			0 ms,    36.2 ms, 9830,  -9830, 0,     0,         0,          0,
+ 			12 ms,   29.6 ms, 3276,  -3276, 16383, 0,         0,          0,
+@@ -177,12 +186,12 @@ void amgr_create(ALSynConfig *config)
+ 			0 ms,    51.6 ms, 8000,  0,     0,     0,         0,          20480,
+ 		};
+ 
+-		s32 sp248[] = { 1, 110 ms,
++		AMGR_PARAMS s32 sp248[] = { 1, 110 ms,
+ 			// input output   fbcoef ffcoef gain   chorusrate chorusdepth filtercoef
+ 			0 ms,    98.4 ms, 12000, 0,     32767, 0,         0,          0,
+ 		};
+ 
+-		s32 params_bus0_4mb[] = { 4, 93.4 ms,
++		AMGR_PARAMS s32 params_bus0_4mb[] = { 4, 93.4 ms,
+ 			// input output  fbcoef ffcoef  gain   chorusrate chorusdepth filtercoef
+ 			4.8 ms, 9.8 ms,  9830,  -9830,  13444, 0,         0,          0,
+ 			11 ms,  35.2 ms, 16384, -16384, 6635,  0,         0,          0,
+@@ -190,12 +199,12 @@ void amgr_create(ALSynConfig *config)
+ 			0 ms,   81.4 ms, 18000, -18000, 0,     380,       10,         0,
+ 		};
+ 
+-		s32 params_bus1_4mb[] = { 1, 33 ms,
++		AMGR_PARAMS s32 params_bus1_4mb[] = { 1, 33 ms,
+ 			// input output   fbcoef ffcoef gain   chorusrate chorusdepth filtercoef
+ 			0 ms,    27.4 ms, 13108, 0,     29493, 0,         0,          0,
+ 		};
+ 
+-		s32 params_bus0_8mb[] = { 8, 176 ms,
++		AMGR_PARAMS s32 params_bus0_8mb[] = { 8, 176 ms,
+ 			// input output    fbcoef ffcoef  gain   chorusrate chorusdepth filtercoef
+ 			0 ms,    4.8 ms,   9830,  -9830,  0,     0,         0,          0,
+ 			4.8 ms,  9.8 ms,   9830,  -9830,  11140, 0,         0,          0,
+@@ -207,12 +216,12 @@ void amgr_create(ALSynConfig *config)
+ 			0 ms,    162.8 ms, 13000, -13000, 0,     380,       10,         0,
+ 		};
+ 
+-		s32	params_bus1_8mb[] = { 1, 66 ms,
++		AMGR_PARAMS s32	params_bus1_8mb[] = { 1, 66 ms,
+ 			// input output fbcoef ffcoef gain   chorusrate chorusdepth filtercoef
+ 			0 ms,    55 ms,  13108, 0,     29493, 0,         0,          0,
+ 		};
+ 
+-		s32	sp040[] = { 1, 8.2 ms,
++		AMGR_PARAMS s32	sp040[] = { 1, 8.2 ms,
+ 			// input output fbcoef ffcoef gain chorusrate chorusdepth filtercoef
+ 			0 ms,    0 ms,  0,     0,     0,   0,         0,          0,
+ 		};
+@@ -340,7 +349,11 @@ void amgr_handle_frame_msg(AudioInfo *info, AudioInfo *previnfo)
+ 
+ 	adma_begin_frame();
+ 
++#ifdef TARGET_WII
++	somevalue = osAiGetLength() / 4;
++#else
+ 	somevalue = IO_READ(OS_PHYSICAL_TO_K1(AI_LEN_REG)) / 4;
++#endif
+ 	datastart = g_AudioManager.ACMDList[var8005cf90];
+ 	outbuffer = (s16 *) osVirtualToPhysical(info->data);
+ 
+diff --git a/src/lib/boot.c b/src/lib/boot.c
+index 8bc461df2..9d6608719 100644
+--- a/src/lib/boot.c
++++ b/src/lib/boot.c
+@@ -101,6 +101,7 @@ void boot(void)
+ 	}
+ #endif
+ 
++#ifndef TARGET_WII
+ 	// Copy compressed .data and inflate segments
+ 	// .data is copied from ROM to 0x701eb000 - 0x70200000
+ 	// inflate is copied from ROM to 0x70200000 - 0x702013f0
+@@ -150,8 +151,18 @@ void boot(void)
+ 		g_StackRightAddrs[i] = NULL;
+ 	}
+ 
++#else
++	/* On the Wii, lib, .data and the game code are linked in place: nothing
++	   to copy or inflate, and no TLB. */
++	for (i = 0; i < ARRAYCOUNT(g_StackLeftAddrs); i++) {
++		g_StackLeftAddrs[i] = NULL;
++		g_StackRightAddrs[i] = NULL;
++	}
++#endif
++
+ 	osInitialize();
+ 
++#ifndef TARGET_WII
+ 	// Write all data memory cache into physical memory
+ 	osWritebackDCacheAll();
+ 
+@@ -167,6 +178,7 @@ void boot(void)
+ 	flags |= FPCSR_EV; // enable invalid operation
+ 
+ 	__osSetFpcCsr(flags);
++#endif
+ 
+ #if VERSION < VERSION_NTSC_1_0
+ 	var800902e4 = (void *) 0xbc000c02;
+diff --git a/src/lib/main.c b/src/lib/main.c
+index 26d74565b..fd45f621c 100644
+--- a/src/lib/main.c
++++ b/src/lib/main.c
+@@ -394,7 +394,11 @@ void main_init(void)
+ 	{
+ 		s32 numpages;
+ 		OSMesg receivedmsg = NULL;
++#ifdef TARGET_WII
++		static OSScMsg scdonemsg = { OS_SC_DONE_MSG }; /* see main_tick */
++#else
+ 		OSScMsg scdonemsg = { OS_SC_DONE_MSG };
++#endif
+ 		u8 scratch[1024 * 5];
+ #if PAL
+ 		u32 stack[2];
+@@ -533,7 +537,11 @@ void main_init(void)
+ 			&& joy_get_buttons(3, START_BUTTON) == 0) {
+ 		s32 numpages;
+ 		OSMesg receivedmsg = NULL;
++#ifdef TARGET_WII
++		static OSScMsg scdonemsg = { OS_SC_DONE_MSG }; /* see main_tick */
++#else
+ 		OSScMsg scdonemsg = { OS_SC_DONE_MSG };
++#endif
+ 		u8 scratch[1024 * 5];
+ 
+ 		g_DoBootPakMenu = false;
+@@ -1011,7 +1019,14 @@ void main_tick(void)
+ {
+ 	Gfx *gdl;
+ 	Gfx *gdlstart;
++#ifdef TARGET_WII
++	/* The scheduler sends a pointer to this when the task is done, and
++	   main_loop reads it after this function has returned: on the stack it
++	   was overwritten by then (the N64 got away with it). */
++	static OSScMsg msg = {OS_SC_DONE_MSG};
++#else
+ 	OSScMsg msg = {OS_SC_DONE_MSG};
++#endif
+ 	s32 i;
+ 
+ 	if (g_MainChangeToStageNum < 0 && g_MainNumGfxTasks < NUM_GFXTASKS) {
+diff --git a/src/lib/mp3.c b/src/lib/mp3.c
+index 813adaac3..5e7beabcb 100644
+--- a/src/lib/mp3.c
++++ b/src/lib/mp3.c
+@@ -28,6 +28,12 @@
+ #define N_EQPOWER_LENGTH 128
+ 
+ struct mp3vars g_Mp3Vars;
++
++#ifdef TARGET_WII
++/* Set when a file starts: the Wii build decodes the PCM itself (with
++   minimp3, in aMp3ExecDma's place) and restarts its decoder on it. */
++s32 g_Mp3WiiRestart;
++#endif
+ struct asistream *g_AsiStream;
+ 
+ void mp3_set_dma_func(void *fn);
+@@ -84,6 +90,9 @@ void mp3_play_file(s32 romaddr, s32 filesize)
+ 	g_Mp3Vars.romaddr = romaddr;
+ 	g_Mp3Vars.filesize = filesize;
+ 	g_Mp3Vars.dmaoffset = 0;
++#ifdef TARGET_WII
++	g_Mp3WiiRestart = 1;
++#endif
+ 	g_Mp3Vars.var8009c3e8 = 0;
+ 	g_Mp3Vars.currentvol = AL_VOL_FULL;
+ 	g_Mp3Vars.statetimer = 5;
+@@ -239,7 +248,13 @@ bool mp3_make_samples(s32 arg0, Acmd **cmd)
+ 				g_Mp3Vars.var8009c3c8 = sp58;
+ 
+ 				for (i = 0; i < numchannels; i++) {
++#ifdef TARGET_WII
++					/* var8009c3d4 is declared [1]; the second channel's entry
++					   is the next member. GCC would assume the index is 0. */
++					aMp3SetAddr((*cmd)++, osVirtualToPhysical(*(u32 **)((u8 *)&g_Mp3Vars + __builtin_offsetof(struct mp3vars, var8009c3d4) + i * sizeof(u32 *))));
++#else
+ 					aMp3SetAddr((*cmd)++, osVirtualToPhysical(g_Mp3Vars.var8009c3d4[i]));
++#endif
+ 					aMp3ExecDma((*cmd)++, g_Mp3Vars.var8009c3d8, osVirtualToPhysical(sp58));
+ 
+ 					sp58 += 580;
+@@ -385,7 +400,12 @@ s32 mp3_handle_dma(s32 arg0, u8 *dst, s32 len, s32 dmaoffset)
+ 	}
+ 
+ 	proc = n_syn->dma(&bufptr);
++#ifdef TARGET_WII
++	/* A physical address is not something the CPU can read through here. */
++	bufptr = (u8 *) PHYS_TO_K0(OS_K0_TO_PHYSICAL(proc(g_Mp3Vars.romaddr + g_Mp3Vars.dmaoffset, len, NULL)));
++#else
+ 	bufptr = (u8 *) OS_K0_TO_PHYSICAL(proc(g_Mp3Vars.romaddr + g_Mp3Vars.dmaoffset, len, NULL));
++#endif
+ 
+ 	bcopy(bufptr, dst, len);
+ 
+diff --git a/src/lib/sched.c b/src/lib/sched.c
+index 8a32c06c8..f3620055d 100644
+--- a/src/lib/sched.c
++++ b/src/lib/sched.c
+@@ -732,6 +732,18 @@ void __scExec(OSSched *sc, OSScTask *sp, OSScTask *dp)
+ 
+ 		sp->state &= ~(OS_SC_YIELD | OS_SC_YIELDED);
+ 
++#ifdef TARGET_WII
++		/* Tasks finish (and post their done events) inside
++		   osSpTaskStartGo here: record them as running first. */
++		sc->curRSPTask = sp;
++
++		if (sp->list.t.type != M_AUDTASK) {
++			sc->curRDPTask = dp;
++		}
++
++		osSpTaskLoad(&sp->list);
++		osSpTaskStartGo(&sp->list);
++#else
+ 		osSpTaskLoad(&sp->list);
+ 		osSpTaskStartGo(&sp->list);
+ 
+@@ -740,6 +752,7 @@ void __scExec(OSSched *sc, OSScTask *sp, OSScTask *dp)
+ 		if (sp->list.t.type != M_AUDTASK) {
+ 			sc->curRDPTask = dp;
+ 		}
++#endif
+ 	}
+ }
+ 
+diff --git a/src/lib/vminit.c b/src/lib/vminit.c
+index be0f31035..67f42b20a 100644
+--- a/src/lib/vminit.c
++++ b/src/lib/vminit.c
+@@ -199,6 +199,18 @@ void vm_init(void)
+ 
+ 	rzip_init();
+ 
++#ifdef TARGET_WII
++	/* The game code is ordinary Wii code: nothing to load or map. Keep the
++	   8 MB layout's arithmetic, so the heap ends where it does on the N64
++	   (g_VmMarker: the start of the unzipped game segment). */
++	{
++		u8 *stackstart = (u8 *) STACK_START;
++		g_Is4Mb = false;
++		g_VmMarker = (u8 *) ((uintptr_t) (stackstart - (u8 *) ALIGN64((uintptr_t) &_gameSegmentEnd - (uintptr_t) &_gameSegmentStart)) & 0xfffe0000);
++		return;
++	}
++#endif
++
+ 	if (osGetMemSize() <= 0x400000) {
+ 		g_Is4Mb = true;
+ 

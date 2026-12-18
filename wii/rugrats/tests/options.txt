@@ -1,0 +1,29 @@
+# covers: the Options page (Game Setup, the stick right, A): Sound and Music Volume, Hidden Squares switched On with the stick, Credits with A (they roll to the end and return), then B back to Game Setup
+press 760 4 A
+press 960 4 A
+stick 1010 4 70 0
+press 1040 4 A
+stick 1100 4 0 -70
+stick 1150 4 0 -70
+stick 1200 4 70 0
+stick 1250 4 0 -70
+press 1300 4 A
+press 3100 4 B
+shot 1000
+shot 1060
+shot 1120
+shot 1170
+shot 1220
+shot 1270
+shot 1320
+shot 1400
+shot 1500
+shot 1600
+shot 1800
+shot 2000
+shot 2200
+shot 2400
+shot 2600
+shot 2800
+shot 3000
+shot 3200

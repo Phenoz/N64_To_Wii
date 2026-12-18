@@ -1,0 +1,49 @@
+name: Bug report
+description: Something in a port behaves differently from the original game.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do **not** attach screenshots or videos of the game, ROMs or built files. Describe what you saw.
+  - type: input
+    id: game
+    attributes:
+      label: Game
+      placeholder: e.g. Banjo-Kazooie
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Version (commit)
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it happens
+      options:
+        - Real Wii
+        - Dolphin
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to get there
+      description: From the title screen, what to do to see the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What the original does, and what the port does instead
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: n64rt-log.txt (if any)
+      render: text

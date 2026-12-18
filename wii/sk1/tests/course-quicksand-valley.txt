@@ -1,0 +1,48 @@
+# covers: bonus course Quicksand Valley (unlocked on the save with pokeb): course select, start and first stretch
+pokeb 2100 800eca3b 01
+pokeb 2100 800eca3c 03
+press 1650 4 START
+press 1720 3 A
+press 1780 3 A
+press 1840 3 A
+press 1900 3 A
+press 1960 3 A
+press 2020 3 A
+press 2080 3 A
+press 2120 3 DU
+press 2160 3 A
+press 2220 3 A
+press 2280 3 A
+press 2340 3 A
+press 2400 3 A
+press 2450 2 DD
+press 2470 2 DD
+press 2490 2 DD
+press 2510 2 DD
+press 2530 2 DD
+press 2550 2 DD
+press 2610 3 A
+press 2670 3 A
+press 2730 3 A
+press 2790 3 A
+press 2850 3 A
+press 2910 3 A
+press 2970 3 A
+press 3030 3 A
+press 3090 3 A
+press 3150 3 A
+press 3210 3 A
+press 3270 3 A
+press 3330 3 A
+press 3390 3 A
+press 3450 3 A
+press 3510 3 A
+shot 2590
+shot 2660
+shot 2930
+shot 3020
+shot 3080
+shot 3140
+shot 3260
+shot 3380
+shot 3500

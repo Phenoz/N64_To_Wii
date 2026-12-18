@@ -1,0 +1,16 @@
+# Findings of wii/tools/static_checks.py that were looked at and are fine.
+# Format: <check> <file> <symbol>   # why
+
+# The original passes five words (lw a2/a3 from 0x80056DBC/0x80056DC0, the
+# fifth, 0x80056DC4, on the stack): the decomp's u64 D_80056DBC is the width
+# and height. The declaration has no parameters, so cast_calls.py lays the
+# call out as o32's argument words: (x, y, 32, 32, texture), as on the N64.
+arg-count src/main/func_8001F0B4.c func_80020700
+
+# Units of libultra and libaudio the port does not build (the runtime's
+# alInit and alClose, libaudio's alLoadParam under the runtime's mixer,
+# newlib's sprintf).
+arg-count src/main/func_8003D534.c alSynNew
+arg-count src/main/func_8003D4FC.c func_80048BB8
+no-return src/main/unit_8003D608.c alLoadParam
+stack-varargs src/main/func_800494AC.c func_800494AC

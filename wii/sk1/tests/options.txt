@@ -1,0 +1,19 @@
+# covers: Options from the title screen: the multiplayer settings (laps, shops and coins on the course)
+press 1620 2 DD
+press 1640 2 DD
+press 1680 4 A
+press 1760 3 A
+press 1830 3 A
+press 1900 3 A
+press 1970 3 A
+press 2040 3 A
+press 2110 3 A
+press 2180 3 A
+press 2250 3 A
+press 2320 3 A
+press 2390 3 A
+press 2460 3 A
+shot 1640
+shot 1720
+shot 1800
+shot 2000

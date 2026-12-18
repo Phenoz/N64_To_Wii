@@ -1,0 +1,178 @@
+# Tony Hawk's Pro Skater: porting notes
+
+Decomp: github.com/andrewnakas/thps64, commit 82558fd (2026-10-24), CC0
+(its `port/` also has MIT code from the Pilotwings 64 recomp, which the Wii
+build does not use). Version: US V1.1 (`NTFE`), SHA-1
+4900b6c92fb8df1765e91e891dccc525bb102fe1, 12 MiB. It was never on the Wii's
+Virtual Console. The decomp is cloned to `thps-decomp/` (git-ignored).
+
+Status (2026-12-05): in Dolphin it boots through the Expansion Pak and
+Controller Pak notices, the logos and the attract demo, and goes through
+the menus into Free Skate in the warehouse, matching the original
+(`tests/README.md`: `boot`, `demo`, `menus`, `freeskate`). Not tried on a
+Wii.
+
+## Is it complete enough?
+
+Yes, for a port. 2,511 of its 2,512 functions are C:
+- 2,449 match the original byte for byte (`src/funcs/`).
+- 62 do not match, but have C that does the same thing (`src/nonmatching/`).
+  Each was checked block by block against the original assembly. The
+  decomp's own "playable decompiled build" runs all 62 from C, and in
+  Mupen its screenshots match the original's from boot through the title
+  and the attract demo. Gameplay with input was not covered. Each file's
+  `NON_MATCHING:` note says what differs. Usually it's only register
+  allocation; a few are a switch laid out differently.
+- The one function without C is libgcc's `__udivdi3`, which the Wii's
+  libgcc provides.
+
+The 62 are where a port bug is most likely. If something misbehaves, check
+them first: `tools/nm_bisect.py` in the decomp finds which one.
+
+## Intake (PORTING.md, step 0)
+
+| Question | Answer |
+|---|---|
+| Graphics microcode | F3DEX2 (`gspF3DEX2_NoN_fifo`, and `_xbus`): the runtime's main one |
+| OS layer | libultra in the boot segment (0x80000400..0x80012F10, built with IDO, not decompiled: it is Nintendo's library). The game calls 75 functions there. 72 are named libultra, libc and libaudio functions (`config/n64sym_boot.txt`): the runtime has them. Three are unnamed: `func_80000B08(dst?, src, size)`, probably the ERZ unpacker; `func_8000C140(buf)`, a Controller Pak call made before `osPfsInitPak`; `func_8001062C(char *, void *)`. Identify them from the ROM's assembly |
+| Audio | n_audio (`n_aspMain`) with libmus (`alHeapInit`, `_doModFunc`): `audio_naudio.c`, as Harvest Moon |
+| Compression | Nearly the whole ROM is in "ERZ" blocks, Edge of Reality's renamed RNC ProPack (methods 1 and 2). The game code itself is 14 ERZ chunks the boot unpacks to 0x80016AC0. The Wii needs a C RNC unpacker: Turok 2's decomp has one (`port/assets/rnc.c`, CC0) |
+| Overlays | None: one game image, 0x80016AC0 + 0xDF9A0 (rodata, then text 0x800223C0..0x800C0E1C, then data), BSS to 0x800FC8C5 |
+| Memory | Uses the Expansion Pak (8 MB) if present ("Expansion Pak found"); runs in 4 MB too |
+| Saves | Controller Pak (`osPfs*`) and the Rumble Pak (`osMotor*`): contpak.c with libultra's pak code |
+| Language | C, plus 17 files of C++ (`/* compiler: cc1plus */`): constructors only, no compiler vtables. The game's own vtables (GCC 2.x layout: delta, index, function) are written out in C and live in its data |
+| Region | US V1.1 |
+
+## The build: as BattleTanx
+
+Each function is its own file, named by address, and globals are named by
+address too (`D_800DC950`). There is no linked ELF. So it gets the
+BattleTanx plan (`wii/bt1/NOTES.md`): a same-address image.
+`tools/build_main.py` in the decomp rebuilds the game image (`main.bin`)
+from the ROM. Load it at 0x80016AC0, which is above the Wii's exception
+vectors and libogc's globals, and put each `D_8XXXXXXX` at its address.
+Function pointers in data and the vtables point at N64 code addresses: write
+a branch to the Wii function at each function's address
+(`config/functions.csv` lists all 2,512).
+
+## Compile check (2026-12-05)
+
+All 2,511 files compile with `powerpc-eabi-gcc -O2 -std=gnu89` (C) or
+`powerpc-eabi-g++ -fpermissive` (the 17 C++ files), each through
+`wii/tools/unpin.py`. unpin.py now also drops MIPS `.set noreorder`
+directives (7 files). `decomp-wii.patch` handles two non-matching
+functions that keep PlayStation leftovers:
+- func_8005D0B0 reads GTE registers (`mfc2 $25..$27`) and func_8006F574
+  writes them (`ctc2 $5..$7`). The N64 has no GTE, so on the VR4300 these
+  only reach the COP2 latch. The Wii keeps a variable for it,
+  `thps_cop2_latch`, to be defined in `wii/thps/thps_stubs.c`.
+- func_8006F574 also reads its caller's `$fp` register, which stands in
+  for a screen position the PlayStation code computed and the N64 code
+  never sets (3D text entries). The patch reads `thps_caller_fp`. **Open:**
+  find in the ROM's assembly what its callers leave in `$fp`, and set
+  `thps_caller_fp` to that. Text drawn in 3D will be misplaced until then.
+
+## The port (2026-12-05)
+
+Built as BattleTanx (`wii/bt1/NOTES.md`): the Makefile compiles every decomp
+file, `gen_syms.py` places each `D_8XXXXXXX` at its address and writes the
+branch table, and `thps_stubs.c` stands in for the boot segment:
+- `thps_entry` unpacks the 14 ERZ chunks of the game image from the ROM
+  (table at 0x13B14) to 0x80016AC0 with `rnc.c` (Turok 2's decomp, CC0,
+  which also takes the `ERZ` tag), writes a branch at each N64 function
+  address, and calls the game's entry, `func_800C0480`. The decomp has no
+  C for that one (it sits after `func_800C03CC` in `functions.csv`); it is
+  written from the ROM's code.
+- The three unnamed boot functions: 0x80000B08 is the ERZ unpacker
+  (`thps_unpack`), 0x8000C140 the old `osPfsRepairId`, 0x8001062C an empty
+  debug print. libultra's sprintf (0x800057E4) is `thps_sprintf`.
+- `func_8006F574`, the PlayStation text routine that reads its caller's
+  `$fp` (above), is never called: no call, pointer or address of it exists
+  in the game, so `thps_caller_fp` is never read.
+
+Bugs found so far, all fixed in `decomp-wii.patch` (under `TARGET_WII`)
+unless said otherwise:
+- **Matrices finished by the next local.** The level's piece matrices
+  (`func_80037DC8`) are declared `f32 mtx[4][3]`; the translation row is
+  `copy`, the next local on the original's stack (`copy = pos`). On the Wii
+  the row came from the scale vector instead, every piece was moved to
+  (1/16, 1/16, 1/16), and the attract demo showed the skater on a grey
+  background (1,431 of 2,014 triangles off screen). `func_80034C44` does
+  the same with `f32 m[12]` and `pos`. Both get a whole 4 x 4 matrix with
+  the row written in. Two 15-float frame structs (`func_80025430`,
+  `func_80027644`) get the 16th float the identity function writes.
+  `func_8003460C`, which places the level's objects (the sawhorse, the
+  plank and sawdust patches, the boxes), does it with `u8 mtx[0x30]` and
+  `save`: in free skate they were drawn at the origin, or not at all.
+- **Rotation angles passed as integer bits.** `func_80023058` builds an
+  object's rotation from three angles; it declares the rotation functions
+  `(void *, s32)` and passes each angle's bits. MIPS passes a float that
+  follows a pointer in an integer register, so that worked; the PowerPC
+  reads the angle from a float register, which held something else, and the
+  objects spun about tilted axes (a crate stack became one large tilted
+  crate beside the skater). `gen_float_wrappers.py` missed these: the
+  rotation functions return a pointer to an array, `f32 (*f(...))[4]`,
+  which its parser did not read, so they had no definition and no wrapper.
+  It reads that form now (four more wrappers, `func_80023058`,
+  `func_800240A0`, `func_80037300`; BattleTanx: Global Assault's are
+  unchanged), and so does static_checks' `param-type`.
+- **Arguments walked from the stack.** `func_8009BD70` and `func_800AA5E4`
+  read their variable arguments with a pointer past the last named one, as
+  the MIPS stack lays them out; they use `<stdarg.h>` on the Wii. The first
+  passed sprintf a number as its format. So did the main menu builder
+  `func_8003C1A4` (text and value pairs after the count): the menu had one
+  item of garbage text instead of six. And three sound functions,
+  `func_800AA1E8`, `func_800AA354` and `func_800AA4A0`, with a home-made
+  `va_start` (sound ids picked from the caller's frame). `static_checks.py`
+  now reports these (`stack-varargs`).
+- **A local returned by address.** The skater update functions
+  (`func_800543F8`, `func_80052828`) have an inline helper that returns
+  `&r`, its own local, and the caller copies from it. On the N64 the value
+  was still on the stack; GCC returns a null pointer, and the port crashed
+  as the level started (invalid reads at 0, 4, 8). The local is static on
+  the Wii. `static_checks.py` reports these (`local-addr`).
+- **ultralib's `<stdarg.h>` in the stubs.** `thps_stubs.c` is compiled with
+  ultralib's headers, whose `<stdarg.h>` is the MIPS one (a `char *` list);
+  newlib's `vsprintf` then read its argument list from the arguments
+  themselves (invalid reads at 0xA, the SFX level, and at 0x43300000).
+  `thps_sprintf` uses the compiler's `__builtin_va_list` (thps_stubs.c).
+- **Arguments left in registers** (static_checks `arg-count`, 70 calls).
+  Most are C++ constructors calling a base constructor with `this` still in
+  a0, or wrappers passing their own arguments on. On the Wii that works only
+  while GCC happens not to reuse the register. Each call now passes them;
+  callers that did not declare the parameters they pass on gained them.
+  Two passed real values the decomp dropped: `func_80024BC4` copies the
+  matrix its caller gives in a1 (it copied from a null pointer), and
+  `func_800543F8` passes the bonus to `func_800696B0` (which keeps it as a
+  best score). `func_80042168` is sprintf returning its buffer; it is a
+  variadic function on the Wii. `func_80062EBC`'s callers leave junk in
+  a0-a2 and nothing reads them: it passes zeros. `checks-reviewed.txt` has
+  the rest (struct returns, which both CPUs pass the same way).
+- **More of them, through `f()` declarations** (33 calls). The check now
+  counts the arguments of calls through unprototyped declarations too.
+  `func_800A9958`, which starts a sound, called `func_800A9D64()` with
+  nothing: sounds checked a table at address 1 once a level ran (58
+  invalid reads). `func_80082AC4` passes zeros to `func_80062A90`, as
+  `func_80062EBC` does.
+- **Declarations with more parameters than the definition.**
+  `func_800A85C8` takes 15; its six callers declare 16, with floats where it
+  takes integer bits. `gen_float_wrappers.py --extra` now wraps these too.
+- **Runtime: a TMEM load dropped whole when a later one overlapped it.**
+  The spray off the board in the wet corner loads 1 KB at TMEM word 0 for
+  a texture that uses the first half, then a second texture at word 0x40,
+  and draws with both. The runtime dropped the first load as soon as the
+  second overlapped it, the draw lost its texture and came out as a white
+  quad on the floor. A load now cuts short an earlier one that starts
+  below it, as TMEM keeps those words (`gfx_f3dex2.c`, `cmd_load`).
+- **Constructors.** g++ gives a constructor no assembler name, so
+  `func_8007CD00` calls the one at 0x8007C68C by hand.
+- **Structs by value.** `func_800A3750` takes a struct by value, which
+  MIPS passes in argument slots and the PowerPC by address; the Wii build
+  takes the words separately.
+
+## Next
+
+1. Career mode: a goal, a tape, the save to the Controller Pak (`pak` in a
+   test script), loading it again.
+2. Two players with two controllers (split screen).
+3. The strict pass on more tests, then the Wii (`wii/HARDWARE-TESTS.md`).

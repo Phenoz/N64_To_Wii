@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>Harvest Moon 64</name>
+  <coder>n64toWii</coder>
+  <version>0.1</version>
+  <short_description>Native port (needs your own ROM)</short_description>
+  <long_description>A native Wii build of the Harvest Moon 64 decompilation. It contains no ROM data: put your own US ROM (.z64) on the SD card as  n64wii/hm64/hm64.z64
+
+Settings menu: HOME on a Wii Remote or Classic Controller, or L + R + Z on a GameCube pad (video output, picture shape, game speed, exit).
+
+Saves are written to  n64wii/hm64/hm64.sra
+
+Controls: GameCube pad, Classic Controller, Wii Remote + Nunchuk, or a Wii Remote held sideways.</long_description>
+  <ahb_access/>
+</app>

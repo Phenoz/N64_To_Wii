@@ -1,0 +1,742 @@
+/*
+ * Software replacement for the N64 audio synthesizer (libultra n_audio).
+ *
+ * The game's music driver (libmus) is compiled unchanged; it talks to the
+ * synthesizer through the n_alSyn* voice API. On N64 those calls end up as
+ * command lists for the RSP audio microcode. Here they drive a small C mixer
+ * instead: VADPCM / raw 16-bit sample decoding straight from the ROM image,
+ * pitch resampling, volume ramps, panning and a reverb send.
+ *
+ * Volume, pan and effect curves follow n_env.c so loudness matches.
+ *
+ * This file is compiled against the N64 headers. The platform pulls audio
+ * with n64rt_audio_render().
+ */
+#include <ultra64.h>
+#ifdef N64RT_AUDIO_CLASSIC
+/* Classic audio library (alSyn*, alAudioFrame): the game runs its own audio
+   thread, which asks for a frame of samples each retrace and queues it on the
+   audio interface. See the classic section at the end of this file. */
+#include <libaudio.h>
+typedef ALVoice N_ALVoice;
+#else
+#include <n_libaudio_sc.h>
+#include <n_libaudio_sn_sc.h>
+#include <nusys.h>
+#include <nualstl_n.h>
+#endif
+
+#include "plat.h"
+
+#define MAX_VOICES 32
+#define CHUNK 256
+#define FRAC_ONE 0x10000
+
+/* Sample rate the synthesizer runs at. Sample pitches and the music driver's
+   callback period are relative to it. */
+static int synthRate = 32000;
+
+#ifndef N64RT_AUDIO_CLASSIC
+/* ------------------------------------------------------------------ */
+/* NuSystem audio globals the game and libmus expect                    */
+/* ------------------------------------------------------------------ */
+
+u32 nuAuFrameCounter = 0;
+ALHeap nuAuHeap;
+NUAuSeqPlayer nuAuSeqPlayer[4];
+ALBankFile *nuAuSeqBank_ptr;
+ALBankFile *nuAuSndBank_ptr = NULL;
+ALSndId *nuAuSndId = NULL;
+u8 nuAuTaskStop = 1;
+u8 nuAuPreNMI = 0;
+NUAuPreNMIFunc nuAuPreNMIFunc = NULL;
+
+/* No RSP reading sample pointers behind the CPU's back, no interrupt masking. */
+void osWritebackDCacheAll(void) {}
+OSIntMask osSetIntMask(OSIntMask mask) { return mask; }
+
+void nuAuPreNMIProc(NUScMsg mesg_type, u32 frameCounter) {
+    (void)mesg_type;
+    (void)frameCounter;
+}
+#endif
+
+/* ------------------------------------------------------------------ */
+/* Voices                                                               */
+/* ------------------------------------------------------------------ */
+
+typedef struct {
+    int allocated;
+    int playing;
+
+    /* sample source */
+    const u8 *data;
+    int adpcm;
+    const s16 *book;
+    int order;
+    int npredictors;
+    u32 total; /* samples in the wave */
+    u32 loopStart, loopEnd, loopCount;
+    const s16 *loopState;
+
+    /* decoder state */
+    u32 pos; /* index of the next sample to produce */
+    u32 nextFrame;
+    int decIdx;
+    s16 dec[16];
+    int ended;
+
+    /* resampler */
+    s32 s0, s1;
+    u32 frac;
+    u32 step;
+
+    /* envelope */
+    s32 volume; /* after the loudness curve, 0..32767 */
+    int pan;    /* 0..127 */
+    int fxMix;  /* 0..127 */
+    float curL, curR, incL, incR;
+    float tgtL, tgtR;
+    int rampLeft;
+} Voice;
+
+static Voice voices[MAX_VOICES];
+static ALPlayer *players;
+static s32 curSamples;
+
+/* Equal-power curve, as in n_env.c. */
+static const s16 eqpower[128] = {
+    32767, 32764, 32757, 32744, 32727, 32704, 32677, 32644, 32607, 32564, 32517, 32464, 32407,
+    32344, 32277, 32205, 32127, 32045, 31958, 31866, 31770, 31668, 31561, 31450, 31334, 31213,
+    31087, 30957, 30822, 30682, 30537, 30388, 30234, 30075, 29912, 29744, 29572, 29395, 29214,
+    29028, 28838, 28643, 28444, 28241, 28033, 27821, 27605, 27385, 27160, 26931, 26698, 26461,
+    26220, 25975, 25726, 25473, 25216, 24956, 24691, 24423, 24151, 23875, 23596, 23313, 23026,
+    22736, 22442, 22145, 21845, 21541, 21234, 20924, 20610, 20294, 19974, 19651, 19325, 18997,
+    18665, 18331, 17993, 17653, 17310, 16965, 16617, 16266, 15913, 15558, 15200, 14840, 14477,
+    14113, 13746, 13377, 13006, 12633, 12258, 11881, 11503, 11122, 10740, 10357, 9971,  9584,
+    9196,  8806,  8415,  8023,  7630,  7235,  6839,  6442,  6044,  5646,  5246,  4845,  4444,
+    4042,  3640,  3237,  2833,  2429,  2025,  1620,  1216,  810,   405,   0
+};
+
+static Voice *voice_of(N_ALVoice *v) { return (Voice *)v->pvoice; }
+
+static inline s32 clamp16(s32 x) {
+    if (x > 32767) return 32767;
+    if (x < -32768) return -32768;
+    return x;
+}
+
+/* Sample data lives in the ROM (the wave bank is never copied to RAM). */
+#ifdef N64RT_SAMPLE_BASE
+/* Games whose wave tables hold offsets from a ROM address in a variable of
+   theirs, which their own DMA routine adds (Turok 2: gAudioRomBase, the
+   sample data's start, in __amDMA). */
+extern s32 N64RT_SAMPLE_BASE;
+#endif
+static const u8 *sample_ptr(u32 base) {
+    /* The cartridge's bus address (KSEG1 0xB0000000 or physical
+       0x10000000), as BattleTanx's wave tables have: a ROM offset. */
+    if ((base & 0xF0000000u) == 0xB0000000u || (base & 0xF0000000u) == 0x10000000u) base &= 0x0FFFFFFFu;
+    else if (base >= 0x80000000u) return (const u8 *)base;
+#ifdef N64RT_SAMPLE_BASE
+    else base += (u32)N64RT_SAMPLE_BASE;
+#endif
+    if (base >= plat_rom_size) return NULL;
+    return plat_rom + base;
+}
+
+static void decode_frame(Voice *v) {
+    const u8 *p = v->data + 9 * v->nextFrame++;
+    int scale = p[0] >> 4;
+    int pred = p[0] & 0xF;
+    const s16 *bk;
+    s32 ix[16];
+    s32 hist[2];
+    int i, j, half;
+
+    if (pred >= v->npredictors) pred = 0;
+    bk = v->book + pred * v->order * 8;
+
+    for (i = 0; i < 8; i++) {
+        s32 hi = p[1 + i] >> 4, lo = p[1 + i] & 0xF;
+        if (hi & 8) hi -= 16;
+        if (lo & 8) lo -= 16;
+        ix[i * 2] = hi << scale;
+        ix[i * 2 + 1] = lo << scale;
+    }
+
+    hist[0] = v->dec[14];
+    hist[1] = v->dec[15];
+    for (half = 0; half < 2; half++) {
+        const s32 *in = ix + half * 8;
+        s16 *out = v->dec + half * 8;
+        const s16 *last = bk + (v->order - 1) * 8;
+        for (i = 0; i < 8; i++) {
+            s32 acc = in[i] << 11;
+            if (v->order == 2) {
+                acc += bk[i] * hist[0] + bk[8 + i] * hist[1];
+            } else if (v->order == 1) {
+                acc += bk[i] * hist[1];
+            }
+            for (j = 0; j < i; j++) acc += last[i - 1 - j] * in[j];
+            out[i] = clamp16(acc >> 11);
+        }
+        hist[0] = out[6];
+        hist[1] = out[7];
+    }
+}
+
+static s32 next_sample(Voice *v) {
+    s32 s;
+    if (v->ended) return 0;
+    if (v->loopCount != 0 && v->pos >= v->loopEnd) {
+        v->pos = v->loopStart;
+        if (v->loopCount != 0xFFFFFFFFu) v->loopCount--;
+        if (v->adpcm) {
+            /* The loop state is the decoded frame containing the loop start. */
+            int i;
+            for (i = 0; i < 16; i++) v->dec[i] = v->loopState[i];
+            v->decIdx = v->loopStart & 0xF;
+            v->nextFrame = (v->loopStart >> 4) + 1;
+        }
+    }
+    if (v->pos >= v->total) {
+        v->ended = 1;
+        return 0;
+    }
+    if (v->adpcm) {
+        if (v->decIdx == 16) {
+            decode_frame(v);
+            v->decIdx = 0;
+        }
+        s = v->dec[v->decIdx++];
+    } else {
+        const u8 *p = v->data + v->pos * 2;
+        s = (s16)((p[0] << 8) | p[1]);
+    }
+    v->pos++;
+    return s;
+}
+
+/* See plat.h. */
+int n64rt_audio_pan_mode;
+int n64rt_audio_fx = 1;
+
+static void set_targets(Voice *v, int rampSamples) {
+    int pan = v->pan;
+    if (n64rt_audio_pan_mode == 1) {
+        pan = 64;
+    } else if (n64rt_audio_pan_mode == 2) {
+        pan = ((pan - 64) >> 1) + 64;
+    }
+    v->tgtL = (float)((v->volume * eqpower[pan]) >> 15);
+    v->tgtR = (float)((v->volume * eqpower[127 - pan]) >> 15);
+    if (rampSamples <= 0) {
+        v->curL = v->tgtL;
+        v->curR = v->tgtR;
+        v->rampLeft = 0;
+    } else {
+        v->incL = (v->tgtL - v->curL) / rampSamples;
+        v->incR = (v->tgtR - v->curR) / rampSamples;
+        v->rampLeft = rampSamples;
+    }
+}
+
+static void stop_voice(Voice *v) {
+    v->playing = 0;
+    /* n_env.c resets the envelope on stop: the next note ramps up from 0. */
+    v->volume = 0;
+    v->curL = v->curR = v->tgtL = v->tgtR = 0;
+    v->rampLeft = 0;
+    v->frac = 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Synthesizer API used by libmus                                       */
+/* ------------------------------------------------------------------ */
+
+void n_alSynAddPlayer(ALPlayer *client) {
+    client->samplesLeft = curSamples;
+    client->next = players;
+    players = client;
+}
+
+void n_alSynRemovePlayer(ALPlayer *client) {
+    ALPlayer **pp;
+    for (pp = &players; *pp; pp = &(*pp)->next) {
+        if (*pp == client) {
+            *pp = client->next;
+            return;
+        }
+    }
+}
+
+s32 n_alSynAllocVoice(N_ALVoice *voice, ALVoiceConfig *vc) {
+    int i;
+    voice->priority = vc->priority;
+    voice->unityPitch = vc->unityPitch;
+    voice->fxBus = vc->fxBus;
+    voice->table = NULL;
+    voice->pvoice = NULL;
+    for (i = 0; i < MAX_VOICES; i++) {
+        Voice *v = &voices[i];
+        if (!v->allocated) {
+            bzero(v, sizeof(*v));
+            v->allocated = 1;
+            v->pan = 64;
+            v->step = FRAC_ONE;
+            voice->pvoice = (void *)v;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void n_alSynFreeVoice(N_ALVoice *voice) {
+    Voice *v = voice_of(voice);
+    if (v) {
+        v->allocated = 0;
+        v->playing = 0;
+        voice->pvoice = NULL;
+    }
+}
+
+void n_alSynStartVoice(N_ALVoice *voice, ALWaveTable *w) {
+    Voice *v = voice_of(voice);
+    if (!v) return;
+    voice->table = w;
+
+    v->playing = 0;
+    v->data = sample_ptr((u32)w->base);
+    if (v->data == NULL) return;
+    v->loopStart = v->loopEnd = v->loopCount = 0;
+    v->loopState = NULL;
+    if (w->type == AL_ADPCM_WAVE) {
+        ALADPCMBook *book = w->waveInfo.adpcmWave.book;
+        ALADPCMloop *loop = w->waveInfo.adpcmWave.loop;
+        v->adpcm = 1;
+        v->book = book->book;
+        v->order = book->order;
+        v->npredictors = book->npredictors;
+        v->total = (u32)(w->len / 9) * 16;
+        if (v->order < 1 || v->order > 2) return;
+        if (loop) {
+            v->loopStart = loop->start;
+            v->loopEnd = loop->end;
+            v->loopCount = loop->count;
+            v->loopState = loop->state;
+        }
+    } else {
+        ALRawLoop *loop = w->waveInfo.rawWave.loop;
+        v->adpcm = 0;
+        v->total = (u32)w->len / 2;
+        if (loop) {
+            v->loopStart = loop->start;
+            v->loopEnd = loop->end;
+            v->loopCount = loop->count;
+        }
+    }
+    if (v->loopEnd > v->total || v->loopStart >= v->loopEnd) v->loopCount = 0;
+#ifdef N64RT_AUDIO_TRACE
+    {
+        static int n;
+        if (n++ < 30)
+            plat_log("VOICE base %p len %d type %d order %d npred %d loop %u-%u x%d pitch %d",
+                     w->base, (int)w->len, w->type, v->adpcm ? v->order : -1, v->adpcm ? v->npredictors : -1,
+                     (unsigned)v->loopStart, (unsigned)v->loopEnd, (int)v->loopCount, (int)(v->step * 100 / FRAC_ONE));
+    }
+#endif
+
+    v->pos = 0;
+    v->nextFrame = 0;
+    v->decIdx = 16;
+    bzero(v->dec, sizeof(v->dec));
+    v->ended = 0;
+    v->frac = 0;
+    v->s0 = next_sample(v);
+    v->s1 = next_sample(v);
+    v->playing = 1;
+}
+
+void n_alSynStopVoice(N_ALVoice *voice) {
+    Voice *v = voice_of(voice);
+    if (v) stop_voice(v);
+}
+
+void n_alSynSetVol(N_ALVoice *voice, s16 volume, ALMicroTime t) {
+    Voice *v = voice_of(voice);
+    if (!v) return;
+    /* Non-linear mapping "to give something close to loudness" (n_env.c). */
+    v->volume = ((s32)volume * (s32)volume) >> 15;
+    set_targets(v, (s32)((float)t * synthRate / 1000000.0f + 0.5f));
+}
+
+void n_alSynSetPan(N_ALVoice *voice, u8 pan) {
+    Voice *v = voice_of(voice);
+    if (!v) return;
+    v->pan = pan > 127 ? 127 : pan;
+    set_targets(v, v->rampLeft > 0 ? v->rampLeft : 64);
+}
+
+void n_alSynSetFXMix(N_ALVoice *voice, u8 fxmix) {
+    Voice *v = voice_of(voice);
+    if (!v) return;
+    v->fxMix = fxmix > 127 ? 127 : fxmix;
+}
+
+void n_alSynSetPitch(N_ALVoice *voice, f32 pitch) {
+    Voice *v = voice_of(voice);
+    if (!v) return;
+    if (pitch < 0.0f) pitch = 0.0f;
+    if (pitch > 2.0f) pitch = 2.0f; /* the RSP resampler's limit */
+    v->step = (u32)(pitch * FRAC_ONE);
+}
+
+/* ------------------------------------------------------------------ */
+/* Reverb                                                               */
+/* ------------------------------------------------------------------ */
+
+/*
+ * The game runs libultra's AL_FX_BIGROOM. This is a plain feedback network
+ * with similar delay lengths and decay rather than a port of that effect:
+ * four parallel damped combs into two all-passes.
+ */
+#define NCOMB 4
+#define NAP 2
+static const int combLen[NCOMB] = { 1687, 2053, 2389, 2741 };
+static const int apLen[NAP] = { 347, 113 };
+static float combBuf[NCOMB][2741];
+static float combLp[NCOMB];
+static int combPos[NCOMB];
+static float apBuf[NAP][347];
+static int apPos[NAP];
+
+static float reverb_tick(float in) {
+    float out = 0.0f;
+    int i;
+    for (i = 0; i < NCOMB; i++) {
+        float y = combBuf[i][combPos[i]];
+        combLp[i] = y * 0.6f + combLp[i] * 0.4f;
+        combBuf[i][combPos[i]] = in + combLp[i] * 0.72f;
+        if (++combPos[i] >= combLen[i]) combPos[i] = 0;
+        out += y;
+    }
+    out *= 0.25f;
+    for (i = 0; i < NAP; i++) {
+        float d = apBuf[i][apPos[i]];
+        float y = d - 0.5f * out;
+        apBuf[i][apPos[i]] = out + 0.5f * y;
+        if (++apPos[i] >= apLen[i]) apPos[i] = 0;
+        out = y;
+    }
+    return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Mixing                                                               */
+/* ------------------------------------------------------------------ */
+
+/* Integer mixing: on the Wii's CPU every int/float conversion goes through
+   memory (no direct instruction), and the float version did one per voice
+   per sample, the busiest code in a Diddy Kong Racing race. Gains and ramps
+   are fixed point here (gain Q8 of the voice's 0..32767 volume, the effect
+   sends Q15 as eqpower), the same products as before up to rounding. */
+static s32 mixL[CHUNK], mixR[CHUNK], mixWet[CHUNK];
+
+static void mix_voice(Voice *v, int n) {
+    s32 dryQ = eqpower[v->fxMix];
+    s32 wetQ = n64rt_audio_fx ? eqpower[127 - v->fxMix] : 0;
+    s32 gl = (s32)(v->curL * 256.0f), gr = (s32)(v->curR * 256.0f);
+    s32 il = (s32)(v->incL * 256.0f), ir = (s32)(v->incR * 256.0f);
+    int ramping = v->rampLeft > 0;
+    int i;
+    for (i = 0; i < n; i++) {
+        s32 smp = v->s0 + (((v->s1 - v->s0) * (s32)(v->frac >> 1)) >> 15);
+        s32 l = (smp * (gl >> 8)) >> 15;
+        s32 r = (smp * (gr >> 8)) >> 15;
+        mixL[i] += (l * dryQ) >> 15;
+        mixR[i] += (r * dryQ) >> 15;
+        mixWet[i] += ((l + r) * wetQ) >> 16;
+
+        if (v->rampLeft > 0) {
+            if (--v->rampLeft == 0) {
+                gl = (s32)(v->tgtL * 256.0f);
+                gr = (s32)(v->tgtR * 256.0f);
+            } else {
+                gl += il;
+                gr += ir;
+            }
+        }
+        v->frac += v->step;
+        while (v->frac >= FRAC_ONE) {
+            v->frac -= FRAC_ONE;
+            v->s0 = v->s1;
+            v->s1 = next_sample(v);
+        }
+    }
+    if (ramping) {
+        /* The ramp's position, back in the voice's own units. */
+        if (v->rampLeft == 0) {
+            v->curL = v->tgtL;
+            v->curR = v->tgtR;
+        } else {
+            v->curL = gl * (1.0f / 256.0f);
+            v->curR = gr * (1.0f / 256.0f);
+        }
+    }
+}
+
+static void mix_chunk(s16 *out, int n) {
+    int i;
+    for (i = 0; i < n; i++) mixL[i] = mixR[i] = mixWet[i] = 0;
+    for (i = 0; i < MAX_VOICES; i++) {
+        Voice *v = &voices[i];
+        if (v->allocated && v->playing) {
+            if (v->ended && v->s0 == 0 && v->s1 == 0) continue;
+            mix_voice(v, n);
+        }
+    }
+    for (i = 0; i < n; i++) {
+        s32 rv = (s32)reverb_tick((float)mixWet[i]);
+        out[i * 2] = clamp16(mixL[i] + rv);
+        out[i * 2 + 1] = clamp16(mixR[i] + rv);
+    }
+}
+
+/* For a hang report: the synthesizer's clock and its players. */
+#ifdef N64RT_AUDIO_CLASSIC
+static unsigned int ring_fill(void);
+static s32 lastFrameLen;
+static unsigned int frameCalls, frameDone;
+#endif
+void n64rt_audio_report(void) {
+    ALPlayer *p;
+    int n = 0;
+    plat_report("  synthesizer: %d samples mixed", (int)curSamples);
+#ifdef N64RT_AUDIO_CLASSIC
+    plat_report("  synthesizer: last frame %d samples, output ring %u frames, frames started %u finished %u",
+                (int)lastFrameLen, ring_fill(), frameCalls, frameDone);
+#endif
+    for (p = players; p && n < 8; p = p->next, n++)
+        plat_report("  synthesizer player %p: due at %d", (void *)p, (int)p->samplesLeft);
+}
+
+/* Run the music driver's callbacks and mix `frames` stereo frames. */
+static void render_frames(short *out, int frames) {
+    if (players == NULL) {
+        bzero(out, frames * 2 * sizeof(short));
+        return;
+    }
+    while (frames > 0) {
+        int n = frames < CHUNK ? frames : CHUNK;
+        ALPlayer *p;
+        /* Run the music driver's callbacks that are due, as n_alAudioFrame does. */
+        for (p = players; p; p = p->next) {
+            int guard = 0;
+            while (p->samplesLeft - curSamples <= 0 && guard++ < 8) {
+                ALMicroTime us = (*p->handler)(p->clientData);
+                p->samplesLeft += (s32)((float)us * synthRate / 1000000.0f + 0.5f);
+            }
+            if (p->samplesLeft - curSamples < n) n = p->samplesLeft - curSamples;
+        }
+        if (n <= 0) n = 1;
+        mix_chunk(out, n);
+        out += n * 2;
+        frames -= n;
+        curSamples += n;
+    }
+}
+
+#ifndef N64RT_AUDIO_CLASSIC
+void n64rt_audio_render(short *out, int frames) {
+    render_frames(out, frames);
+    nuAuFrameCounter++;
+}
+
+/* ------------------------------------------------------------------ */
+/* NuSystem audio manager                                               */
+/* ------------------------------------------------------------------ */
+
+void nuAuStlMgrInit(void *heap_ptr, u32 size, ALSynConfig *synConfig) {
+    nuAuTaskStop = NU_AU_TASK_RUN;
+    alHeapInit(&nuAuHeap, heap_ptr, size);
+    synConfig->heap = &nuAuHeap;
+    synConfig->outputRate = synthRate;
+    plat_log("n64rt audio: synthesizer ready, %d Hz, heap %p (%u bytes)", synthRate, heap_ptr,
+             (unsigned)size);
+}
+#else
+/* ------------------------------------------------------------------ */
+/* Classic audio library                                                */
+/* ------------------------------------------------------------------ */
+
+/*
+ * On the N64 the game's audio thread calls alAudioFrame() each retrace to get
+ * a command list, the RSP turns that into samples in outBuf, and the buffer
+ * is queued on the audio interface with osAiSetNextBuffer(). Here
+ * alAudioFrame() mixes the samples into outBuf directly and returns a
+ * one-command list so the game still schedules its (empty) task and queues
+ * the buffer. Queued buffers go into a ring that the platform's audio output
+ * drains, resampled from the game's rate to the Wii's 32 kHz. osAiGetLength()
+ * reports how much is waiting, which is what paces the game's audio thread.
+ */
+#define RING_FRAMES 8192 /* power of two */
+static short ring[RING_FRAMES * 2];
+static volatile unsigned int ringHead, ringTail; /* in frames; head = next write */
+static unsigned int ringFrac;                    /* resampling position, 16.16 */
+static short lastOut[2];
+
+static unsigned int ring_fill(void) { return (ringHead - ringTail) & (RING_FRAMES - 1); }
+
+static s32 lastFrameLen;
+static unsigned int frameCalls, frameDone;
+Acmd *alAudioFrame(Acmd *cmdList, s32 *cmdLen, s16 *outBuf, s32 outLen) {
+    lastFrameLen = outLen;
+    frameCalls++;
+    render_frames(outBuf, outLen);
+    frameDone++;
+    cmdList->words.w0 = 0; /* A_SPNOOP */
+    cmdList->words.w1 = 0;
+    *cmdLen = 1;
+    return cmdList + 1;
+}
+
+u32 osAiGetLength(void) { return ring_fill() * 4; }
+#ifdef N64RT_AI_FIFO_STATUS
+/* "FIFO full" once two of the game's buffers are waiting, as the N64's
+   audio interface holds two: for games that make audio frames until it is
+   full (Turok 2's __amMain), which never stop otherwise. */
+static unsigned int aiLastFrames;
+static unsigned int aiPlayed; /* frames played since the last AI event */
+extern void n64rt_ai_event(void);
+u32 osAiGetStatus(void) {
+    unsigned int fill = ring_fill();
+    u32 status = 0;
+    if (fill > 0) status |= 1u << 30; /* AI_STATUS_DMA_BUSY */
+    if (aiLastFrames != 0 && fill >= 2 * aiLastFrames) status |= 1u << 31; /* AI_STATUS_FIFO_FULL */
+    return status;
+}
+#else
+/* Never "FIFO full": osAiSetNextBuffer reports a busy interface itself. */
+u32 osAiGetStatus(void) { return 0; }
+#endif
+s32 osAiSetFrequency(u32 hz) {
+    synthRate = (int)hz;
+    plat_log("n64rt audio: synthesizer at %u Hz", (unsigned)hz);
+    return (s32)hz;
+}
+s32 osAiSetNextBuffer(void *buf, u32 bytes) {
+    const short *src = (const short *)buf;
+    unsigned int frames = bytes / 4, i;
+#ifdef N64RT_AI_FIFO_STATUS
+    aiLastFrames = frames;
+#endif
+    if (frames > RING_FRAMES - 1 - ring_fill()) return -1; /* interface busy */
+    for (i = 0; i < frames; i++) {
+        unsigned int w = (ringHead + i) & (RING_FRAMES - 1);
+        ring[w * 2] = src[i * 2];
+        ring[w * 2 + 1] = src[i * 2 + 1];
+    }
+    ringHead = (ringHead + frames) & (RING_FRAMES - 1);
+    return 0;
+}
+
+/* Platform audio output: 32 kHz stereo, pulled from the ring. */
+void n64rt_audio_render(short *out, int frames) {
+    unsigned int step = (unsigned int)(((unsigned long long)synthRate << 16) / 32000);
+    int i;
+#ifdef N64RT_AI_FIFO_STATUS
+    unsigned int tail0 = ringTail, posted = 0;
+#endif
+    for (i = 0; i < frames; i++) {
+        if (ring_fill() >= 2) {
+            unsigned int t = ringTail, n = (t + 1) & (RING_FRAMES - 1);
+            int f = (int)(ringFrac >> 1);
+            lastOut[0] = (short)(ring[t * 2] + (((ring[n * 2] - ring[t * 2]) * f) >> 15));
+            lastOut[1] = (short)(ring[t * 2 + 1] + (((ring[n * 2 + 1] - ring[t * 2 + 1]) * f) >> 15));
+            ringFrac += step;
+            ringTail = (t + (ringFrac >> 16)) & (RING_FRAMES - 1);
+            ringFrac &= 0xFFFF;
+        } else {
+            /* Underrun: fade the held sample out instead of clicking. */
+            lastOut[0] -= lastOut[0] / 16;
+            lastOut[1] -= lastOut[1] / 16;
+        }
+        out[i * 2] = lastOut[0];
+        out[i * 2 + 1] = lastOut[1];
+    }
+#ifdef N64RT_AI_FIFO_STATUS
+    /* One AI event per game buffer played (at most two at a time, as the
+       N64's FIFO holds two). */
+    aiPlayed += (ringTail - tail0) & (RING_FRAMES - 1);
+    while (aiLastFrames != 0 && aiPlayed >= aiLastFrames && posted < 2) {
+        aiPlayed -= aiLastFrames;
+        posted++;
+        n64rt_ai_event();
+    }
+    if (aiPlayed > 2 * aiLastFrames) aiPlayed = 0;
+#endif
+}
+
+void alSynAddPlayer(ALSynth *s, ALPlayer *client) { (void)s; n_alSynAddPlayer(client); }
+s32 alSynAllocVoice(ALSynth *s, ALVoice *v, ALVoiceConfig *vc) { (void)s; return n_alSynAllocVoice(v, vc); }
+void alSynFreeVoice(ALSynth *s, ALVoice *v) { (void)s; n_alSynFreeVoice(v); }
+void alSynStartVoice(ALSynth *s, ALVoice *v, ALWaveTable *w) { (void)s; n_alSynStartVoice(v, w); }
+void alSynStopVoice(ALSynth *s, ALVoice *v) { (void)s; n_alSynStopVoice(v); }
+void alSynSetVol(ALSynth *s, ALVoice *v, s16 vol, ALMicroTime delta) { (void)s; n_alSynSetVol(v, vol, delta); }
+void alSynSetPitch(ALSynth *s, ALVoice *v, f32 ratio) { (void)s; n_alSynSetPitch(v, ratio); }
+void alSynSetPan(ALSynth *s, ALVoice *v, ALPan pan) { (void)s; n_alSynSetPan(v, pan); }
+void alSynSetFXMix(ALSynth *s, ALVoice *v, u8 fxmix) { (void)s; n_alSynSetFXMix(v, fxmix); }
+/* libultra's sequence and sound players (Pilotwings 64) start voices with
+   all their parameters at once. */
+void alSynStartVoiceParams(ALSynth *s, ALVoice *v, ALWaveTable *w, f32 pitch, s16 vol, ALPan pan, u8 fxmix,
+                           ALMicroTime t) {
+    (void)s;
+    n_alSynSetPitch(v, pitch);
+    n_alSynSetVol(v, vol, t);
+    n_alSynSetPan(v, pan);
+    n_alSynSetFXMix(v, fxmix);
+    n_alSynStartVoice(v, w);
+}
+/* Voices are never stolen here (the mixer has more than the game asks for). */
+void alSynSetPriority(ALSynth *s, ALVoice *v, s16 priority) { (void)s; (void)v; (void)priority; }
+
+void alHeapInit(ALHeap *hp, u8 *base, s32 len) {
+    hp->base = hp->cur = base;
+    hp->len = len;
+    hp->count = 0;
+}
+void *alHeapDBAlloc(u8 *file, s32 line, ALHeap *hp, s32 num, s32 size) {
+    s32 bytes = (num * size + 15) & ~15;
+    u8 *p = NULL;
+    (void)file; (void)line;
+    if (hp->cur + bytes <= hp->base + hp->len) {
+        p = hp->cur;
+        hp->cur += bytes;
+    }
+    return p;
+}
+void alLink(ALLink *element, ALLink *after) {
+    element->next = after->next;
+    element->prev = after;
+    if (after->next) after->next->prev = element;
+    after->next = element;
+}
+void alUnlink(ALLink *element) {
+    if (element->next) element->next->prev = element->prev;
+    if (element->prev) element->prev->next = element->next;
+}
+void alInit(ALGlobals *g, ALSynConfig *c) {
+    g->drvr.outputRate = c->outputRate;
+    g->drvr.heap = c->heap;
+    synthRate = c->outputRate;
+}
+void alClose(ALGlobals *g) { (void)g; }
+#endif
+
+int n64rt_audio_active_voices(void) {
+    int i, n = 0;
+    for (i = 0; i < MAX_VOICES; i++)
+        if (voices[i].allocated && voices[i].playing && !voices[i].ended) n++;
+    return n;
+}

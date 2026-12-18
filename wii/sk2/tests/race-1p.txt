@@ -1,0 +1,49 @@
+# covers: Battle mode, 1 player against the CPU: menus, character select, Sunny Mountain start and first stretch
+press 1250 4 START
+stick 1300 6 0 -80
+press 1320 3 A
+press 1400 3 A
+press 1470 3 A
+press 1530 3 A
+press 1590 3 A
+press 1650 3 A
+press 1710 3 A
+press 1770 3 A
+press 1830 3 A
+press 1890 3 A
+press 1950 3 A
+press 2010 3 A
+press 2070 3 A
+press 2130 3 A
+press 2190 3 A
+press 2250 3 A
+press 2310 3 A
+press 2370 3 A
+press 2430 3 A
+press 2490 3 A
+press 2550 3 A
+press 2610 3 A
+press 2670 3 A
+press 2730 3 A
+press 2790 3 A
+press 2850 3 A
+shot 1450
+shot 1600
+shot 1750
+shot 1900
+shot 1960
+shot 2020
+shot 2080
+shot 2140
+shot 2200
+shot 2260
+shot 2320
+shot 2380
+shot 2440
+shot 2500
+shot 2560
+shot 2620
+shot 2680
+shot 2740
+shot 2800
+shot 2860

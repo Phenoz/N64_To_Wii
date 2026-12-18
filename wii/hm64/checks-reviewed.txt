@@ -1,0 +1,6 @@
+# Findings of wii/tools/static_checks.py that were looked at and are fine.
+# Format: <check> <file> <symbol>   # why
+
+# The naming screen calls loadCutscene() for cutscenes 651 and up; the missing
+# morningVisit argument is only read for farm visits (100-299).
+arg-count src/game/namingScreen.c loadCutscene

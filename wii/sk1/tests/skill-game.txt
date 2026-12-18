@@ -1,0 +1,38 @@
+# covers: Skill Game from the game menu: course and board select, a Speed Game run on Rookie Mountain
+press 1650 4 START
+press 1720 3 A
+press 1780 3 A
+press 1840 3 A
+press 1900 3 A
+press 1960 3 A
+press 2020 3 A
+press 2080 3 A
+press 2120 3 DU
+press 2160 3 A
+press 2220 3 A
+press 2280 3 A
+press 2340 3 A
+press 2440 2 DD
+press 2490 3 A
+press 2560 3 A
+press 2630 3 A
+press 2700 3 A
+press 2770 3 A
+press 2840 3 A
+press 2910 3 A
+press 2980 3 A
+press 3050 3 A
+press 3120 3 A
+press 3190 3 A
+press 3260 3 A
+press 3330 3 A
+press 3400 3 A
+press 3470 3 A
+shot 2420
+shot 2500
+shot 2660
+shot 2820
+shot 2980
+shot 3140
+shot 3300
+shot 3460

@@ -1,0 +1,165 @@
+diff --git a/src/main/func_80005700.c b/src/main/func_80005700.c
+index eb6bf29..cf5418f 100644
+--- a/src/main/func_80005700.c
++++ b/src/main/func_80005700.c
+@@ -13,8 +13,17 @@ void func_80005700(void) {
+     s32 sp10;
+ 
+     sp10 = D_8006DCF8;
++#ifdef TARGET_WII
++    /* Frames still being drawn: the counts are other threads' (GCC read
++       them once and looped for ever). */
++    while (*(volatile s32 *)&D_800BEDE4 != 0 && (u32)*(volatile s32 *)&D_800B96AC < 100) {
++        extern void plat_sleep_us(unsigned int us);
++        plat_sleep_us(200);
++    }
++#else
+     while (D_800BEDE4 != 0 && (u32)D_800B96AC < 100) {
+     }
++#endif
+     func_8000B978();
+     D_800B9CF4 = func_8000B924(sp10);
+     func_80006828(D_8006DCF4, D_800B9CF4, sp10);
+diff --git a/src/main/func_8000648C.c b/src/main/func_8000648C.c
+index 3871079..955b0a4 100644
+--- a/src/main/func_8000648C.c
++++ b/src/main/func_8000648C.c
+@@ -16,8 +16,19 @@ void func_8000648C(void) {
+     s8 pad0;
+ 
+     while (D_800BEDE4 < 2 && D_800B9D04 == 0) {
++#ifdef TARGET_WII
++        /* The retrace count is the main thread's (func_800065D4): read it
++           each time round (GCC read it once and looped for ever), and sleep
++           meanwhile so that the test runner's fast-forward sees the game
++           idle. */
++        while (D_800B3CB8 > *(volatile u32 *)&D_800B96AC) {
++            extern void plat_sleep_us(unsigned int us);
++            plat_sleep_us(200);
++        }
++#else
+         while (D_800B3CB8 > D_800B96AC) {
+         }
++#endif
+         D_800B96B4 = D_800B96AC;
+         D_800B96AC = 0;
+         if (D_800B96B4 == 0) {
+diff --git a/src/main/func_800067D8.c b/src/main/func_800067D8.c
+index 1d4067e..ad413bf 100644
+--- a/src/main/func_800067D8.c
++++ b/src/main/func_800067D8.c
+@@ -7,5 +7,13 @@ void func_800067D8(s32 arg0) {
+     sp10 = 0;
+     while (1) {
+         func_8000648C();
++#ifdef TARGET_WII
++        /* Two frames waiting to be drawn, or the controllers being read: on
++           the N64 this thread spun; let the others run. */
++        {
++            extern void plat_sleep_us(unsigned int us);
++            plat_sleep_us(200);
++        }
++#endif
+     }
+ }
+diff --git a/src/main/func_80006BFC.c b/src/main/func_80006BFC.c
+index 28ecd9d..a5dd17c 100644
+--- a/src/main/func_80006BFC.c
++++ b/src/main/func_80006BFC.c
+@@ -18,7 +18,14 @@ typedef struct {
+ 
+ extern EntryA D_8004BBA0[];
+ extern EntryB D_800B99A0[];
++#ifdef TARGET_WII
++/* A table read straight from the cartridge (0xB0000000 + ROM offset, the
++   PI bus): the runtime's copy of the ROM. */
++extern const unsigned char *plat_rom;
++#define D_B025D810 ((const Range *)(plat_rom + 0x25D810))
++#else
+ extern Range D_B025D810[];
++#endif
+ extern s32 D_800B619C;
+ extern s32 D_800B9540;
+ extern s32 D_800B9980;
+diff --git a/src/main/func_8000A664.c b/src/main/func_8000A664.c
+index db25212..cc425a9 100644
+--- a/src/main/func_8000A664.c
++++ b/src/main/func_8000A664.c
+@@ -4,6 +4,11 @@ typedef signed int s32;
+ typedef struct {
+     /* 0x00 */ s32 value;
+     /* 0x04 */ s32 kind;
++#ifdef TARGET_WII
++    /* The tasks return three words (struct n64dk_r12), copied whole into
++       this; on the N64 the third went into pad0 below. */
++    /* 0x08 */ s32 unk_08;
++#endif
+ } Result;
+ 
+ typedef struct Task {
+diff --git a/src/main/func_8000BBA8.c b/src/main/func_8000BBA8.c
+index 4c80ee2..2acd457 100644
+--- a/src/main/func_8000BBA8.c
++++ b/src/main/func_8000BBA8.c
+@@ -18,8 +18,17 @@ void func_80033CBC(void);
+ void func_8000BBA8(void) {
+     s8 pad0;
+ 
++#ifdef TARGET_WII
++    /* Frames still being drawn: the counts are other threads' (GCC read
++       them once and looped for ever). */
++    while (*(volatile s32 *)&D_800BEDE4 != 0 && (u32)*(volatile s32 *)&D_800B96AC < 100) {
++        extern void plat_sleep_us(unsigned int us);
++        plat_sleep_us(200);
++    }
++#else
+     do {
+     } while (D_800BEDE4 != 0 && (u32)D_800B96AC < 100);
++#endif
+     D_800BCD54 = 2;
+     func_800339E8();
+     func_800174DC();
+diff --git a/src/main/func_8000EE78.c b/src/main/func_8000EE78.c
+index 92af21e..88be136 100644
+--- a/src/main/func_8000EE78.c
++++ b/src/main/func_8000EE78.c
+@@ -27,8 +27,17 @@ void func_8000EE78(void) {
+ 
+     D_800BCD54 = 3;
+     D_800B8298 = D_80000B8C;
++#ifdef TARGET_WII
++    /* Frames still being drawn: the counts are other threads' (GCC read
++       them once and looped for ever). */
++    while (*(volatile s32 *)&D_800BEDE4 != 0 && (u32)*(volatile s32 *)&D_800B96AC < 100) {
++        extern void plat_sleep_us(unsigned int us);
++        plat_sleep_us(200);
++    }
++#else
+     do {
+     } while (D_800BEDE4 != 0 && (u32)D_800B96AC < 100);
++#endif
+     func_800174DC();
+     func_8002FE70();
+     func_80006B28();
+diff --git a/src/main/func_80026EB4.c b/src/main/func_80026EB4.c
+index 3fa89da..1293cea 100644
+--- a/src/main/func_80026EB4.c
++++ b/src/main/func_80026EB4.c
+@@ -22,8 +22,17 @@ void func_80033334(void);
+ void func_80026EB4(void) {
+     s32 i;
+ 
++#ifdef TARGET_WII
++    /* Frames still being drawn: the counts are other threads' (GCC read
++       them once and looped for ever). */
++    while (*(volatile s32 *)&D_800BEDE4 != 0 && (u32)*(volatile s32 *)&D_800B96AC < 100) {
++        extern void plat_sleep_us(unsigned int us);
++        plat_sleep_us(200);
++    }
++#else
+     do {
+     } while (D_800BEDE4 != 0 && (u32)D_800B96AC < 100);
++#endif
+     func_80005700();
+     D_800BCD54 = 7;
+     for (i = 0; i < 3; i++) {

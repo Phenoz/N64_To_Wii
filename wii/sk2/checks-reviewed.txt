@@ -1,0 +1,25 @@
+# Findings of wii/tools/static_checks.py that were looked at and are fine.
+# Format: <check> <file> <symbol>   # why
+
+# Cutscene editor (debug tool), only reachable with its own overlay loaded.
+overlay-call src/cutscene/cutscene_manager.c writeTextGridText
+# Fixed in decomp-wii.patch: under TARGET_WII the name maps to the race table.
+overlay-call src/race/ai_pathfinding.c gShortcutChanceByMemoryPool
+# Race AI tables: only used during races, when .race is loaded.
+overlay-call src/race/hit_reactions.c gAIPlayerParams
+# Course setup: each call is in its own course's case (decomp-wii.patch).
+overlay-call src/race/race_hud.c initSunnyMountainChairLiftTask
+overlay-call src/race/race_hud.c initRotatingPlatformTask
+overlay-call src/race/race_hud.c initStarlightHighwayBuildingTask
+overlay-call src/race/race_hud.c initSpeedCrossRotatingSky
+overlay-call src/race/race_session.c initTrainingInstructionTask
+# The function loads its overlay first (LOAD_OVERLAY) and then schedules this.
+overlay-call src/story/map_init.c initPlayer3CharacterSelectIndicator
+overlay-call src/ui/player_select.c initPlayerSelectSprites
+# Debug input handler (cutscene_sound.c), never reached in normal play.
+arg-count include/effects/fan_effect.h playFanSoundOnChannel0
+# The one caller casts and passes the player under TARGET_WII (decomp-wii.patch).
+arg-count include/levels/ice_land_boss.h updateIceLandBossPositionAndTrackCollision
+# OSThread of the music thread: a tentative (common) definition, so it gets no
+# section of its own to place. Only the runtime's thread shim touches it.
+placement - audioThread

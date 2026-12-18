@@ -1,0 +1,27 @@
+# covers: the Ancient Lake race on the game-time clock (clockstep): menus, the start and driving (A held), compared at equal game time
+clockstep sLogicUpdateRate
+press 700 3 START
+press 1100 3 A
+press 1500 3 A
+press 1900 3 A
+press 2300 3 A
+press 2500 3 A
+press 2900 3 A
+stick 3060 40 0 -80
+press 3300 3 A
+press 3700 3 A
+press 4100 3 A
+press 4500 3 A
+press 4900 3 A
+press 5400 1800 A
+shot 3280
+shot 3600
+shot 4000
+shot 4400
+shot 4800
+shot 5200
+shot 5600
+shot 6000
+shot 6400
+shot 6800
+shot 7200

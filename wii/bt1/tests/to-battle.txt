@@ -1,0 +1,29 @@
+# covers: START at the title, B at "No Controller Pak", then A through the menus that follow (frames are retraces)
+press 300 6 START
+press 400 6 START
+press 500 6 START
+press 700 6 B
+press 900 6 A
+press 1050 6 A
+press 1200 6 A
+press 1350 6 A
+press 1500 6 A
+press 1650 6 A
+press 1800 6 A
+press 1950 6 A
+press 2100 6 A
+press 2250 6 A
+press 2400 6 A
+shot 800
+shot 950
+shot 1100
+shot 1250
+shot 1400
+shot 1550
+shot 1700
+shot 1850
+shot 2000
+shot 2150
+shot 2300
+shot 2450
+shot 2600

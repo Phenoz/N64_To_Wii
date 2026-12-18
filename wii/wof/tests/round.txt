@@ -1,0 +1,111 @@
+# covers: a round of play: Spin, the wheel spun with A ($400), S picked on the letter board (two: $800), Buy a Vowel: E ($550), Solve: UNDERPASS typed in letter by letter and accepted; the second round (LANDMARK) opens with the computer players' turns (a spin, R called)
+press 700 6 START
+# The same first puzzle on both sides (boot.txt).
+poke 1090 xseed.0 a6b9acd
+press 1100 6 A
+# The first turn (the original reaches it at 1900, the port at 1700: the
+# original loads the show behind a black screen). Spin, then A spins.
+press 2100 6 A
+# The wheel's speed is 100 + guRandom() % 40 at the A, + guRandom() % 10
+# when it starts turning. Between the two the original draws once more (a
+# peg's click as the wheel is pulled back, at its 30 steps a second), the
+# port does not: so the port takes the seed's 2nd number, the original its
+# 3rd. Consecutive numbers alternate odd and even, so the two speeds always
+# differ; this seed gives 1, 8, 9: 109 in the port, 110 in the original,
+# both landing on the $400 wedge.
+poke 2390 xseed.0 5abf8c60
+press 2400 6 A
+# The letter board, cursor on G: down to T, left to S.
+press 2750 6 DD
+press 2800 6 DL
+press 2850 6 A
+# Buy a Vowel; the cursor on G again: left twice to E.
+press 3300 6 DD
+press 3350 6 A
+press 3450 6 DL
+press 3500 6 DL
+press 3550 6 A
+# Solve (down twice from Spin), the cursor on G: type U N D R P A into the
+# blanks of _ _ _ E _ _ _ S S, then A to submit.
+press 4300 6 DD
+press 4350 6 DD
+press 4400 6 A
+press 4500 6 DD
+press 4525 6 DR
+press 4550 6 A
+press 4575 6 DR
+press 4600 6 DR
+press 4625 6 DR
+press 4650 6 DR
+press 4675 6 DR
+press 4700 6 DR
+press 4725 6 A
+press 4750 6 DU
+press 4775 6 DR
+press 4800 6 DR
+press 4825 6 DR
+press 4850 6 A
+press 4875 6 DD
+press 4900 6 DR
+press 4925 6 A
+press 4950 6 DL
+press 4975 6 DL
+press 5000 6 A
+press 5025 6 DU
+press 5050 6 DL
+press 5075 6 DL
+press 5100 6 A
+press 5150 6 A
+# The wedge the wheel stopped on (D_800BEDA8, 0-23), then the banked
+# totals (each player's first word, 0x114 apart).
+peek 2700 800beda8 1
+peek 5650 800b9994 1
+peek 5650 800b9aa8 1
+peek 5650 800b9bbc 1
+# The wheel's clicks draw a random sound once per game step while it turns
+# fast, and the two runs step at different rates: the seed again before the
+# second round's puzzle is drawn. The computer players' later spins drift
+# apart the same way (from about 6300).
+poke 5350 xseed.0 1234567
+shot 2100
+shot 2200
+shot 2300
+shot 2450
+shot 2500
+shot 2550
+shot 2600
+shot 2650
+shot 2700
+shot 2800
+shot 2850
+shot 2900
+shot 3000
+shot 3100
+shot 3200
+shot 3300
+shot 3400
+shot 3550
+shot 3700
+shot 3800
+shot 3900
+shot 4200
+shot 4400
+shot 4450
+shot 4550
+shot 4725
+shot 4850
+shot 4925
+shot 5000
+shot 5100
+shot 5150
+shot 5200
+shot 5300
+shot 5400
+shot 5500
+shot 5700
+shot 5900
+shot 6100
+shot 6300
+shot 6500
+shot 6800
+shot 7000

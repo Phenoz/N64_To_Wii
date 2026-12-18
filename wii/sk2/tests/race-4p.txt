@@ -1,0 +1,157 @@
+# covers: Battle mode, 4 players: player-count menu, character select with four cursors, 4-way split-screen race
+press 1250 4 START
+stick 1300 6 0 -80
+press 1320 3 A
+stick 1372 6 80 0
+stick 1390 6 80 0
+stick 1408 6 80 0
+press 1430 3 A
+shot 1330
+shot 1360
+shot 1390
+shot 1420
+shot 1450
+shot 1480
+shot 1510
+shot 1540
+shot 1570
+shot 1600
+shot 1630
+shot 1660
+shot 1690
+shot 1720
+shot 1750
+shot 1780
+shot 1810
+shot 1840
+shot 1870
+shot 1900
+shot 1930
+shot 1960
+shot 1990
+shot 2020
+shot 2050
+shot 2080
+shot 2110
+shot 2140
+shot 2170
+shot 2200
+shot 2230
+shot 2260
+shot 2290
+shot 2320
+shot 2350
+shot 2380
+shot 2410
+shot 2440
+shot 2470
+shot 2500
+shot 2530
+shot 2560
+shot 2590
+shot 2620
+shot 2650
+shot 2680
+shot 2710
+shot 2740
+shot 2770
+shot 2800
+shot 2830
+shot 2860
+shot 2890
+press 1484 3 A 1
+press 1488 3 A 2
+press 1492 3 A 3
+press 1496 3 A 4
+press 1544 3 A 1
+press 1548 3 A 2
+press 1552 3 A 3
+press 1556 3 A 4
+press 1604 3 A 1
+press 1608 3 A 2
+press 1612 3 A 3
+press 1616 3 A 4
+press 1664 3 A 1
+press 1668 3 A 2
+press 1672 3 A 3
+press 1676 3 A 4
+press 1724 3 A 1
+press 1728 3 A 2
+press 1732 3 A 3
+press 1736 3 A 4
+press 1784 3 A 1
+press 1788 3 A 2
+press 1792 3 A 3
+press 1796 3 A 4
+press 1844 3 A 1
+press 1848 3 A 2
+press 1852 3 A 3
+press 1856 3 A 4
+press 1904 3 A 1
+press 1908 3 A 2
+press 1912 3 A 3
+press 1916 3 A 4
+press 1964 3 A 1
+press 1968 3 A 2
+press 1972 3 A 3
+press 1976 3 A 4
+press 2024 3 A 1
+press 2028 3 A 2
+press 2032 3 A 3
+press 2036 3 A 4
+press 2084 3 A 1
+press 2088 3 A 2
+press 2092 3 A 3
+press 2096 3 A 4
+press 2144 3 A 1
+press 2148 3 A 2
+press 2152 3 A 3
+press 2156 3 A 4
+press 2204 3 A 1
+press 2208 3 A 2
+press 2212 3 A 3
+press 2216 3 A 4
+press 2264 3 A 1
+press 2268 3 A 2
+press 2272 3 A 3
+press 2276 3 A 4
+press 2324 3 A 1
+press 2328 3 A 2
+press 2332 3 A 3
+press 2336 3 A 4
+press 2384 3 A 1
+press 2388 3 A 2
+press 2392 3 A 3
+press 2396 3 A 4
+press 2444 3 A 1
+press 2448 3 A 2
+press 2452 3 A 3
+press 2456 3 A 4
+press 2504 3 A 1
+press 2508 3 A 2
+press 2512 3 A 3
+press 2516 3 A 4
+press 2564 3 A 1
+press 2568 3 A 2
+press 2572 3 A 3
+press 2576 3 A 4
+press 2624 3 A 1
+press 2628 3 A 2
+press 2632 3 A 3
+press 2636 3 A 4
+press 2684 3 A 1
+press 2688 3 A 2
+press 2692 3 A 3
+press 2696 3 A 4
+press 2744 3 A 1
+press 2748 3 A 2
+press 2752 3 A 3
+press 2756 3 A 4
+press 2804 3 A 1
+press 2808 3 A 2
+press 2812 3 A 3
+press 2816 3 A 4
+press 2864 3 A 1
+press 2868 3 A 2
+press 2872 3 A 3
+press 2876 3 A 4

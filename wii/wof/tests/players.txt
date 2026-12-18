@@ -1,0 +1,93 @@
+# covers: two human players (controller 2 present: the player menu gives it to player 2): player 1 spins and calls G (not in the puzzle), the turn passes to player 2, who spins, calls S and solves UNDERPASS with controller 2; the second round opens with player 2's turn
+press 700 6 START
+# Controller 2 shows itself with a button the main menu does not use.
+press 900 6 L 2
+poke 1090 xseed.0 a6b9acd
+press 1100 6 A
+# Player 1: Spin, A spins, G (the cursor starts on it): not in UNDERPASS.
+press 2100 6 A
+# The spin's seed: the $400 wedge on both sides (round.txt).
+poke 2390 xseed.0 5abf8c60
+press 2400 6 A
+press 2750 6 A
+# Player 2, controller 2 (from 2783 on the original): Spin, A spins (the
+# seed set first, as the wheel's clicks drew random sounds a different
+# number of times on each side; it gives 9, 4, 3: speeds 113 in the port
+# and 112 in the original, both on the $400 wedge 17, see round.txt); the
+# cursor on H (G is used): down to U, left twice to S.
+press 3000 6 A 2
+poke 3290 xseed.0 b3a7b4f8
+press 3300 6 A 2
+# The wedges the wheel stopped on (D_800BEDA8, 0-23).
+peek 2700 800beda8 1
+peek 3600 800beda8 1
+press 3650 6 DD 2
+press 3700 6 DL 2
+press 3750 6 DL 2
+press 3800 6 A 2
+# Solve (down twice, A); the cursor on H: U N D E R P A into
+# _ _ _ _ _ _ _ S S, then A to submit.
+press 4500 6 DD 2
+press 4550 6 DD 2
+press 4600 6 A 2
+press 4700 6 DD 2
+press 4750 6 A 2
+press 4775 6 DR 2
+press 4800 6 DR 2
+press 4825 6 DR 2
+press 4850 6 DR 2
+press 4875 6 DR 2
+press 4900 6 DR 2
+press 4950 6 A 2
+press 4975 6 DU 2
+press 5000 6 DR 2
+press 5025 6 DR 2
+press 5050 6 DR 2
+press 5100 6 A 2
+press 5125 6 DR 2
+press 5175 6 A 2
+press 5200 6 DD 2
+press 5250 6 A 2
+press 5275 6 DL 2
+press 5300 6 DL 2
+press 5350 6 A 2
+press 5375 6 DU 2
+press 5400 6 DL 2
+press 5425 6 DL 2
+press 5475 6 A 2
+press 5550 6 A 2
+shot 1000
+shot 2100
+shot 2700
+shot 2800
+shot 2900
+shot 3000
+shot 3100
+shot 3300
+shot 3500
+shot 3600
+shot 3700
+shot 3800
+shot 3900
+shot 4100
+shot 4300
+shot 4500
+shot 4650
+shot 4750
+shot 4950
+shot 5100
+shot 5175
+shot 5250
+shot 5350
+shot 5475
+shot 5550
+shot 5600
+shot 5700
+shot 5800
+shot 5900
+shot 6000
+shot 6200
+shot 6400
+shot 6600
+shot 6800
+shot 7000

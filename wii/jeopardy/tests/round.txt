@@ -1,0 +1,91 @@
+# covers: On With The Show from the options menu (one player, two computer opponents), the host's introduction, the board and the six categories, NOTABLE NAMES for $200 picked with the pad, the lockout, buzzing in with A, HERSHEY typed on the answer keyboard with its suggestion line, the game paused and resumed with START, Z to submit, the correct answer scored ($200) and the board again
+# The game's state variables, logged for the state coverage (wii/jeopardy/states.h;
+# run-tests.sh finds state variables in an N64 ELF, which is not built here).
+watch 800560f8 4 D_800560F8
+watch 80059998 4 D_80059998
+watch 80058858 4 D_80058858
+# The same game on both sides: the random seed (guRandom's) just before the show
+# starts, with the counts of the two tasks that run every few steps (game.conf).
+poke 1290 D_80072198 2c5e3a17
+poke 1290 D_800E1008+0x38c 2
+poke 1290 D_800E1008+0x30c 3
+press 1300 4 A
+# Player 1 selects (the original at 4252; the port sooner, its host video
+# plays at its own rate): down to $200, A.
+press 4400 4 DD
+press 4460 4 A
+# The buzzers open after a 10-second lockout (the original at 5031: its
+# seconds are 57.7 retraces; the port's 60, so 5000-5070); a computer player
+# buzzes about 4 seconds later.
+press 5130 4 A
+# The keyboard (about 130 frames later), cursor on A: H E R S H E Y.
+press 5300 4 DR
+press 5320 4 DR
+press 5340 4 DR
+press 5360 4 DR
+press 5380 4 DR
+press 5400 4 DR
+press 5420 4 DR
+press 5440 4 A
+press 5460 4 DL
+press 5480 4 DL
+press 5500 4 DL
+press 5520 4 A
+press 5540 4 DD
+press 5560 4 A
+press 5580 4 DR
+press 5600 4 A
+press 5620 4 DU
+press 5640 4 DR
+press 5660 4 DR
+press 5680 4 A
+press 5700 4 DL
+press 5720 4 DL
+press 5740 4 DL
+press 5760 4 A
+press 5780 4 DD
+press 5800 4 DR
+press 5820 4 DR
+press 5840 4 DR
+press 5860 4 DR
+press 5880 4 DR
+press 5900 4 DR
+press 5920 4 DR
+press 5940 4 A
+# Pause, resume, submit.
+press 5980 4 START
+press 6080 4 START
+press 6180 4 Z
+shot 1400
+shot 1700
+shot 2000
+shot 2300
+shot 2600
+shot 3000
+shot 3400
+shot 3500
+shot 3600
+shot 3700
+shot 3800
+shot 3900
+shot 4000
+shot 4100
+shot 4300
+shot 4430
+shot 4500
+shot 4700
+shot 4900
+shot 5100
+shot 5200
+shot 5280
+shot 5380
+shot 5500
+shot 5640
+shot 5780
+shot 5960
+shot 6030
+shot 6130
+shot 6230
+shot 6330
+shot 6430
+shot 6580

@@ -1,0 +1,39 @@
+# covers: Board Shop from the game menu: Buy Board, the board list (sold out for a new player)
+press 1650 4 START
+press 1720 3 A
+press 1780 3 A
+press 1840 3 A
+press 1900 3 A
+press 1960 3 A
+press 2020 3 A
+press 2080 3 A
+press 2120 3 DU
+press 2160 3 A
+press 2220 3 A
+press 2280 3 A
+press 2340 3 A
+press 2440 2 DD
+press 2460 2 DD
+press 2480 2 DD
+press 2530 3 A
+press 2600 3 A
+press 2670 3 A
+press 2740 3 A
+press 2810 3 A
+press 2880 3 A
+press 2950 3 A
+press 3020 3 A
+press 3090 3 A
+press 3160 3 A
+press 3230 3 A
+press 3300 3 A
+press 3370 3 A
+press 3440 3 A
+shot 2420
+shot 2500
+shot 2660
+shot 2820
+shot 2980
+shot 3140
+shot 3300
+shot 3460

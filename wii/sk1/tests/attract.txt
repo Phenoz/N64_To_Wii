@@ -1,0 +1,15 @@
+# covers: logos, title and attract mode
+# Atlus logo (60), Racdym logo (150), the attract demo from about 250 with
+# "PUSH START BUTTON" blinking over it, then the title screen from about 1550.
+shot 60
+shot 150
+shot 300
+# (not 600: a camera cut in the demo, which the port reaches a step earlier)
+shot 610
+shot 1000
+shot 1400
+shot 1600
+# START on the title: the main menu.
+press 1650 4 START
+shot 1720
+shot 1800

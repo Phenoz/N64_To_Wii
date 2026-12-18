@@ -1,0 +1,23 @@
+# Reviewed static_checks.py findings for BattleTanx: Global Assault (see the tool's docstring).
+
+# al_main.c is not linked into the Wii build (it uses n_alSynNew).
+arg-count src/libultra/al_main.c alSynNew
+# The extra parameters are scratch: overwritten when the table has entries,
+# otherwise passed on to func_800FB888, which takes only the handle.
+arg-count src/code/gameplay/800EED90_segment_update.c func_800981E0
+arg-count src/code/unknown/80095C50.c func_800981E0
+# The file indexing it declares p2[3].
+short-array src/code/world/800E6040_bridge_piece_spawn.c p2
+# func_8009DAB0: the one call (80085C30.c) passes the float through a cast under TARGET_WII.
+param-type src/code/unknown/80085C30.c func_8009DAB0:2
+# func_800B1898 (grid_node_create): the -5 goes into a 16-bit field (node->unk1E), so
+# the unnarrowed value stores the same bits.
+param-type src/code/gameplay/800E75F4_pending_spawns_flush.c func_800B1898:9
+param-type src/code/world/800E6540_crate_actor_attach.c func_800B1898:9
+param-type src/code/world/800E66A8_crate_particle_attach.c func_800B1898:9
+param-type src/code/world/800E6B04_crate_unit.c func_800B1898:9
+param-type src/code/world/800E713C_crate_contents_spawn.c func_800B1898:9
+
+# libultra's sprintf is not built (ULTRA_KEEP in the Makefile): the C
+# library's sprintf is used.
+stack-varargs src/libultra/sprintf.c sprintf

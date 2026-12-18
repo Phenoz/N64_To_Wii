@@ -1,0 +1,40 @@
+# covers: the Pick A Toy mini-game: Pirate Treasure Hunt as in pirate, Chuckie set onto Tommy's square and onto controller 2 before Tommy's landing (his record +0x13C and +0x11C, on both sides, so his pick is a press and not the random number generator), the landing with A, both picking a toy with the C buttons (Tommy the cannonball, Chuckie the sword), the toys' fight, Winner! Tommy Won 6 Cookies!, and back to the board for Chuckie's turn
+press 760 4 A
+press 960 4 A
+press 1040 4 A
+stick 1080 4 0 -70
+press 1120 4 A
+press 1200 4 A
+press 1300 4 A
+press 1380 4 START
+press 1540 4 A
+press 1700 4 A
+press 1800 4 A
+press 1900 4 A
+poke 2100 800529F8 1
+stick 2150 8 70 0
+stick 2250 8 0 70
+poke 2380 8025D5CC c070000
+poke 2380 8025D5AC 1
+press 2400 4 A
+press 2560 4 CL
+press 2600 4 CU 2
+shot 2350
+shot 2450
+shot 2500
+shot 2525
+shot 2550
+shot 2575
+shot 2600
+shot 2625
+shot 2650
+shot 2675
+shot 2700
+shot 2750
+shot 2775
+shot 2800
+shot 2850
+shot 2875
+shot 2900
+shot 2950
+shot 3000

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>n64toWii</name>
+  <coder>n64toWii launcher</coder>
+  <version>0.1</version>
+  <short_description>Starts the native N64 game ports</short_description>
+  <long_description>Lists the n64toWii game ports installed on the SD card and starts the one you pick. A port started from here comes back here when you exit it from its settings menu.
+
+Each port needs its own ROM next to it on the SD card, e.g. sd:/n64wii/hm64/hm64.z64.
+
+Controls: Up/Down to choose, A to start, HOME (or START on a GameCube pad) to go back to the Homebrew Channel.</long_description>
+  <ahb_access/>
+</app>

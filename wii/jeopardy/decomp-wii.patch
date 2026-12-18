@@ -1,0 +1,341 @@
+diff --git a/src/main/func_80009258.c b/src/main/func_80009258.c
+index 48e8214..39d8d61 100755
+--- a/src/main/func_80009258.c
++++ b/src/main/func_80009258.c
+@@ -11,11 +11,20 @@ void func_80009258(void) {
+     s32 sp10;
+ 
+     sp10 = D_8004E1B8;
++#ifdef TARGET_WII
++    /* Wait until no frame is in flight (D_800E8FF8, counted down by the
++       scheduler client thread): read at each pass, as KMC did. */
++    while (*(volatile s32 *)&D_800E8FF8 != 0) {
++        extern void plat_sleep_us(unsigned int us);
++        plat_sleep_us(200);
++    }
++#else
+     for (;;) {
+         if (D_800E8FF8 == 0) {
+             break;
+         }
+     }
++#endif
+     D_800E3744 = func_80007784(sp10);
+     func_80036448(D_8004E1B4, D_800E3744, sp10);
+ }
+diff --git a/src/main/func_8001A180.c b/src/main/func_8001A180.c
+index df471e2..bcd8b36 100755
+--- a/src/main/func_8001A180.c
++++ b/src/main/func_8001A180.c
+@@ -26,7 +26,14 @@ void func_8001A180(void) {
+     }
+     i = 0;
+     while (*(u8 *)(D_8005607C + i) != 0) {
++#ifdef TARGET_WII
++        /* TARGET_WII: the index is read before its increment on both sides, as the
++           N64's compiler did (it evaluated the left side first); GCC here does the
++           right side, increment included, first: the copy or compare was off by one. */
++        D_800DE160[D_8005998C][i] = *(u8 *)(D_8005607C + i); i++;
++#else
+         D_800DE160[D_8005998C][i] = *(u8 *)(D_8005607C + i++);
++#endif
+     }
+     D_800DE160[D_8005998C][i] = 0;
+ }
+diff --git a/src/main/func_8001A330.c b/src/main/func_8001A330.c
+index f259b55..58df54a 100755
+--- a/src/main/func_8001A330.c
++++ b/src/main/func_8001A330.c
+@@ -57,7 +57,14 @@ Ret8001A330 func_8001A330(s32 arg1) {
+             if (D_8005607C[D_80058D88] != 0) {
+                 D_800E375C = 1;
+                 func_80005EA4(16);
++#ifdef TARGET_WII
++                /* TARGET_WII: the index is read before its increment on both sides, as the
++                   N64's compiler did (it evaluated the left side first); GCC here does the
++                   right side, increment included, first: the copy or compare was off by one. */
++                D_800DF030[D_80058D88] = D_8005607C[D_80058D88]; D_80058D88++;
++#else
+                 D_800DF030[D_80058D88] = D_8005607C[D_80058D88++];
++#endif
+                 D_800DF030[D_80058D88] = 95;
+                 if (D_80058F00 == 1) {
+                     func_80035760(func_80027CD0, 0x7000000);
+@@ -88,7 +95,14 @@ Ret8001A330 func_8001A330(s32 arg1) {
+         }
+         if (D_800E6E38[D_80058D88] != 0) {
+             func_80005EA4(16);
++#ifdef TARGET_WII
++                /* TARGET_WII: the index is read before its increment on both sides, as the
++                   N64's compiler did (it evaluated the left side first); GCC here does the
++                   right side, increment included, first: the copy or compare was off by one. */
++                D_800DF030[D_80058D88] = D_800E6E38[D_80058D88]; D_80058D88++;
++#else
+                 D_800DF030[D_80058D88] = D_800E6E38[D_80058D88++];
++#endif
+             D_800DF030[D_80058D88] = 95;
+         } else {
+             D_80059998 = 23;
+diff --git a/src/main/func_8001F56C.c b/src/main/func_8001F56C.c
+index cf7fee7..6dfce91 100755
+--- a/src/main/func_8001F56C.c
++++ b/src/main/func_8001F56C.c
+@@ -2,8 +2,13 @@
+ #ifndef KSEG_ASSERT_H
+ #define KSEG_ASSERT_H
+ /* debug trap: the original used an assembler-level break (code 1,7) when the check fails */
++#ifdef TARGET_WII
++/* The trap is a MIPS instruction; the check is left out. */
++#define TRAP_UNLESS(cond) if (!(cond)) { }
++#else
+ #define TRAP_UNLESS(cond) if (!(cond)) { __asm__("break 1,7"); }
+ #endif
++#endif
+ 
+ /* end kseg_assert.h */
+ typedef signed char s8; typedef unsigned char u8; typedef signed short s16; typedef unsigned short u16;
+diff --git a/src/main/func_80026BEC.c b/src/main/func_80026BEC.c
+index 2111042..d9efa08 100755
+--- a/src/main/func_80026BEC.c
++++ b/src/main/func_80026BEC.c
+@@ -21,7 +21,14 @@ s32 func_80026BEC(u8 *arg0, s32 arg1) {
+     i = 0;
+     D_800DEFE0[0] = 0;
+     while (arg0[i] != 0) {
++#ifdef TARGET_WII
++        /* TARGET_WII: the index is read before its increment on both sides, as the
++           N64's compiler did (it evaluated the left side first); GCC here does the
++           right side, increment included, first: the copy or compare was off by one. */
++        D_800DE548[i] = arg0[i]; i++;
++#else
+         D_800DE548[i] = arg0[i++];
++#endif
+     }
+     len = i;
+     while (func_80026B64(D_800DE548, arg1) != 0) {
+diff --git a/src/main/func_80028BA8.c b/src/main/func_80028BA8.c
+index 928473c..eb6096c 100755
+--- a/src/main/func_80028BA8.c
++++ b/src/main/func_80028BA8.c
+@@ -15,7 +15,14 @@ s32 func_80028BA8(void) {
+         func_80007F38(D_80058D80);
+         diff = 0;
+         while (D_800E90D0[i][j] != 0) {
++#ifdef TARGET_WII
++            /* TARGET_WII: the index is read before its increment on both sides, as the
++               N64's compiler did (it evaluated the left side first); GCC here does the
++               right side, increment included, first: the copy or compare was off by one. */
++            if ((D_800E90D0[i][j] != D_80058D80[j]) ? (j++, 1) : (j++, 0)) {
++#else
+             if (D_800E90D0[i][j] != D_80058D80[j++]) {
++#endif
+                 diff = 1;
+             }
+         }
+diff --git a/src/main/func_80028D4C.c b/src/main/func_80028D4C.c
+index 62c15b6..2b81968 100755
+--- a/src/main/func_80028D4C.c
++++ b/src/main/func_80028D4C.c
+@@ -30,7 +30,14 @@ s32 func_80028D4C(void) {
+             if (D_800E90D0[sp10][sp14] == 0) {
+                 break;
+             }
++#ifdef TARGET_WII
++            /* TARGET_WII: the index is read before its increment on both sides, as the
++               N64's compiler did (it evaluated the left side first); GCC here does the
++               right side, increment included, first: the copy or compare was off by one. */
++            if ((D_800E90D0[sp10][sp14] != D_800DF030[sp14].m0) ? (sp14++, 1) : (sp14++, 0)) {
++#else
+             if (D_800E90D0[sp10][sp14] != D_800DF030[sp14++].m0) {
++#endif
+                 sp18 = 1;
+             }
+         }
+diff --git a/src/main/func_80028F28.c b/src/main/func_80028F28.c
+index 61981e9..1e0a348 100755
+--- a/src/main/func_80028F28.c
++++ b/src/main/func_80028F28.c
+@@ -25,7 +25,14 @@ s32 func_80028F28(void) {
+             if (D_800E90D0[sp10][sp14] == 0) {
+                 break;
+             }
++#ifdef TARGET_WII
++            /* TARGET_WII: the index is read before its increment on both sides, as the
++               N64's compiler did (it evaluated the left side first); GCC here does the
++               right side, increment included, first: the copy or compare was off by one. */
++            if ((D_800E90D0[sp10][sp14] != D_800DF030[sp14].m0) ? (sp14++, 1) : (sp14++, 0)) {
++#else
+             if (D_800E90D0[sp10][sp14] != D_800DF030[sp14++].m0) {
++#endif
+                 sp18 = 1;
+             }
+         }
+@@ -47,7 +54,14 @@ s32 func_80028F28(void) {
+             if (D_800E90D0[sp10][sp14] == 0) {
+                 break;
+             }
++#ifdef TARGET_WII
++            /* TARGET_WII: the index is read before its increment on both sides, as the
++               N64's compiler did (it evaluated the left side first); GCC here does the
++               right side, increment included, first: the copy or compare was off by one. */
++            if ((D_800E90D0[sp10][sp14] != D_800DEF88[sp14].m0) ? (sp14++, 1) : (sp14++, 0)) {
++#else
+             if (D_800E90D0[sp10][sp14] != D_800DEF88[sp14++].m0) {
++#endif
+                 sp18 = 1;
+             }
+         }
+diff --git a/src/main/func_8002C5F0.c b/src/main/func_8002C5F0.c
+index 11af4fc..9b0069c 100755
+--- a/src/main/func_8002C5F0.c
++++ b/src/main/func_8002C5F0.c
+@@ -66,7 +66,14 @@ struct n64dk_r12 func_8002C5F0(s32 arg1) {
+                     if (!(((*(u8 *)(sp28 + ((s32)&D_800DF030))) != 95) && ((*(u8 *)(sp28 + ((s32)&D_800DF030))) != 0))) {
+                         break;
+                     }
++#ifdef TARGET_WII
++                    /* TARGET_WII: the index is read before its increment on both sides, as the
++                       N64's compiler did (it evaluated the left side first); GCC here does the
++                       right side, increment included, first: the copy or compare was off by one. */
++                    (*(s8 *)((*(s32 *)((D_8005998C * 4) + ((s32)&D_8005812C))) + sp28)) = D_800DF030[sp28].m0; sp28++;
++#else
+                     (*(s8 *)((*(s32 *)((D_8005998C * 4) + ((s32)&D_8005812C))) + sp28)) = D_800DF030[sp28++].m0;
++#endif
+                 }
+                 (*(s8 *)((*(s32 *)((D_8005998C * 4) + ((s32)&D_8005812C))) + sp28)) = 0;
+                 D_8005998C++;
+diff --git a/src/main/func_8002CC58.c b/src/main/func_8002CC58.c
+index 344881a..b21f04e 100755
+--- a/src/main/func_8002CC58.c
++++ b/src/main/func_8002CC58.c
+@@ -34,7 +34,14 @@ void func_8002CC58(void) {
+                     if ((*(u8 *)((*(s32 *)((sp4 * 4) + ((s32)&D_80059930))) + sp8)) == 0) {
+                         break;
+                     }
++#ifdef TARGET_WII
++                    /* TARGET_WII: the index is read before its increment on both sides, as the
++                       N64's compiler did (it evaluated the left side first); GCC here does the
++                       right side, increment included, first: the copy or compare was off by one. */
++                    (*(s8 *)((*(s32 *)((sp0 * 4) + ((s32)&D_8005812C))) + sp8)) = *(u8 *)((*(s32 *)((sp4 * 4) + ((s32)&D_80059930))) + sp8); sp8++;
++#else
+                     (*(s8 *)((*(s32 *)((sp0 * 4) + ((s32)&D_8005812C))) + sp8)) = *(u8 *)((*(s32 *)((sp4 * 4) + ((s32)&D_80059930))) + (sp8++));
++#endif
+                 }
+                 (*(s8 *)((*(s32 *)((sp0 * 4) + ((s32)&D_8005812C))) + sp8)) = 0;
+             }
+diff --git a/src/main/func_8002E030.c b/src/main/func_8002E030.c
+index 01ae7e1..b33807a 100755
+--- a/src/main/func_8002E030.c
++++ b/src/main/func_8002E030.c
+@@ -21,14 +21,28 @@ void func_8002E030(void) {
+             if ((*(u8 *)(D_80058D80 + sp10)) == 0) {
+                 break;
+             }
++#ifdef TARGET_WII
++            /* TARGET_WII: the index is read before its increment on both sides, as the
++               N64's compiler did (it evaluated the left side first); GCC here does the
++               right side, increment included, first: the copy or compare was off by one. */
++            D_800DE160[D_8005998C][sp10] = *(u8 *)(sp10 + D_80058D80); sp10++;
++#else
+             D_800DE160[D_8005998C][sp10] = *(u8 *)((sp10++) + D_80058D80);
++#endif
+         }
+     } else {
+         for (;;) {
+             if ((*(u8 *)(sp10 + ((s32)&D_800DF030))) == 95) {
+                 break;
+             }
++#ifdef TARGET_WII
++            /* TARGET_WII: the index is read before its increment on both sides, as the
++               N64's compiler did (it evaluated the left side first); GCC here does the
++               right side, increment included, first: the copy or compare was off by one. */
++            D_800DE160[D_8005998C][sp10] = D_800DF030[sp10].m0; sp10++;
++#else
+             D_800DE160[D_8005998C][sp10] = D_800DF030[sp10++].m0;
++#endif
+         }
+     }
+     D_800DE160[D_8005998C][sp10] = 0;
+diff --git a/src/main/func_8002EBA0.c b/src/main/func_8002EBA0.c
+index 7e6aac5..3542c3e 100755
+--- a/src/main/func_8002EBA0.c
++++ b/src/main/func_8002EBA0.c
+@@ -30,7 +30,14 @@ void func_8002EBA0(void) {
+             i++;
+         }
+         while (D_80058D80[i] != ' ' && D_80058D80[i] != 0) {
++#ifdef TARGET_WII
++            /* TARGET_WII: the index is read before its increment on both sides, as the
++               N64's compiler did (it evaluated the left side first); GCC here does the
++               right side, increment included, first: the copy or compare was off by one. */
++            D_800DF030[i] = D_80058D80[i]; i++;
++#else
+             D_800DF030[i] = D_80058D80[i++];
++#endif
+         }
+         D_800DF030[i] = ' ';
+         D_800DF031[i] = '_';
+diff --git a/src/main/func_80030C70.c b/src/main/func_80030C70.c
+index e9dc45c..1c145b5 100755
+--- a/src/main/func_80030C70.c
++++ b/src/main/func_80030C70.c
+@@ -15,7 +15,14 @@ void func_80030C70(s32 arg0) {
+     i = 0;
+     D_80058D80 = D_800DE160[arg0];
+     while (D_800DE160[arg0][i] != 0) {
++#ifdef TARGET_WII
++        /* TARGET_WII: the index is read before its increment on both sides, as the
++           N64's compiler did (it evaluated the left side first); GCC here does the
++           right side, increment included, first: the copy or compare was off by one. */
++        D_800DF030[i] = D_800DE160[arg0][i]; i++;
++#else
+         D_800DF030[i] = D_800DE160[arg0][i++];
++#endif
+     }
+     D_800DF030[i] = 0;
+     if (func_8002DB04() != 0) {
+diff --git a/src/main/func_800360B4.c b/src/main/func_800360B4.c
+index cd4b88d..87718dd 100755
+--- a/src/main/func_800360B4.c
++++ b/src/main/func_800360B4.c
+@@ -15,8 +15,19 @@ void func_800360B4(void) {
+     s8 pad0;
+ 
+     for (; ((u32)D_800E8FF8 < 2) && (D_800E3758 == 0); D_800DE53C = D_800DE53C ^ 1) {
++#ifdef TARGET_WII
++        /* Wait for the retraces the step takes (D_800E3338, counted by the
++           scheduler client thread, func_80036204). KMC read the counter
++           at each pass; GCC reads it once and spins for ever. Sleep while
++           waiting, so the runtime's fast-forward sees the game idle. */
++        while (!((u32)*(volatile s32 *)&D_800D7908 <= (u32)*(volatile s32 *)&D_800E3338)) {
++            extern void plat_sleep_us(unsigned int us);
++            plat_sleep_us(200);
++        }
++#else
+         while (!((u32)D_800D7908 <= (u32)D_800E3338)) {
+         }
++#endif
+         D_800E335C = D_800E3338;
+         D_800E3338 = 0;
+         if (D_800E335C == 0) {
+diff --git a/src/main/func_800363F8.c b/src/main/func_800363F8.c
+index ca56cde..4d546c2 100755
+--- a/src/main/func_800363F8.c
++++ b/src/main/func_800363F8.c
+@@ -11,5 +11,16 @@ void func_800363F8(s32 arg0) {
+         return;
+ L3: ;
+         func_800360B4();
++#ifdef TARGET_WII
++        /* func_800360B4 returns at once while two frames are in flight or
++           the step's controller read is out (D_800E8FF8, D_800E3758, which
++           other threads change), and the N64 called it again straight
++           away. Sleep a little instead, so the runtime's fast-forward sees
++           the game idle. */
++        {
++            extern void plat_sleep_us(unsigned int us);
++            plat_sleep_us(200);
++        }
++#endif
+     }
+ }

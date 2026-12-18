@@ -1,0 +1,42 @@
+# covers: Battle Race, 1 player, Sunset Rock: course select, start and first stretch
+press 1650 4 START
+press 1720 3 A
+press 1780 3 A
+press 1840 3 A
+press 1900 3 A
+press 1960 3 A
+press 2020 3 A
+press 2080 3 A
+press 2120 3 DU
+press 2160 3 A
+press 2220 3 A
+press 2280 3 A
+press 2340 3 A
+press 2400 3 A
+press 2450 2 DD
+press 2470 2 DD
+press 2520 3 A
+press 2580 3 A
+press 2640 3 A
+press 2700 3 A
+press 2760 3 A
+press 2820 3 A
+press 2880 3 A
+press 2940 3 A
+press 3000 3 A
+press 3060 3 A
+press 3120 3 A
+press 3180 3 A
+press 3240 3 A
+press 3300 3 A
+press 3360 3 A
+press 3420 3 A
+shot 2510
+shot 2580
+shot 2850
+shot 2940
+shot 3000
+shot 3060
+shot 3180
+shot 3300
+shot 3420

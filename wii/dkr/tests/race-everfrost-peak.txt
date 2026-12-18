@@ -1,0 +1,27 @@
+# covers: Tracks mode: Snowflake Mountain, Everfrost Peak (plane), the start and driving (A held)
+press 350 3 START
+press 550 3 A
+press 750 3 A
+press 950 3 A
+press 1150 3 A
+press 1250 3 A
+press 1450 3 A
+stick 1530 20 0 -80
+stick 1720 20 0 -80
+press 1650 3 A
+press 1850 3 A
+press 2050 3 A
+press 2250 3 A
+press 2450 3 A
+press 2700 900 A
+shot 1640
+shot 1800
+shot 2000
+shot 2200
+shot 2400
+shot 2600
+shot 2800
+shot 3000
+shot 3200
+shot 3400
+shot 3600

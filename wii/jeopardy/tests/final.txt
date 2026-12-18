@@ -1,0 +1,162 @@
+# covers: Final Jeopardy!: the last clue of Double Jeopardy! running out, the category (FAMOUS AMERICANS), "press a key" for the wager, $500 entered on the keypad (of $1000), "press a key" for the response, the clue with the keyboard and its 60 seconds, LINDBERGH typed and submitted, the responses and wagers shown at the podiums, the correct response, the final score ($1500), the new champion and the host's goodbye
+# The game's state variables, logged for the state coverage (wii/jeopardy/states.h;
+# run-tests.sh finds state variables in an N64 ELF, which is not built here).
+watch 800560f8 4 D_800560F8
+watch 80059998 4 D_80059998
+watch 80058858 4 D_80058858
+# The same game on both sides, as double.txt.
+poke 1290 D_80072198 2c5e3a17
+poke 1290 D_800E1008+0x38c 2
+poke 1290 D_800E1008+0x30c 3
+press 1300 4 A
+poke 4380 D_80072198 2c5e3a17
+poke 4380 D_800E1008+0x38c 2
+poke 4380 D_800E1008+0x30c 3
+# Double Jeopardy!'s last clue (round 1; the board as double.txt) with Player 1
+# at $1000, so that Final Jeopardy! follows it (a player needs a score above 0).
+poke 4380 D_80059B10+0 0
+poke 4380 D_80059B10+4 0
+poke 4380 D_80059B10+8 0
+poke 4380 D_80059B10+12 0
+poke 4380 D_80059B10+16 0
+poke 4380 D_80059B10+20 0
+poke 4380 D_80059B10+28 0
+poke 4380 D_80059B10+32 0
+poke 4380 D_80059B10+36 0
+poke 4380 D_80059B10+40 0
+poke 4380 D_80059B10+44 0
+poke 4380 D_80059B10+48 0
+poke 4380 D_80059B10+52 0
+poke 4380 D_80059B10+56 0
+poke 4380 D_80059B10+60 0
+poke 4380 D_80059B10+64 0
+poke 4380 D_80059B10+68 0
+poke 4380 D_80059B10+72 0
+poke 4380 D_80059B10+76 0
+poke 4380 D_80059B10+80 0
+poke 4380 D_80059B10+84 0
+poke 4380 D_80059B10+88 0
+poke 4380 D_80059B10+92 0
+poke 4380 D_80059B10+96 0
+poke 4380 D_80059B10+100 0
+poke 4380 D_80059B10+104 0
+poke 4380 D_80059B10+108 0
+poke 4380 D_80059B10+112 0
+poke 4380 D_80059B10+116 0
+poke 4380 D_80059BA4 1
+poke 4380 D_80058858 1
+poke 4380 D_80058120 3e8
+# ENGLISH LITERATURE for $400 (the doubled board): nobody answers.
+press 4400 4 DD
+press 4460 4 A
+# Final Jeopardy! (the original at 6762): a key, then 5, 0, 0 and Z.
+press 6900 4 A
+press 6930 4 DR
+press 6960 4 DR
+press 6990 4 DR
+press 7020 4 DR
+press 7050 4 DR
+press 7080 4 A
+press 7110 4 DL
+press 7140 4 DL
+press 7170 4 DL
+press 7200 4 DL
+press 7230 4 DL
+press 7260 4 A
+press 7290 4 A
+press 7320 4 Z
+# A key for the response (the original's keyboard at 7575), then
+# L I N D B E R G H, Z.
+press 7400 4 A
+press 7700 4 DR
+press 7720 4 DR
+press 7740 4 DR
+press 7760 4 DR
+press 7780 4 DR
+press 7800 4 DR
+press 7820 4 DR
+press 7840 4 DR
+press 7860 4 DR
+press 7880 4 DR
+press 7900 4 DR
+press 7920 4 A
+press 7940 4 DL
+press 7960 4 DL
+press 7980 4 DL
+press 8000 4 A
+press 8020 4 DD
+press 8040 4 DL
+press 8060 4 DL
+press 8080 4 DL
+press 8100 4 DL
+press 8120 4 DL
+press 8140 4 DL
+press 8160 4 DL
+press 8180 4 DL
+press 8200 4 A
+press 8220 4 DU
+press 8240 4 DR
+press 8260 4 DR
+press 8280 4 DR
+press 8300 4 A
+press 8320 4 DL
+press 8340 4 DL
+press 8360 4 A
+press 8380 4 DR
+press 8400 4 DR
+press 8420 4 DR
+press 8440 4 A
+press 8460 4 DD
+press 8480 4 A
+press 8500 4 DU
+press 8520 4 DR
+press 8540 4 DR
+press 8560 4 A
+press 8580 4 DR
+press 8600 4 A
+press 8660 4 Z
+shot 4500
+shot 5900
+shot 6300
+shot 6800
+shot 6930
+shot 7100
+shot 7300
+shot 7360
+shot 7640
+shot 7900
+shot 8300
+shot 8640
+shot 8720
+shot 8800
+shot 8950
+shot 9100
+shot 9250
+shot 9400
+shot 9550
+shot 9700
+shot 9850
+shot 10000
+shot 10150
+shot 10300
+shot 10450
+shot 10600
+shot 10750
+shot 10900
+shot 11050
+shot 11200
+shot 11350
+shot 11500
+shot 11650
+shot 11800
+shot 11950
+shot 12100
+shot 12250
+shot 12400
+shot 12550
+shot 12700
+shot 12850
+shot 13000
+shot 13150
+shot 13300
+shot 13450

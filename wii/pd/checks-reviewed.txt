@@ -1,0 +1,15 @@
+# Calls pass three arguments; the two-argument declaration is libultra's unused original.
+arg-count src/lib/ultra/audio/sndp.h _removeEvents
+# Declared with () (no prototype): the callers pass the arguments the definitions take.
+arg-count src/include/lib/lib_3d280.h __n_lookupSoundQuick
+arg-count src/include/lib/lib_3d280.h __n_mapVoice
+arg-count src/include/lib/lib_3d280.h __n_unmapVoice
+arg-count src/include/lib/joy.h joy_disable_cyclic_polling
+arg-count src/include/lib/joy.h joy_enable_cyclic_polling
+# One extra argument in the declaration: the definition ignores it.
+arg-count src/include/game/chraction.h chr_adjust_pos_for_spawn
+# The decoder's stream is mono (its other per-channel arrays are [1] too): ch is always 0.
+short-array src/lib/mp3/decoder.c unk465c
+short-array src/lib/mp3/decoder.c unk4660
+# Indexed through the struct's address under TARGET_WII (mp3.c).
+short-array src/lib/mp3.c var8009c3d4

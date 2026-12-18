@@ -1,0 +1,38 @@
+# covers: save with every class open (make-save.py); gyrocopter, Pilot class, pilot Robin, test 1 and its flight
+# save file 1: every test played, full points (tests/make-save.py)
+poke 1100 sSaveFiles+0x0 50576432
+poke 1100 sSaveFiles+0x4 994c2693
+poke 1100 sSaveFiles+0x8 c9643299
+poke 1100 sSaveFiles+0xc 4c2693c9
+poke 1100 sSaveFiles+0x10 6432994c
+poke 1100 sSaveFiles+0x14 2693c964
+poke 1100 sSaveFiles+0x18 323993c9
+poke 1100 sSaveFiles+0x1c 6432994c
+poke 1100 sSaveFiles+0x20 2693c964
+poke 1100 sSaveFiles+0x24 c8643299
+poke 1100 sSaveFiles+0x28 4cfeffff
+poke 1100 sSaveFiles+0x2c ffffffff
+poke 1100 sSaveFiles+0x30 ffffff7f
+poke 1100 sSaveFiles+0xfc 000000e1
+press 1200 3 START
+press 1400 3 A
+stick 1650 30 0 -80
+stick 1720 30 0 -80
+stick 1790 30 0 -80
+stick 1860 30 80 0
+stick 1930 30 80 0
+shot 2040
+press 2050 3 A
+stick 2150 30 80 0
+stick 2220 30 0 -80
+stick 2290 30 0 -80
+shot 2390
+press 2400 3 A
+shot 2590
+press 2600 3 A
+shot 2790
+press 2800 3 A
+shot 3000
+shot 3300
+shot 3700
+shot 4200
