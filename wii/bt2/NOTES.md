@@ -165,6 +165,10 @@ spins on a local copy, `pending`, which never changes). func_8007BCF0's
       Tank Bucks, ...}; the second word must not be -1, and is the starting
       Tank Bucks: 0 gives no tank and an instant DEFEAT). Each shows its
       briefing, level, enemies and HUD; the log is clean in all 18.
+      Alcatraz has long thin brown poles running from the bottom of the
+      screen toward the horizon, in front of the tank: the original draws
+      them too (2026-12-18, seen on the Wii's TV; `campaign-alcatraz` run
+      against the original, frame 1900: the same pole in the same place).
 - [x] Controller Pak found (a fresh image is formatted; the notice is
       skipped): the runtime's CONT_CARD_ON, as for BattleTanx. Not yet
       checked: a save written and read back.

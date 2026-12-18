@@ -28,8 +28,9 @@
 # screenshot (script line "fastforward", wii/n64rt/plat_wii.c: nothing
 # drawn, the game's waiting skipped): FF_MARGIN (default 60) frames before
 # the first screenshot or the last input before it (tools/ff_frame.awk);
-# FF_DRAW=1 draws the frames meanwhile. Not for a game whose game.conf has
-# "fastforward=no". Results go to wii/out/<game>-ff/.
+# FF_DRAW=1 (or "fastforward=draw" in game.conf) draws the frames
+# meanwhile. Not for a game whose game.conf has "fastforward=no". Results go
+# to wii/out/<game>-ff/.
 #
 # N64RT_GPU=sw: draw with Dolphin's software renderer, which reproduces the
 # Wii GPU's clipping and rasterizer (run-headless.sh); Vulkan on the PC's GPU
@@ -175,7 +176,7 @@ for t in "${tests[@]}"; do
     [ -n "${N64RT_HW_LOG:-}" ] || { resolve_pokes "$script" "$symtab_port"; printf '%s' "$watch_lines"
       if [ "${N64RT_FF:-0}" = 1 ] && [ "$(conf fastforward)" != no ]; then
           f="$(awk -v m="${FF_MARGIN:-60}" -f "$here/ff_frame.awk" "$script")"
-          [ -n "$f" ] && echo "fastforward $f$([ "${FF_DRAW:-0}" = 1 ] && echo " draw")"
+          [ -n "$f" ] && echo "fastforward $f$({ [ "${FF_DRAW:-0}" = 1 ] || [ "$(conf fastforward)" = draw ]; } && echo " draw")"
       fi; } >"$wii/dolphin-user/Load/WiiSDSync/n64wii/$game/test.txt"
     [ -n "${N64RT_HW_LOG:-}" ] || rm -f "$wii"/shots/frame-*.png
     rm -f "$t_out"/port/frame-*.png

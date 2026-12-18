@@ -27,9 +27,21 @@ static float N64_W = 320.0f, N64_H = 240.0f;
 typedef struct {
     GXTexObj obj;
     void *data;
+    unsigned int gen; /* tells a slot's textures apart over time */
 } TexSlot;
 
 static TexSlot textures[MAX_TEXTURES];
+static unsigned int texGen;
+
+/* Mipmapped textures (plat_gfx_tex_mip): their levels, to find them again
+   and to drop them with any level. */
+#define MAX_MIPS 256
+typedef struct {
+    unsigned int id; /* 0 = unused */
+    int n;
+    unsigned int ids[8], gens[8];
+} MipEntry;
+static MipEntry mips[MAX_MIPS];
 
 #ifdef N64RT_HEAPCHECK
 /* Debug (N64RT_HEAPCHECK): walk newlib's heap chunks (size word at +4, low
@@ -525,7 +537,75 @@ unsigned int plat_gfx_tex_create(const unsigned char *rgba, int w, int h) {
     DCFlushRange(data, bw * bh * 4);
 
     slot->data = data;
+    slot->gen = ++texGen;
     GX_InitTexObj(&slot->obj, data, w, h, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
+    return id;
+}
+
+static int is_pow2(int v);
+
+unsigned int plat_gfx_tex_mip(const unsigned int *ids, int n) {
+    int i, k, id, w, h, size = 0, off;
+    unsigned char *data;
+    MipEntry *free_entry = NULL;
+    gx_writer();
+    if (n < 2 || n > 8) return 0;
+    for (k = 0; k < n; k++)
+        if (ids[k] == 0 || ids[k] >= MAX_TEXTURES || textures[ids[k]].data == NULL) return 0;
+    for (i = 0; i < MAX_MIPS; i++) {
+        MipEntry *e = &mips[i];
+        if (e->id == 0) {
+            if (free_entry == NULL) free_entry = e;
+            continue;
+        }
+        if (e->n != n) continue;
+        for (k = 0; k < n; k++)
+            if (e->ids[k] != ids[k] || e->gens[k] != textures[ids[k]].gen) break;
+        if (k == n) return e->id;
+    }
+    if (free_entry == NULL) return 0;
+
+    /* Each level half the last (down to 1), the first a power of two: the
+       GPU's mipmaps. In GX_TF_RGBA8 each level is whole 4x4 blocks, as the
+       levels' own textures are laid out, so their data is put end to end. */
+    w = GX_GetTexObjWidth(&textures[ids[0]].obj);
+    h = GX_GetTexObjHeight(&textures[ids[0]].obj);
+    if (!is_pow2(w) || !is_pow2(h)) return 0;
+    for (k = 0; k < n; k++) {
+        int lw = w >> k, lh = h >> k;
+        if (lw < 1) lw = 1;
+        if (lh < 1) lh = 1;
+        if (GX_GetTexObjWidth(&textures[ids[k]].obj) != lw || GX_GetTexObjHeight(&textures[ids[k]].obj) != lh)
+            return 0;
+        size += ((lw + 3) & ~3) * ((lh + 3) & ~3) * 4;
+    }
+    for (id = 1; id < MAX_TEXTURES; id++)
+        if (textures[id].data == NULL) break;
+    if (id == MAX_TEXTURES) return 0;
+    data = memalign(32, size);
+    if (data == NULL) return 0;
+    for (k = 0, off = 0; k < n; k++) {
+        int lw = w >> k, lh = h >> k, bytes;
+        if (lw < 1) lw = 1;
+        if (lh < 1) lh = 1;
+        bytes = ((lw + 3) & ~3) * ((lh + 3) & ~3) * 4;
+        memcpy(data + off, textures[ids[k]].data, bytes);
+        off += bytes;
+    }
+    DCFlushRange(data, size);
+    textures[id].data = data;
+    textures[id].gen = ++texGen;
+    GX_InitTexObj(&textures[id].obj, data, w, h, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_TRUE);
+    /* Edge LOD: the level from the neighbouring pixels to the right and
+       below, as the RDP takes it. */
+    GX_InitTexObjLOD(&textures[id].obj, GX_LIN_MIP_LIN, GX_LINEAR, 0.0f, (f32)(n - 1), 0.0f, GX_FALSE, GX_TRUE,
+                     GX_ANISO_1);
+    free_entry->id = id;
+    free_entry->n = n;
+    for (k = 0; k < n; k++) {
+        free_entry->ids[k] = ids[k];
+        free_entry->gens[k] = textures[ids[k]].gen;
+    }
     return id;
 }
 
@@ -537,6 +617,27 @@ void plat_gfx_tex_destroy(unsigned int id) {
     GX_InvalidateTexAll();
     free(textures[id].data);
     textures[id].data = NULL;
+    {
+        /* A mipmapped texture goes with any of its levels. */
+        int i, k;
+        for (i = 0; i < MAX_MIPS; i++) {
+            MipEntry *e = &mips[i];
+            if (e->id == 0) continue;
+            if (e->id == id) {
+                e->id = 0;
+                continue;
+            }
+            for (k = 0; k < e->n; k++)
+                if (e->ids[k] == id) break;
+            if (k < e->n) {
+                if (textures[e->id].data != NULL) {
+                    free(textures[e->id].data);
+                    textures[e->id].data = NULL;
+                }
+                e->id = 0;
+            }
+        }
+    }
 }
 
 static int is_pow2(int v) { return v > 0 && (v & (v - 1)) == 0; }
@@ -926,10 +1027,12 @@ void plat_gfx_draw(const PlatDrawState *st, const PlatVtx *v, int n) {
 
     if (st->tex_id != 0 && st->tex_id < MAX_TEXTURES && textures[st->tex_id].data != NULL) {
         GXTexObj *obj = &textures[st->tex_id].obj;
-        u8 filt = st->tex_linear ? GX_LINEAR : GX_NEAR;
+        u8 filt = st->tex_linear ? GX_LINEAR : GX_NEAR, minFilt = filt;
+        if (st->tex_mip > 0) minFilt = st->tex_linear ? GX_LIN_MIP_LIN : GX_NEAR_MIP_LIN;
+        else if (st->tex_mip < 0) minFilt = st->tex_linear ? GX_LIN_MIP_NEAR : GX_NEAR_MIP_NEAR;
         GX_InitTexObjWrapMode(obj, gx_wrap(st->wrap_s, GX_GetTexObjWidth(obj)),
                               gx_wrap(st->wrap_t, GX_GetTexObjHeight(obj)));
-        GX_InitTexObjFilterMode(obj, filt, filt);
+        GX_InitTexObjFilterMode(obj, minFilt, filt);
         GX_LoadTexObj(obj, GX_TEXMAP0);
     }
     if (st->tex_id != 0 && st->tex1_id != 0 && !st->fog && st->tex1_id < MAX_TEXTURES &&

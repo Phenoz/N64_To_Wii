@@ -76,11 +76,12 @@ as of December 2026.
   battles. Enemy tanks only just started fighting back (a fix not yet tried
   on a Wii).
 - **BattleTanx: Global Assault** ([notes](wii/bt2/NOTES.md)): boots and
-  plays battles; the menus and much of the campaign are barely tested.
+  plays battles, and every campaign mission starts and plays, in Dolphin
+  and on a Wii (checked by eye: the original runs at another speed, so not
+  frame by frame).
 - **Goemon's Great Adventure** ([tests](wii/gga/tests/README.md)): the start
   of the game matches the original in Dolphin, and its tests pass on a Wii
-  (the opening cutscene that once locked up included). On a Wii some
-  enemies are drawn wrong.
+  (the opening cutscene that once locked up included).
 - **Perfect Dark** ([notes](wii/pd/NOTES.md)): the menus, the Combat
   Simulator and several missions match the original, in Dolphin and in
   test runs on a Wii. The lock-ups and the stray triangles in the opening

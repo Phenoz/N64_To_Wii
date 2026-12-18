@@ -7,6 +7,33 @@ that Dolphin cannot give.
 
 Problems: a photo of the screen and `sd:/n64wii/<game>/n64rt-log.txt`.
 
+## Builds from 2026-12-18 on: mipmaps (all games), near-plane triangles split (Tony Hawk)
+
+Two runtime changes, both clean in Dolphin (one test per game, 2026-12-18):
+- Mipmaps: surfaces the N64 draws with texture LOD now use the Wii GPU's
+  mipmaps (Banjo-Kazooie, Perfect Dark, Pilotwings 64, Tony Hawk use them).
+  [x] On a Wii over the network (2026-12-18): `bk lair-lobby` 6.4 / 7.4
+  (6.3 / 7.5 before), `pw64 hangglider-beginner` 14.8 / 49.8, `pd
+  defection` 8.4 / 99.9 (its late frames vary run to run): all pass, logs
+  clean.
+- Tony Hawk's flickering floor (the user's video of 2026-12-18, Career mode,
+  from the start and all through the stage): found and fixed. Big floor
+  triangles reaching from under the camera past the near plane were drawn
+  flat, without perspective-correct texturing: every few frames the floor
+  came out smeared in wavy streaks (in Dolphin too; `stage-start` frame
+  3740). Now only the part past the near plane is drawn flat. [x] On a Wii
+  over the network (2026-12-18): `stage-start` passes (worst 9.5), the
+  floor even, its brightness following the original's; `skate-close` and
+  the old way (`skate-close-uncut`) matched Dolphin's pictures.
+  [x] A person at the TV (2026-12-18, the release build sent over the
+  network, Career mode, the Warehouse): "working great".
+
+Release builds with both changes on the card since 2026-12-18 15:40 (the 17
+games on the current runtime; Harvest Moon and both Snowboard Kids are
+pinned and unchanged; saves, ROMs and settings untouched).
+- [x] Rugrats `boot` on a Wii (2026-12-18): whole frames, all 640 columns
+  filled (game.conf `fastforward=draw`); passes, 7.7 / 57.1.
+
 ## Builds from 2026-12-17 on: new link order (all games)
 
 Every game's program changed layout: the source lists are now sorted the same
@@ -34,11 +61,23 @@ collect`. It runs:
   Through Dolphin's software renderer, drawing as the Wii's GPU does, all
   100 frames of `stage-start` match the original (worst 9.8).
 
-- [ ] The batch ran to the end; the reports and `health.md` say what's left.
-- [ ] Goemon: enemies right in `demo` and `stage`? Then the README's note
-      on enemies goes.
-- [ ] Tony Hawk: `stage-start` passes? (A person at the TV still has the
-      last word on flicker.)
+- [x] The batch ran to the end (2026-12-18): all 46 pass, `health.md`
+      flags nothing.
+- [x] Goemon: enemies right in `demo` and `stage` (both match the
+      original on the Wii); the README's note on enemies is gone.
+- [x] Tony Hawk: `stage-start` passes (worst frame 9.5), and the floor's
+      brightness follows the original's frame by frame. But on the TV
+      (the user's video, 2026-12-18) distant floor shimmers and smears as
+      the camera moves: the game draws some surfaces with mipmaps (texture
+      LOD on, two-cycle mode, measured in Dolphin), which the runtime did
+      not do. Mipmaps are done now, but in Tony Hawk only one small object
+      uses them: the floor was something else, fixed (above, "Builds from
+      2026-12-18 on").
+- Also seen on the TV: BattleTanx 2's Alcatraz has long brown poles
+  across the view, in front of the tank: the original draws them too.
+  Rugrats' screens were cut at 320 of 512 columns in its tests only (the
+  fast-forward skipped the list that sets the wide scissor; game.conf
+  `fastforward=draw` now; whole frames on the Wii, 2026-12-18).
 
 ## Third test batch, on the card since 2026-12-14
 

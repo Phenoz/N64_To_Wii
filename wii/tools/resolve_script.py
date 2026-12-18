@@ -7,7 +7,8 @@ per side the same way.
     resolve_script.py <script.txt> <test.elf>   (prints the script)
 
 N64RT_FF=1 in the environment adds a "fastforward" line, as run-tests.sh
-does (tools/ff_frame.awk; not for a game.conf with fastforward=no).
+does (tools/ff_frame.awk; not for a game.conf with fastforward=no, drawing
+for one with fastforward=draw).
 """
 import os
 import re
@@ -39,20 +40,24 @@ for line in open(script):
     sys.stdout.write(line)
 
 
-def fast_forward_allowed():
-    """Not for a game whose game.conf (wii/<game>/, above tests/) says
-    fastforward=no."""
+def fast_forward_conf():
+    """The game.conf (wii/<game>/, above tests/) "fastforward=" value: no
+    (never), draw (draws meanwhile: a game that sets state once in a list
+    that would be skipped), or empty."""
     conf = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(script))), "game.conf")
     try:
-        return "fastforward=no" not in [l.strip() for l in open(conf)]
+        for l in open(conf):
+            if l.strip().startswith("fastforward="):
+                return l.strip().split("=", 1)[1]
     except OSError:
-        return True
+        pass
+    return ""
 
 
-if os.environ.get("N64RT_FF", "0") == "1" and fast_forward_allowed():
+if os.environ.get("N64RT_FF", "0") == "1" and fast_forward_conf() != "no":
     here = os.path.dirname(os.path.abspath(__file__))
     end = subprocess.run(["awk", "-v", "m=" + os.environ.get("FF_MARGIN", "60"), "-f",
                           os.path.join(here, "ff_frame.awk"), script],
                          capture_output=True, text=True, check=True).stdout.strip()
     if end:
-        sys.stdout.write("fastforward %s%s\n" % (end, " draw" if os.environ.get("FF_DRAW") == "1" else ""))
+        sys.stdout.write("fastforward %s%s\n" % (end, " draw" if os.environ.get("FF_DRAW") == "1" or fast_forward_conf() == "draw" else ""))

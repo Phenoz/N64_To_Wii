@@ -82,6 +82,9 @@ enum { PLAT_ZMARK_NONE, PLAT_ZMARK, PLAT_ZMASKED, PLAT_ZFAR };
 typedef struct {
     unsigned int tex_id; /* 0 = untextured */
     int tex_linear;
+    /* tex_id is mipmapped (plat_gfx_tex_mip) with this many levels past the
+       first: positive = blend the two nearest, negative = take the nearest. */
+    int tex_mip;
     int wrap_s, wrap_t;
     /* The combiner's second texture (TEXEL1: the next tile), 0 = none, in
        which case TEXEL1 reads the first texture. Its coordinates are
@@ -127,6 +130,10 @@ void plat_gfx_scissor(int x0, int y0, int x1, int y1);
 /* Create a texture from w*h RGBA8 pixels; returns a non-zero id. */
 unsigned int plat_gfx_tex_create(const unsigned char *rgba, int w, int h);
 void plat_gfx_tex_destroy(unsigned int id);
+/* One mipmapped texture from textures each half the size of the last (ids[0]
+   the largest, n levels), 0 if it cannot be made. Kept while all its levels
+   are: destroying one destroys it. */
+unsigned int plat_gfx_tex_mip(const unsigned int *ids, int n);
 /* Draw nverts/3 triangles. */
 void plat_gfx_draw(const PlatDrawState *state, const PlatVtx *verts, int nverts);
 /* Present the frame and clear colour + depth for the next one. */

@@ -72,7 +72,7 @@ static struct {
     unsigned int geometryMode;
     unsigned int segments[16];
     float texScaleS, texScaleT;
-    int texOn, texTile;
+    int texOn, texTile, texLevel; /* G_TEXTURE: on, tile, mipmap levels past the first */
     float vpScale[3], vpTrans[3];
     unsigned int rdpHalf1; /* operand for G_BRANCH_Z */
     float fogMul, fogOff;  /* gSPFogPosition: fog = depth * fogMul + fogOff */
@@ -139,7 +139,8 @@ static unsigned char unknownSeen[256];
 
 /* per-frame statistics, logged periodically */
 static struct {
-    unsigned int cmds, tris, culled, clipped, drawn, texMissing, pastNear, pastFar, s2dexSkipped, f3dex1Skipped, nonFinite;
+    unsigned int cmds, tris, culled, clipped, drawn, texMissing, pastNear, pastFar, s2dexSkipped, f3dex1Skipped, nonFinite,
+        flatCut;
     unsigned int ops[256];
 } stats;
 
@@ -755,6 +756,51 @@ static float shift_factor(int shift) {
     return shift <= 10 ? 1.0f / (float)(1 << shift) : (float)(1 << (16 - shift));
 }
 
+#ifndef G_TL_LOD
+#define G_TL_LOD (1 << 16)
+#endif
+
+/* Mipmaps. With texture LOD on (G_TL_LOD) the RDP picks, per pixel, the
+   tile of the level that fits the texture's size on screen: tile + l for
+   level l, each half the last, its S,T shifted down by l. In two-cycle mode
+   it reads levels l and l + 1 as TEXEL0 and TEXEL1, and the combiner blends
+   them by LOD_FRACTION; in one-cycle mode TEXEL0 is level l. That is the
+   Wii GPU's mipmapping (trilinear filtering for the blend), so the levels
+   are put into one mipmapped texture and the GPU picks and blends them;
+   without, every surface drew its full-size level. Seen in Banjo-Kazooie,
+   Perfect Dark, Pilotwings 64 and Tony Hawk (one small object there); the
+   pictures change little at the tests' size (2026-12-18).
+
+   Returns how the combiner reads the levels: 2 = it blends TEXEL0 and
+   TEXEL1 by LOD_FRACTION in the first cycle (rewritten to read TEXEL0,
+   now blended by the GPU), 1 = it reads TEXEL0 alone, 0 = something the
+   GPU's mipmaps do not express (left as it was). */
+static int mip_combiner(unsigned int *hi, unsigned int *lo, int twoCycle) {
+    unsigned int h = *hi, l = *lo;
+    int blend = 0;
+    if (twoCycle) {
+        int ca = (h >> 20) & 0xF, cc = (h >> 15) & 0x1F, aa = (h >> 12) & 7, ac = (h >> 9) & 7;
+        int cb = (l >> 28) & 0xF, cd = (l >> 15) & 7, ab = (l >> 12) & 7, ad = (l >> 9) & 7;
+        if (ca == 2 && cb == 1 && cc == 13 && cd == 1) { /* (TEXEL1 - TEXEL0) * LOD_FRACTION + TEXEL0 */
+            /* (0 - 0) * 0 + TEXEL0 */
+            h = (h & ~((0xFu << 20) | (0x1Fu << 15))) | (15u << 20) | (31u << 15);
+            l = (l & ~(0xFu << 28)) | (15u << 28);
+            blend = 1;
+        }
+        if (aa == 2 && ab == 1 && ac == 0 && ad == 1) {
+            h = (h & ~((7u << 12) | (7u << 9))) | (7u << 12) | (7u << 9);
+            l = (l & ~(7u << 12)) | (7u << 12);
+            blend = 1;
+        }
+    }
+    /* What is left may not read TEXEL1, nor TEXEL0 in the second cycle of
+       two (the next level there, not a blend the GPU can give). */
+    if (combiner_uses_texel1(h, l, twoCycle)) return 0;
+    *hi = h;
+    *lo = l;
+    return blend ? 2 : 1;
+}
+
 static void evict_older(unsigned int keepFrames);
 static unsigned int lookup_texture_once(const Tile *tile, int *outW, int *outH, int *full);
 
@@ -1016,6 +1062,7 @@ static void update_draw_state(void) {
        cycle in one-cycle mode, the second in two-cycle mode (where the first
        typically mixes in fog). */
     int bshift = (cycle == G_CYC_2CYCLE) ? 0 : 2;
+    unsigned int combineHi, combineLo; /* g's, or as mip_combiner rewrote them */
     unsigned int bp = (oml >> (28 + bshift)) & 3, ba = (oml >> (24 + bshift)) & 3, bm = (oml >> (20 + bshift)) & 3,
                  bb = (oml >> (16 + bshift)) & 3;
 
@@ -1037,7 +1084,48 @@ static void update_draw_state(void) {
         }
     }
     d->tex_linear = (g.otherModeH & (3 << G_MDSFT_TEXTFILT)) != G_TF_POINT;
-    if (d->tex_id != 0 && combiner_uses_texel1(g.combineHi, g.combineLo, cycle == G_CYC_2CYCLE)) {
+    d->tex_mip = 0;
+    combineHi = g.combineHi;
+    combineLo = g.combineLo;
+#ifndef N64RT_NO_MIPMAPS
+    /* Mipmaps (mip_combiner), when the levels are the plain halving chain:
+       sharpen and detail modes, and a shifted first level, are not done. */
+    if (d->tex_id != 0 && !g.inTexRect && g.texLevel > 0 && (g.otherModeH & G_TL_LOD) &&
+        (g.otherModeH & (3 << 17)) == 0 /* G_MDSFT_TEXTDETAIL */ && g.texShiftS == 0 && g.texShiftT == 0) {
+        unsigned int hi = combineHi, lo = combineLo;
+        int how = mip_combiner(&hi, &lo, cycle == G_CYC_2CYCLE);
+        if (how != 0) {
+            unsigned int ids[8];
+            int n = 1, w0 = (int)g.texW, h0 = (int)g.texH;
+            ids[0] = d->tex_id;
+            while (n <= g.texLevel && n < 8) {
+                const Tile *t = &g.tiles[(g.texTile + n) & 7];
+                int wl = 0, hl = 0, ew = w0 >> n, eh = h0 >> n;
+                unsigned int id;
+                if (t->shifts != n || t->shiftt != n || (ew < 1 && eh < 1)) break;
+                id = lookup_texture(t, &wl, &hl);
+                if (id == 0 || wl != (ew < 1 ? 1 : ew) || hl != (eh < 1 ? 1 : eh)) break;
+                ids[n++] = id;
+            }
+            if (n > 1) {
+                unsigned int mip = plat_gfx_tex_mip(ids, n);
+                if (mip != 0) {
+                    d->tex_id = mip;
+                    d->tex_mip = how == 2 ? n - 1 : -(n - 1);
+                    combineHi = hi;
+                    combineLo = lo;
+                }
+            }
+            {
+                static int told;
+                if (!told++)
+                    plat_log("n64rt gfx: mipmaps at frame %u: %d of %d levels from %dx%d, %s", g.frame, n,
+                             g.texLevel + 1, w0, h0, n < 2 ? "not usable" : how == 2 ? "blended" : "nearest level");
+            }
+        }
+    }
+#endif
+    if (d->tex_id != 0 && combiner_uses_texel1(combineHi, combineLo, cycle == G_CYC_2CYCLE)) {
         /* TEXEL1 is the next tile (Dr. Mario 64's panels: colour from one
            texture, transparency from another). Both tiles share the
            primitive's S,T; each applies its own shift and origin. */
@@ -1066,8 +1154,8 @@ static void update_draw_state(void) {
         }
     }
 
-    d->combine_hi = g.combineHi;
-    d->combine_lo = g.combineLo;
+    d->combine_hi = combineHi;
+    d->combine_lo = combineLo;
     d->two_cycle = (cycle == G_CYC_2CYCLE);
     memcpy(d->prim, g.prim, 4);
     memcpy(d->env, g.env, 4);
@@ -1409,8 +1497,11 @@ static void clip_and_emit(const LoadedVtx *a, const LoadedVtx *b, const LoadedVt
         LoadedVtx *out = buf[cur ^ 1];
         int m = 0, outside = 0;
         float d[9];
+        /* near 2: the part past the near plane instead (its other side) */
+        int flip = plane == 0 && near == 2;
         for (i = 0; i < n; i++) {
             d[i] = clip_dist(&in[i], plane);
+            if (flip) d[i] = -d[i];
             if (d[i] < 0.0f) outside++;
         }
         if (outside == 0) continue;
@@ -1419,7 +1510,10 @@ static void clip_and_emit(const LoadedVtx *a, const LoadedVtx *b, const LoadedVt
             int j = (i + 1) % n;
             if (d[i] >= 0.0f) out[m++] = in[i];
             if ((d[i] >= 0.0f) != (d[j] >= 0.0f)) {
-                if (d[i] >= 0.0f) lerp_vtx(&out[m++], &in[i], &in[j], d[i] / (d[i] - d[j]));
+                /* From the end in front of the plane either way, so both
+                   parts meet at the same point. */
+                int fromI = flip ? d[i] < 0.0f : d[i] >= 0.0f;
+                if (fromI) lerp_vtx(&out[m++], &in[i], &in[j], d[i] / (d[i] - d[j]));
                 else lerp_vtx(&out[m++], &in[j], &in[i], d[j] / (d[j] - d[i]));
             }
         }
@@ -1439,6 +1533,11 @@ static int past_near(const LoadedVtx *v) {
     float d = v->z + v->w, aw = v->w < 0.0f ? -v->w : v->w;
     return d < -0.001f * aw || v->w <= 0.0f;
 }
+
+/* Test script line "noflatcut" (plat_wii.c): triangles reaching past the
+   near plane under F3DEX2.NoN drawn all flat and uncut, as before
+   2026-12-18 (draw_triangle), to compare. */
+int n64rt_no_flat_cut;
 
 static void draw_triangle(int i0, int i1, int i2) {
     const LoadedVtx *a, *b, *c;
@@ -1559,18 +1658,38 @@ static void draw_triangle(int i0, int i1, int i2) {
 #ifdef N64RT_UCODE_NON
         /* The game's microcode does no near clipping (F3DEX2.NoN): a
            triangle in front of the camera (w > 0) but past the near plane is
-           drawn, its depth saturated at the plane by the RDP. Drawn flat here
-           (x, y, z over w, depth clamped: emit_vertex), as the GPU would cut
-           it. A HUD arrow, drawn with the HUD's projection
-           at w 19 with the near plane at 52, was missing. */
+           drawn, its depth saturated at the plane by the RDP. The GPU would
+           cut that part away, so it is drawn flat here (x, y, z over w,
+           depth clamped: emit_vertex). A HUD arrow, drawn
+           with the HUD's projection at w 19 with the near plane at 52, was
+           missing. Only that part: the rest, beyond the plane, is drawn as
+           usual. Drawn flat, a big triangle loses its perspective-correct
+           texturing, and Tony Hawk's floor, its triangles running from under
+           the camera into the distance, came out smeared and warped every
+           few frames as the camera moved (the user's video, the Wii and
+           Dolphin alike; frame 3740 of stage-start, 2026-12-18). Both parts
+           are cut at the guard band: a vertex near the eye (w near 0) lands
+           thousands of screens off once divided by w. */
         if (a->w > 0.0f && b->w > 0.0f && c->w > 0.0f) {
+            int allPast = past_near(a) && past_near(b) && past_near(c);
+            if (n64rt_no_flat_cut) {
+                /* as before 2026-12-18: all of it flat, uncut */
+                flush_batch();
+                g.draw.ortho = 1;
+                emit_vertex(a);
+                emit_vertex(b);
+                emit_vertex(c);
+                flush_batch();
+                g.draw.ortho = 0;
+                return;
+            }
+            if (!allPast) clip_and_emit(a, b, c, 1, far);
             flush_batch();
             g.draw.ortho = 1;
-            emit_vertex(a);
-            emit_vertex(b);
-            emit_vertex(c);
+            clip_and_emit(a, b, c, allPast ? 0 : 2, 0);
             flush_batch();
             g.draw.ortho = 0;
+            stats.flatCut++;
             return;
         }
 #endif
@@ -2862,6 +2981,7 @@ void n64rt_gfx_run(Gfx *list) {
             case G_TEXTURE:
                 state_changed();
                 g.texTile = (w0 >> 8) & 7;
+                g.texLevel = (w0 >> 11) & 7;
                 g.texOn = (w0 & 0xFF) != 0;
                 g.texScaleS = (float)(w1 >> 16) * (1.0f / 65536.0f);
                 g.texScaleT = (float)(w1 & 0xFFFF) * (1.0f / 65536.0f);
@@ -3072,6 +3192,9 @@ void n64rt_gfx_swap(int wait) {
         static const char hex[] = "0123456789abcdef";
         plat_log("n64rt gfx: frame %u: %u cmds, %u tris (%u clipped, %u culled, %u drawn, %u missing texture, %u past near, %u past far, %u S2DEX skipped, %u F3DEX1 skipped, %u not a number)",
                  g.frame, stats.cmds, stats.tris, stats.clipped, stats.culled, stats.drawn, stats.texMissing, stats.pastNear, stats.pastFar, stats.s2dexSkipped, stats.f3dex1Skipped, stats.nonFinite);
+        if (stats.flatCut)
+            plat_log("n64rt gfx: frame %u: %u triangles past the near plane split (the part past it flat)", g.frame,
+                     stats.flatCut);
         for (i = 0; i < 256 && n < sizeof(line) - 12; i++) {
             if (stats.ops[i]) {
                 unsigned int c = stats.ops[i] > 9999 ? 9999 : stats.ops[i];

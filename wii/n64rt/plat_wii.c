@@ -797,6 +797,12 @@ static void test_load(void) {
             continue;
         }
         if (sscanf(line, "gfxpause %u %u", &plat_test_pause_tris, &plat_test_pause_us) == 2) continue;
+        if (strncmp(line, "noflatcut", 9) == 0) {
+            extern int n64rt_no_flat_cut;
+            n64rt_no_flat_cut = 1;
+            plat_log("n64rt test: flat triangles past the near plane left uncut");
+            continue;
+        }
         if (strncmp(line, "fullres", 7) == 0) {
             plat_test_fullres = 1;
             continue;
