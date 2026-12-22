@@ -208,6 +208,31 @@ void n64rt_report_current_thread(void) {
 static OSTask *lastTaskStarted;
 static unsigned int tasksStarted, tasksFinished;
 
+/* Where the threads that are not waiting were, sampled once a retrace for the
+   last second before a stall is reported (plat_wii.c): the places a busy
+   thread loops through. */
+#define WHERE_MAX 32
+static struct { int id; unsigned int pc, lr; } whereSeen[WHERE_MAX];
+static int whereCount;
+
+void n64rt_sample_threads(void) {
+    int i, k;
+    for (i = 0; i < MAX_THREADS; i++) {
+        ThreadSlot *t = &threads[i];
+        unsigned int pc, lr;
+        if (t->os == NULL || t->waitQueue != NULL || t->stopped || t->plat == NULL) continue;
+        if (!plat_thread_where(t->plat, &pc, &lr)) continue;
+        for (k = 0; k < whereCount; k++)
+            if (whereSeen[k].pc == pc && whereSeen[k].lr == lr && whereSeen[k].id == (int)t->os->id) break;
+        if (k == whereCount && whereCount < WHERE_MAX) {
+            whereSeen[k].id = (int)t->os->id;
+            whereSeen[k].pc = pc;
+            whereSeen[k].lr = lr;
+            whereCount++;
+        }
+    }
+}
+
 void n64rt_report_threads(void) {
     int i;
     report_vi();
@@ -229,6 +254,11 @@ void n64rt_report_threads(void) {
             if (t->plat != NULL && plat_thread_where(t->plat, &pc, &lr))
                 plat_report("    last at pc %08x, lr %08x", pc, lr);
         }
+    }
+    if (whereCount > 0) {
+        plat_report("  busy threads seen in the last second (thread: pc, lr):");
+        for (i = 0; i < whereCount; i++)
+            plat_report("    %d: %08x, %08x", whereSeen[i].id, whereSeen[i].pc, whereSeen[i].lr);
     }
 }
 
@@ -646,6 +676,12 @@ static void rom_read(u32 devAddr, void *dst, u32 size) {
         plat_fatal("n64rt: ROM read out of range: 0x%08x + 0x%x", (unsigned)devAddr, (unsigned)size);
     }
     memcpy(dst, plat_rom + devAddr, size);
+#ifdef N64RT_ROM_TRACE
+    /* Debug: big reads, with the retrace and the caller's caller. */
+    if (size >= 16384)
+        plat_log("ROMREAD retrace %u rom %06x size %u to %p from %p", statRetraces, (unsigned)devAddr, (unsigned)size,
+                 dst, __builtin_return_address(1));
+#endif
 }
 
 /* One 32-bit word from the cartridge bus. Past the end of the ROM there is

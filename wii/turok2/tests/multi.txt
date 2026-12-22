@@ -1,0 +1,68 @@
+# covers: two players: Multi on the title menu (offered with two controllers), Deathmatch, Blood Lust, its settings (the arena set to the first after Random), Start Game; both players join with START, pick their character and name, the split screen, both walking, turning and firing (frames are gFrameCount)
+# The game's cinematics step by osGetTime, which runs 3.85% fast in
+# Mupen: the port's clock at the same rate (refclock).
+refclock
+pak
+# As boot.txt: end the boot pak check and the legal screen at the same frames on both sides.
+poke 3 8011ad40 0
+poke 50 8011ac80 41280000
+# A second controller (a stick line for port 2 plugs it in).
+stick 10 2 0 0 2
+press 1600 4 START
+shot 1650
+press 1690 4 DD
+press 1700 4 A
+shot 1750
+press 1800 4 A
+shot 1840
+# Up from Start Game to Level, one right: not Random (its draw would differ).
+press 1850 4 DU
+press 1870 4 DU
+press 1890 4 DU
+press 1910 4 DU
+press 1930 4 DU
+press 1950 4 DU
+shot 1970
+press 1980 4 DR
+shot 2000
+press 2020 4 DD
+press 2040 4 DD
+press 2060 4 DD
+press 2080 4 DD
+press 2100 4 DD
+press 2120 4 DD
+shot 2140
+# The arena's load places each player at a spawn point taken from a
+# shuffled list (CScene__FindWarpDests, CList__GetRandom), and the port
+# makes 8 more random draws than the original around the load (129
+# against 121), which the seeds held at one value through the menu do not
+# change: the players start in different places on the two sides
+# (tests/README.md).
+press 2150 4 A
+# Both players join (START), then A: the character, Play, the Rumble Pak notice.
+press 2300 4 START
+press 2300 4 START 2
+shot 2350
+press 2450 4 A
+press 2450 4 A 2
+shot 2500
+press 2600 4 A
+press 2600 4 A 2
+shot 2650
+press 2750 4 A
+press 2750 4 A 2
+shot 2800
+shot 2900
+press 2920 30 CU
+press 2920 20 CL 2
+shot 2960
+press 2970 6 Z
+press 2970 6 Z 2
+shot 2990
+press 3000 20 CR
+press 3000 30 CU 2
+shot 3040
+press 3050 6 Z
+press 3060 6 Z 2
+shot 3080
+shot 3150

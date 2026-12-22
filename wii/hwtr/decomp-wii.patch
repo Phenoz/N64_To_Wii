@@ -1,0 +1,600 @@
+diff --git a/src/audio.c b/src/audio.c
+index a6e456c..b63bba8 100644
+--- a/src/audio.c
++++ b/src/audio.c
+@@ -2012,6 +2012,14 @@ void Audio_LoadSongData(u32 devAddr, u32 size) {
+ }
+ 
+ void Audio_LoadSfxBank(u32 devAddr, u32 size) {
++#ifdef TARGET_WII
++    /* 0x80000400 holds the Wii's exception vectors and system globals: the
++       bank (CCCSND.BFX, 4 KB) goes to a buffer of its own. */
++    static u64 sfxBank[0x10000 / sizeof(u64)];
++    nuPiReadRom(devAddr, sfxBank, (size & 1) + size);
++    Snd_LoadSfxBank(sfxBank);
++#else
+     nuPiReadRom(devAddr, (void *)0x80000400, (size & 1) + size);
+     Snd_LoadSfxBank((void *)0x80000400);
++#endif
+ }
+diff --git a/src/car.c b/src/car.c
+index 7d7320f..e19d1ff 100644
+--- a/src/car.c
++++ b/src/car.c
+@@ -601,7 +601,11 @@ void Car_UpdatePhysics(Car *p, f32 dt) {
+     f32 v;
+ 
+     if (p->respawnPending != 0) {
++#ifdef TARGET_WII /* the car: in a0 on the N64 */
++        Car_Respawn(p);
++#else
+         Car_Respawn();
++#endif
+         p->respawnPending = 0;
+     } else if (p->crashed != 0) {
+         if (p->respawnBtn != 0 && p->crashTime >= 1000) {
+@@ -709,7 +713,11 @@ void Car_UpdateOnPath(Car *p, f32 dt) {
+     u8 f;
+ 
+     if (p->respawnPending != 0) {
++#ifdef TARGET_WII /* the car: in a0 on the N64 */
++        Car_Respawn(p);
++#else
+         Car_Respawn();
++#endif
+         Ai_RestoreSlot(p, (AiPath *)p->savedState);
+         p->respawnPending = 0;
+     }
+diff --git a/src/debris.c b/src/debris.c
+index 197f1e2..e4bfca7 100644
+--- a/src/debris.c
++++ b/src/debris.c
+@@ -283,7 +283,22 @@ void Car_CheckCrashContact(Contact *h) {
+     }
+ }
+ 
++#ifdef TARGET_WII
++/* The definition takes the velocity as a Vec3f by value (src/track_obj.c):
++   in MIPS argument registers as the three floats below, by address on
++   the PowerPC. */
++void TrackObj_Smash(void *, Vec3f);
++static void TrackObj_SmashXYZ(void *b, f32 x, f32 y, f32 z) {
++    Vec3f v;
++    v.x = x;
++    v.y = y;
++    v.z = z;
++    TrackObj_Smash(b, v);
++}
++#define TrackObj_Smash TrackObj_SmashXYZ
++#else
+ void TrackObj_Smash(void *, f32, f32, f32);
++#endif
+ void Car_CheckCrashPair(Collider **pair, u8 which) {
+     Collider *a;
+     Collider *b;
+diff --git a/src/gfx.c b/src/gfx.c
+index 143ffa4..e8c4aad 100644
+--- a/src/gfx.c
++++ b/src/gfx.c
+@@ -359,11 +359,20 @@ void Gfx_SetLightColor(s32 arg0) {
+ }
+ 
+ void Mtx_New(s32 arg0);
++#ifdef TARGET_WII /* the camera, left in a0 on the N64; Mtx_New's matrix, left in v0 */
++void Gfx_SetLookAt(void *cam) {
++    Mtx *m;
++    LookAt *l;
++
++    Mtx_New((s32)cam);
++    m = gMtxHead - 1;
++#else
+ void Gfx_SetLookAt(void) {
+     Mtx *m;
+     LookAt *l;
+ 
+     m = ((Mtx *(*)(void))Mtx_New)();
++#endif
+     MTX_RESERVE(1);
+     GFX_RESERVE(1);
+     guLookAtReflect(m, (LookAt *)gMtxHead, 50.0f, 0.0f, 400.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f);
+diff --git a/src/hud.c b/src/hud.c
+index e112e99..be44f36 100644
+--- a/src/hud.c
++++ b/src/hud.c
+@@ -739,7 +739,12 @@ void Hud_DrawSlideFromLeft(u8 *text, HudSlide *e, u8 mod, u8 cnt) {
+             w = svcFontGetCharWidth(0, *s);
+         }
+         x += w;
++#ifdef TARGET_WII /* left to right, as the original: this character and the next */
++        x += -e->gap + Font_GetKerning(0, s[0], s[1]);
++        s++;
++#else
+         x += -e->gap + Font_GetKerning(0, *s++, *s);
++#endif
+         /* TODO(match-debt): empty loop acts as a GCC 2.7.2 scheduling barrier between subu and lbu *s. */
+         while (0) {}
+     }
+@@ -776,7 +781,12 @@ void Hud_DrawSlideFromRight(u8 *text, HudSlide *e, u8 mod, u8 cnt) {
+             w = svcFontGetCharWidth(0, *s);
+         }
+         x += w;
++#ifdef TARGET_WII /* left to right, as the original: this character and the next */
++        x += -e->gap + Font_GetKerning(0, s[0], s[1]);
++        s++;
++#else
+         x += -e->gap + Font_GetKerning(0, *s++, *s);
++#endif
+         /* TODO(match-debt): empty loop acts as a GCC 2.7.2 scheduling barrier between subu and lbu *s. */
+         while (0) {}
+     }
+@@ -797,7 +807,12 @@ static inline void Hud_DrawKernedText(u8 *c, u16 x, u16 y) {
+         one = 1;
+         do {
+             x += svcFontDrawChar(0, *c, x, y, one);
++#ifdef TARGET_WII /* left to right, as the original: this character and the next */
++            x += Font_GetKerning(0, c[0], c[1]);
++            c++;
++#else
+             x += Font_GetKerning(0, *c++, *c);
++#endif
+         } while (*c != 0);
+     }
+ }
+@@ -805,7 +820,12 @@ static inline void Hud_DrawKernedText(u8 *c, u16 x, u16 y) {
+ static inline void Hud_DrawKernedTextLoop(u8 *c, u16 x, u16 y) {
+     while (*c != 0) {
+         x += svcFontDrawChar(0, *c, x, y, 1);
++#ifdef TARGET_WII /* left to right, as the original: this character and the next */
++        x += Font_GetKerning(0, c[0], c[1]);
++        c++;
++#else
+         x += Font_GetKerning(0, *c++, *c);
++#endif
+     }
+ }
+ 
+@@ -918,7 +938,12 @@ void Hud_DrawScoreboard(void) {
+         if (*c != 0) {
+             do {
+                 x += svcFontDrawChar(0, *c, x, y, one);
++#ifdef TARGET_WII /* left to right, as the original: this character and the next */
++                x += Font_GetKerning(0, c[0], c[1]);
++                c++;
++#else
+                 x += Font_GetKerning(0, *c++, *c);
++#endif
+             } while (*c != 0);
+         }
+         sprintf((char *)buf, sHudIntFmt, cars[i]->score);
+@@ -927,7 +952,12 @@ void Hud_DrawScoreboard(void) {
+         if (*c != 0) {
+             do {
+                 x += svcFontDrawChar(0, *c, x, y, one);
++#ifdef TARGET_WII /* left to right, as the original: this character and the next */
++                x += Font_GetKerning(0, c[0], c[1]);
++                c++;
++#else
+                 x += Font_GetKerning(0, *c++, *c);
++#endif
+             } while (*c != 0);
+         }
+         if (swap == 0) {
+@@ -982,7 +1012,12 @@ void Hud_DrawWrongWay(u8 idx) {
+         do {
+             x += svcFontDrawChar(0, *c, x, y, one);
+             /* TODO(match-debt): unsequenced *c++ / *c; gcc 2.7 reads them left to right as the original did. */
++#ifdef TARGET_WII /* left to right, as the original: this character and the next */
++            x += Font_GetKerning(0, c[0], c[1]);
++            c++;
++#else
+             x += Font_GetKerning(0, *c++, *c);
++#endif
+         } while (*c != 0);
+     }
+ }
+@@ -1106,7 +1141,12 @@ void Hud_Draw(void) {
+             do {
+                 x += svcFontDrawChar(0, ch, x, 0x12, one);
+                 /* TODO(match-debt): unsequenced *c++ / *c (see Hud_DrawWrongWay). */
++#ifdef TARGET_WII /* left to right, as the original: this character and the next */
++                x += Font_GetKerning(0, c[0], c[1]);
++                c++;
++#else
+                 x += Font_GetKerning(0, *c++, *c);
++#endif
+             } while ((ch = *c) != 0);
+         }
+     }
+@@ -1131,7 +1171,12 @@ static inline u16 Hud_MeasureText(u8 *s, u8 gap) {
+     u16 w = 0;
+     while (*s != '\0') {
+         w += svcFontGetCharWidth(0, *s);
++#ifdef TARGET_WII /* left to right, as the original: this character and the next */
++        w += Font_GetKerning(0, s[0], s[1]) - gap;
++        s++;
++#else
+         w += Font_GetKerning(0, *s++, *s) - gap;
++#endif
+     }
+     return w;
+ }
+diff --git a/src/input.c b/src/input.c
+index bfff786..0567777 100644
+--- a/src/input.c
++++ b/src/input.c
+@@ -6,6 +6,11 @@
+ extern u8 gRumbleStrength[];
+ void nuContRmbForceStopEnd(void);
+ #include "nusys.h"
++#ifdef TARGET_WII
++/* Called before its definition below: without this GCC takes it as int(),
++   which conflicts with s32 (long) on the PowerPC. */
++s32 Rumble_ProbeAll(void);
++#endif
+ /* One drifting cloud billboard (0x18). */
+ typedef struct {
+     /* 0x00 */ f32 x;
+diff --git a/src/libmus/aud_dma.c b/src/libmus/aud_dma.c
+index 98d4e8b..7cf1227 100644
+--- a/src/libmus/aud_dma.c
++++ b/src/libmus/aud_dma.c
+@@ -16,7 +16,11 @@ extern s32 gAudDmaPendingCount;
+ extern OSMesgQueue gAudDmaMesgQ;
+ 
+ AudDmaBuffer *AudDma_Find();
++#ifdef TARGET_WII
++u32 AudDma_Callback(u32 addr, s32 len);
++#else
+ u32 AudDma_Callback(u32 addr);
++#endif
+ 
+ extern OSPiHandle *gAudDmaRomHandle;
+ extern s32 gAudDmaBufSize;
+@@ -96,8 +100,13 @@ s32 *AudDma_New(void) {
+     return (s32 *)AudDma_Callback;
+ }
+ 
++#ifdef TARGET_WII /* the length: the DMA callback's second argument, left in a1 on the N64 */
++u32 AudDma_Callback(u32 addr, s32 len) {
++    AudDmaBuffer *s = AudDma_Find(addr, len);
++#else
+ u32 AudDma_Callback(u32 addr) {
+     AudDmaBuffer *s = AudDma_Find(addr);
++#endif
+ 
+     if (s == 0) {
+         return osVirtualToPhysical((void *)addr);
+diff --git a/src/libultra/io/pfschecker.c b/src/libultra/io/pfschecker.c
+index 29b7050..422029a 100644
+--- a/src/libultra/io/pfschecker.c
++++ b/src/libultra/io/pfschecker.c
+@@ -202,6 +202,7 @@ s32 corrupted(OSPfs_ *pfs, InodeUnit3_ fpage, InodeCache_ *cache) {
+     return hit;
+ }
+ 
++#ifndef TARGET_WII /* the Wii runtime's (wii/n64rt/contpak.c) */
+ s32 osPfsIsPlug(void *mq, u8 *pattern) {
+     s32 ret = 0;
+     void *msg;
+@@ -282,3 +283,4 @@ void __osPfsGetInitData(u8 *pattern, ContStatus_ *data) {
+     }
+     *pattern = bits;
+ }
++#endif
+diff --git a/src/lz.c b/src/lz.c
+index 56d4807..c222f37 100644
+--- a/src/lz.c
++++ b/src/lz.c
+@@ -62,7 +62,14 @@ s32 LZ_Decompress(u8 *src, u8 *dst) {
+                 LZ_HANG(); /* corrupt stream: the length wrapped to 0 */
+             }
+             for (j = 0; j < length; j++) {
++#ifdef TARGET_WII
++                /* Unsequenced in C. The original (built -O0) moves out on first and
++                   reads at the new out - (distance + 1): `distance` bytes back. */
++                *out = *(out - distance);
++                out++;
++#else
+                 *out++ = *(out - (distance + 1));
++#endif
+             }
+         } else {
+             *out++ = ((in[0] | (in[1] << 8)) & gLzByteMask[gLzBitPos]) >> gLzBitPos;
+diff --git a/src/menu_input.c b/src/menu_input.c
+index 0c15b92..4b6b684 100644
+--- a/src/menu_input.c
++++ b/src/menu_input.c
+@@ -20,9 +20,16 @@ void Menu_Advance(void) {
+     Fsm_Trigger(&gMenuFsm, 0x11);
+ }
+ 
++#ifdef TARGET_WII
++/* Its callers pass (pad, key); the key went on in a1, untouched. */
++s32 Menu_IsKeyHeld(s32 arg0, s32 key) {
++    return ((u8 (*)(s32, s32))sysInputIsKeyHeld)(arg0 & 0xFF, key) & 0xFF;
++}
++#else
+ s32 Menu_IsKeyHeld(s32 arg0) {
+     return sysInputIsKeyHeld(arg0 & 0xFF) & 0xFF;
+ }
++#endif
+ 
+ s32 *Cheat_GetBufferP1(void) {
+     return &gCheatBufferP1;
+@@ -69,7 +76,13 @@ void Cheat_PushKey(u8 player, s8 c) {
+ u8 Input_PressedOnce(u8 i, s32 k) {
+     s32 j = k - KEY_UP;
+ 
++#ifdef TARGET_WII
++    /* The key was left in a1 on the N64 (k, this function's own second
++       argument); pass it. */
++    if ((u8)((u8 (*)(s32, s32))sysInputIsKeyHeld)(i, k) != 0) {
++#else
+     if ((u8)sysInputIsKeyHeld(i) != 0) {
++#endif
+         if (gMenuKeyDown[i][j] == 0) {
+             gMenuKeyDown[i][j] = 1;
+             return 1;
+diff --git a/src/particles.c b/src/particles.c
+index c1af11c..5f68569 100644
+--- a/src/particles.c
++++ b/src/particles.c
+@@ -32,7 +32,13 @@ s32 Mtx_New(f32 (*m)[4]);
+ u8 Frustum_TestSphere(f32 (*cam)[4], f32 (*obj)[4], f32 radius);
+ void Mtx34_Mul(f32 (*a)[4], f32 (*b)[4], f32 (*out)[4]);
+ Gfx *Gfx_LoadTexture(Gfx *dl, Texture *tex);
++#ifdef TARGET_WII
++/* The definition returns the Quat (src/quat.c); MIPS passes it through a
++   pointer in the first argument, as the declaration below has it. */
++Quat Quat_FromAxisAngle(f32 angle, Vec3f axis);
++#else
+ void Quat_FromAxisAngle(Quat *out, f32 angle, Vec3f axis);
++#endif
+ void Quat_ToMtx3(Quat q, f32 (*out)[3]);
+ void Quat_FromMtx3(Quat *out, f32 (*m)[3]);
+ s32 rand(void);
+@@ -206,7 +212,11 @@ void Particles_Draw(ParticlePool *pool, Mtx34f *cam) {
+                 u = b[1][0] * c + b[1][1] * s; v = b[1][1] * c - b[1][0] * s; b[1][0] = u; b[1][1] = v;
+                 u = b[2][0] * c + b[2][1] * s; v = b[2][1] * c - b[2][0] * s; b[2][0] = u; b[2][1] = v;
+             } else if (p->flags & 8) {
++#ifdef TARGET_WII
++                q = Quat_FromAxisAngle(p->angle, p->axis);
++#else
+                 Quat_FromAxisAngle(&q, p->angle, p->axis);
++#endif
+                 Quat_ToMtx3(q, mb);
+                 Quat_ToMtx3(p->q, ma);
+                 r[0][0] = mb[0][0] * ma[0][0] + mb[0][1] * ma[1][0] + mb[0][2] * ma[2][0];
+diff --git a/src/race.c b/src/race.c
+index cb29c9e..f81fd58 100644
+--- a/src/race.c
++++ b/src/race.c
+@@ -827,7 +827,13 @@ u8 RaceAudio_Load(void) {
+                     gTrackSndMarkers[i].animObj = AnimTrack_FindById(i);
+                 }
+                 ((void (*)(u8, f32))fp[5])(gTrackSndMarkers[i].srcId, vol / 255.0f);
++#ifdef TARGET_WII
++                /* fp[1] is SndSrc_SetPosition(u8, Vec3f): MIPS passes the Vec3f in
++                   a1-a3 like these three words, the PowerPC by address. */
++                ((void (*)(u8, Vec3f))fp[1])(gTrackSndMarkers[i].srcId, *(Vec3f *)pos);
++#else
+                 ((void (*)(u8, s32, s32, s32))fp[1])(gTrackSndMarkers[i].srcId, pos[0], pos[1], pos[2]);
++#endif
+                 ((void (*)(u8, s32, s32, s32))fp[3])(gTrackSndMarkers[i].srcId, gTrackSndMarkers[i].sndType, 0, 1);
+                 i++;
+             } while (i < gTrackSndMarkerCount);
+diff --git a/src/race_view.c b/src/race_view.c
+index 25fd26a..3d2d9e3 100644
+--- a/src/race_view.c
++++ b/src/race_view.c
+@@ -7,7 +7,11 @@ extern s32 (*svcScreenBeginScene)(void);
+ extern s32 (*svcScreenEndScene)(void);
+ extern void (*svcFontDrawChar)(s32, u8, u16, s32, s32);
+ extern char sFpsFmt[];
++#ifdef TARGET_WII
++void Cars_CollideObstacles(u32 dt);
++#else
+ void Cars_CollideObstacles(void);
++#endif
+ void Debris_Draw(u32);
+ s32 RaceView_DrawScene(u32);
+ void Hud_Draw(void);
+@@ -138,7 +142,11 @@ void RaceView_Draw(u32 dt) {
+     f32 fps;
+     u16 i;
+ 
++#ifdef TARGET_WII /* dt: left in a0 on the N64 */
++    Cars_CollideObstacles(dt);
++#else
+     Cars_CollideObstacles();
++#endif
+     Debris_Draw(dt);
+     svcScreenBeginFrame();
+     svcScreenBeginScene();
+diff --git a/src/scene.c b/src/scene.c
+index 3819774..3dd8cf8 100644
+--- a/src/scene.c
++++ b/src/scene.c
+@@ -206,7 +206,9 @@ extern Vtx gVtxSegment[];
+ 
+ void *Memory_Alloc(u32 size);
+ void Memory_Free(void *ptr);
++#ifndef TARGET_WII /* the C library's (size_t) */
+ void *memcpy(void *dst, const void *src, u32 n);
++#endif
+ s32 rand(void);
+ s32 File_GetSize();
+ s32 File_Load(s32 name, void *dst);
+@@ -440,7 +442,11 @@ void SceneNode_DrawMesh(SceneNode *n, void *cam, s32 mtx, s32 id, Texture *tex)
+ void *File_LoadAlloc(s32 name) {
+     void *buf;
+ 
++#ifdef TARGET_WII /* the name: left in a0 on the N64 */
++    buf = Memory_Alloc(File_GetSize(name));
++#else
+     buf = Memory_Alloc(File_GetSize());
++#endif
+     File_Load(name, buf);
+     return buf;
+ }
+@@ -650,7 +656,11 @@ void *File_LoadAllocFixed(s32 name) {
+ void *File_LoadAllocCopy(s32 name) {
+     void *buf;
+ 
++#ifdef TARGET_WII /* the name: left in a0 on the N64 */
++    buf = Memory_Alloc(File_GetSize(name));
++#else
+     buf = Memory_Alloc(File_GetSize());
++#endif
+     File_Load(name, buf);
+     return buf;
+ }
+@@ -665,7 +675,11 @@ ModelData *ModelData_Load(ModelData *m) {
+     s32 w;
+     s32 h;
+ 
++#ifdef TARGET_WII /* the model: left in a0 on the N64 */
++    WorldData_Relocate((WorldData *)m);
++#else
+     ((void (*)(void))WorldData_Relocate)();
++#endif
+     EnvMap_Apply(m);
+     if (m->headlightVtx != NULL) {
+         m->headlightVtx = (Vtx *)((s32)m + (s32)m->headlightVtx);
+diff --git a/src/screen.c b/src/screen.c
+index a96e5b5..b13e4fb 100644
+--- a/src/screen.c
++++ b/src/screen.c
+@@ -14,7 +14,11 @@ s32 File_Load(char *name, void *dst);
+ char *strcpy(char *dst, const char *src);
+ char *strcat(char *dst, const char *src);
+ void Gfx_Init(void);
++#ifdef TARGET_WII
++void Light_SetCount(s32 a);
++#else
+ void Light_SetCount(void);
++#endif
+ void Light_SetAmbient(u8 arg0, u8 arg1, u8 arg2);
+ void Light_SetDir(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
+ void Light_SetColor(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
+@@ -281,9 +285,15 @@ void Screen_SetLightColor(s32 arg0, u8 arg1, u8 arg2, u8 arg3) {
+     Light_SetColor(arg0, arg1, arg2, arg3);
+ }
+ 
++#ifdef TARGET_WII /* Light_Reset passes the count (6) in a0, which this passed on */
++void Screen_ApplyLights(s32 n) {
++    Light_SetCount(n);
++}
++#else
+ void Screen_ApplyLights(void) {
+     Light_SetCount();
+ }
++#endif
+ 
+ void Screen_SetColorShift(u8 arg0) {
+     if (arg0 == 1) {
+diff --git a/src/snd_alloc_global.c b/src/snd_alloc_global.c
+index ccc9b2b..7096ead 100644
+--- a/src/snd_alloc_global.c
++++ b/src/snd_alloc_global.c
+@@ -4,6 +4,12 @@
+ s32 Snd_Alloc();
+ extern s32 gSndGlobalBuf;
+ 
++#ifdef TARGET_WII /* Audio_Init passes the size (0x4000) in a0, which this passed on */
++void Snd_AllocGlobal(s32 size) {
++    gSndGlobalBuf = Snd_Alloc(size);
++}
++#else
+ void Snd_AllocGlobal(void) {
+     gSndGlobalBuf = Snd_Alloc();
+ }
++#endif
+diff --git a/src/snd_driver.c b/src/snd_driver.c
+index a0aa87f..20e9d6c 100644
+--- a/src/snd_driver.c
++++ b/src/snd_driver.c
+@@ -1964,6 +1964,13 @@ void SndSyn_Init(N_ALSynth *g, ALSynConfig *c) {
+ 
+ /* The game's own copy of n_alSynNew (debug heap allocator), on n_audio.h types. */
+ void SndSyn_New(ALSynConfig *c) {
++#ifdef TARGET_WII
++    /* The Wii runtime mixes the voices itself (wii/n64rt/audio_naudio.c):
++       only the output rate matters to it (wii/hwtr/hwtr_stubs.c). */
++    extern void n_alInit(void *g, ALSynConfig *c);
++    n_alInit(NULL, c);
++}
++#else
+     ALHeap *hp = c->heap;
+     s32 i;
+     N_PVoice *pv;
+@@ -2010,7 +2017,9 @@ void SndSyn_New(ALSynConfig *c) {
+     }
+     n_syn->heap = hp;
+ }
++#endif
+ 
++#ifndef TARGET_WII /* the runtime's mixer has one fixed reverb (SndSyn_New) */
+ ALFx *SndFx_Create(s16 bus, ALSynConfig *c, ALHeap *hp) {
+     SndFx_Alloc(&n_syn->auxBus->fxSlots[bus], c, hp);
+     return n_syn->auxBus->fxSlots[bus];
+@@ -2083,6 +2092,7 @@ void SndFx_SetParams(s32 *param) {
+     }
+ }
+ 
++#endif
+ void SndFx_UseCustomConfig(ALSynConfig *c) {
+     c->fxType = AL_FX_CUSTOM;
+     c->params = gSndFxBigRoomParams;
+@@ -2118,9 +2128,11 @@ s32 SndFx_SelectPreset(s32 preset) {
+     if (preset >= gSndFxPresetCount) {
+         return 1;
+     } else {
++#ifndef TARGET_WII
+         SndFx_SetParams((s32 *)gSndFxPresets[preset]);
+         mb = gSndFxSyn->auxBus;
+         alFxParam(mb->fx, AL_FILTER_SET_SOURCE, mb);
++#endif
+         return 0;
+     }
+ }
+diff --git a/src/snd_mem.c b/src/snd_mem.c
+index 0d91a43..473dc8b 100644
+--- a/src/snd_mem.c
++++ b/src/snd_mem.c
+@@ -7,9 +7,15 @@ void *SndHeap_Get();
+ 
+ s32 SndHeap_Alloc();
+ 
++#ifdef TARGET_WII /* the size, left in a0, and the block, left in v0, on the N64 */
++s32 Snd_Alloc(s32 size) {
++    return SndHeap_Alloc(size);
++}
++#else
+ void Snd_Alloc(void) {
+     SndHeap_Alloc();
+ }
++#endif
+ 
+ s32 Snd_GetFreeMem(void) {
+     ALHeap *s = SndHeap_Get();
+diff --git a/src/snd_play.c b/src/snd_play.c
+index 0f0826d..4d3af3b 100644
+--- a/src/snd_play.c
++++ b/src/snd_play.c
+@@ -4,9 +4,15 @@ s32 Snd_StartSound(s32, s32, s32, s32, s32);
+ 
+ s32 Snd_PlaySfxDefault();
+ 
++#ifdef TARGET_WII /* the sound, left in a0 on the N64 */
++void Snd_PlaySfxSimple(s32 id) {
++    Snd_PlaySfxDefault(id);
++}
++#else
+ void Snd_PlaySfxSimple(void) {
+     Snd_PlaySfxDefault();
+ }
++#endif
+ 
+ s32 Snd_Play(s32 a, s32 b, s32 c, s32 d, s32 e) {
+     return Snd_StartSound(a, b, c, d, e);

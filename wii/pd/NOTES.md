@@ -94,7 +94,22 @@ the Wii, which is big-endian and 32-bit like the N64.
       7.8). Not yet seen: a light hidden behind something (should not glare).
 - [x] A Solo mission (`defection`): dataDyne Central: Defection, Agent: the
       briefing, the intro and the rooftop match until the walk (timing).
-- [x] Combat Simulator (`combat-sim`): the menus and an arena load.
+- [x] Combat Simulator (`combat-sim`): the menus and an arena load. The
+      random seed comes from the CPU count at boot (main.c), so the spawn
+      point changed from run to run in Dolphin (median diff 10-48). The
+      test set `g_RngSeed` on both sides just before Start Game
+      (2026-12-19), but the spawn still moved with any change to the
+      runtime (12.4 / 74.1, then 26.0 / 88.6 with the RDP's noise levels).
+      Traced on 2026-12-20 with `peek` lines on the seed: the menu draws 4
+      numbers a step on both sides, the same values, and the arena's load
+      (lv_reset) draws 80 before the spawn is chosen, whatever the timing.
+      The two sides read a frame's values at different points of the
+      menu's last step, though, so the frame poke left a different number
+      of draws before the load (the original spawned at pad 6 of 12, the
+      port at pad 10). The tests now set the seed with `pokeif` at every
+      controller read while `g_MainChangeToStageNum` is set (the load
+      pending, after the menu's last draw): same spawn, 8.1 / 35.6.
+      `-2p` and `-4p` do the same.
 - [x] Two players (`combat-sim-2p`): controller 2 joins with START,
       Challenges, Challenge 1, both start: the split-screen arena (top and
       bottom), both players moving. One view was white: for the second

@@ -17,6 +17,10 @@ title menu, Options, Enter Cheat, and a new game through the intro
 cinematic into the first level, walking and firing there, match it too,
 and so does the attract demo, its enemies included (fixed: below). Not
 tried on a Wii yet.
+Since 2026-12-21 the tests also cover saving to the Controller Pak and
+loading, five later levels, two fights and two players in split screen,
+all matching the original but the two-player spawn points (below, "Tests
+of 2026-12-21").
 The Rev 1 ROM (SHA-1 a86af6c2...) differs in 20 of 25 sections and does not
 run.
 
@@ -281,7 +285,65 @@ The hang report now names the draw whose command range holds the GPU's read
 pointer (its texture formats and sizes, fog, depth and wrap settings) and the
 16 draws before it; the next run on the Wii should say which draw it is.
 
+## Tests of 2026-12-21: saves, later levels, fights, two players
+
+Eight new tests (tests/README.md), all passing in Dolphin with clean logs.
+How they reach their scenes:
+- **Saves.** A save portal is a warp to 999 (`CScene__UpdateWarp`: the
+  save room's cinematic, then its menu). `save` asks for it by poking the
+  scene's warp request (`m_WarpTime`, `m_WarpFade`, `m_WarpID`,
+  `m_WarpState`, as `CScene__RequestWarp` sets them), saves to the pak,
+  quits from the pause menu, and loads the note from the title. The level
+  stays dark after the save room on both sides.
+- **Later levels.** The cheat menu's last line warps to any level whose
+  key is set: a poke of `unlockedCheats` (0x07FF0000) sets them all and
+  puts Cheats on the title menu. Each level opens with a cinematic of many
+  cuts (one cinema load each) whose length differs per level; play starts
+  when the cinema's `restored` word turns 1 (`gCinemaPlayerP` 0x80130760
+  + 0x4C, the same address on both sides). The runner's `sync` gained
+  `from <frame>`: the word is cleared at the warp and watched from there,
+  since the boot's cinematics set it too.
+- **The clock.** Cinematics step by `osGetTime` (`CEngineApp__Update`:
+  `gFrameIncrement = elapsed` while a path plays); play steps by retraces.
+  Mupen's clock runs 3.85% fast against its frames, so the new script
+  line `refclock` runs the port's at the same rate (test builds only). All
+  the tests use it; the boot's Iguana intro now matches (diff 6, was 35).
+- **Fights.** Hive of the Mantids and the Blind One's arena: the same
+  hits on both sides, a frame or a few apart. Seeding the random numbers
+  at the start of play changed nothing.
+- **Two players.** With two controllers Multi is offered; players join a
+  deathmatch with START, and the view splits. The players' spawn points
+  come from the arena's load, which shuffles them with the game's random
+  numbers (`CScene__FindWarpDests`, `CList__GetRandom`; the join's own
+  warp is skipped, `m_bStreamAll`). The seeds agree on both sides up to the
+  load, then the port has made 8 more draws (129 against 121 over the
+  load's frames; 12 a frame on both sides after it), so the players start
+  elsewhere. Holding the seeds through the menu does not change it: the
+  extra draws are inside the load. Open, and could be a port difference.
+
 ## Next
 
-1. More tests: saving to the Controller Pak, later levels, fights.
-2. On the Wii: the BATs, the 8 MB, the frame rate.
+1. The two-player spawn (2026-12-22, open): player 1 starts at
+   `gScene.m_WarpSpawn`, one random pick among the arena's 7 warp points
+   (`CScene__FindWarpDests(..., 1)` when the warp starts, CScene.c ~3514);
+   player 2 joins through `CPlayer__Warp` and goes to the point farthest
+   from player 1, so it matches whenever player 1 does. With
+   `poke 2176 gRandomValue 12345678` on both sides (the load is between
+   2176 and 2177 on both), the port makes 6 draws (`CShake__ApplyOffset`,
+   two cameras) and picks with the 7th; the original picks another point,
+   and the same one with the seed set 6 draws further on, which fits only
+   a pick about 31 draws after the poke: the original makes most of the
+   load's other draws (spawn shuffle, `WeightedTable_Pick`, the 9
+   generators' `Random_Blend`) before it picks, the port after. The order
+   inside the load is what differs, not the number of draws before it
+   (the old "8 extra draws"; the sides were also 141 draws apart from the
+   menus on, which the poke removes). Next: which of those runs before
+   `CScene__FindWarpDests` on the N64 (the reference's debugger does not
+   come on, so `break` lines print nothing: input_script.c now says
+   "debugger on" when it does). The warp list's order, from the port's
+   join shuffle: (2813,0,1653), (651,1,1645), (-1485,-307,691),
+   (-2719,309,-2372), (-2091,615,-1746), (55,0,-2653), (1587,0,-823).
+2. On the Wii: the BATs, the 8 MB, the frame rate; the new tests
+   (HARDWARE-TESTS.md).
+3. Not covered: a level played to its end, keys and the Hall of Portals,
+   Frag Tag and Team Blood, three and four players.

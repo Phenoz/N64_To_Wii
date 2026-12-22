@@ -24,6 +24,8 @@ Checks:
                  the original leaves in those registers at each call (often
                  the caller's own arguments). Declarations with more
                  parameters are not reported: the callee ignores the extras.
+                 Also calls through a pointer set to a function (`p = &f;`)
+                 with fewer arguments than that function takes.
                  Calls through an unprototyped declaration, f(), are counted
                  one by one.
   placement      (games with N64_FIXED_RANGES) A variable the N64 build has in
@@ -109,6 +111,19 @@ Checks:
                  a null pointer instead (Tony Hawk's Pro Skater crashed when
                  a level started). Fix: make the local static under
                  TARGET_WII if every caller copies the value at once.
+
+  two-names      One N64 address reached under two names in the same file:
+                 a field, index or offset of one variable lands on another
+                 variable (or both names are at one address). The decomp
+                 named the original's accesses as it found them; GCC takes
+                 different variables never to overlap, so it may reorder or
+                 drop accesses between the two names (Hybrid Heaven's
+                 fileStreamEnd cleared D_8008D54C[4], which is
+                 gMainWork.unk42A0, around an inlined fileStreamBegin that
+                 sets it: the clear was dropped, the file stream stayed busy
+                 and the next room change was refused). Index offsets are
+                 counted in bytes, so wider arrays give some false reports.
+                 Fix: use one name under TARGET_WII.
 
 checks-reviewed.txt: one entry per line, "<check> <file> <symbol>" as printed
 in brackets after each report, with a comment saying why it is fine.
@@ -353,6 +368,39 @@ for name, (n, rel) in sorted(defs.items()):
                 report("arg-count", drel, name, f"{drel}:{line}: {name} declared () and called with {k} argument(s); defined with {n} in {rel}")
                 break
 
+# Calls through a function pointer set to a known function (`p = &f;`,
+# `p = f;`): each call against the function's parameters. Hot Wheels Turbo
+# Racing's menus called sysInputIsKeyHeld(pad), set to Input_IsKeyHeld(pad,
+# key): the key was still in a1 from the caller on the N64, and the menus
+# never saw a button on the Wii.
+# Only pointers declared at file scope (a local of the same name, such as
+# a `callback` read from a table, is another variable).
+global_ptrs = set()
+for t in decl_text.values():
+    global_ptrs.update(re.findall(r"^(?:extern\s+|static\s+)?[A-Za-z_][\w\s\*]*\(\s*\*\s*(\w+)\s*\)\s*\(", t, re.M))
+    global_ptrs.update(re.findall(r"^(?:extern\s+|static\s+)?void\s*\*\s*(\w+)\s*;", t, re.M))
+ptr_targets = collections.defaultdict(set)
+for rel, t in decl_text.items():
+    for m in re.finditer(r"(?<![\w.>])(\w+)\s*=\s*(?:\([^()]*(?:\([^()]*\))?[^()]*\)\s*)?&?\s*(\w+)\s*;", t):
+        if m[2] in defs and m[1] not in defs and m[1] in global_ptrs:
+            ptr_targets[m[1]].add(m[2])
+for rel, t in sorted(decl_text.items()):
+    local = set(re.findall(r"^[ \t]+[A-Za-z_][\w\s\*]*\(\s*\*\s*(\w+)\s*\)\s*\(", t, re.M))
+    for c in re.finditer(r"(?<![\w.>*])(\w+)\s*\(", t):
+        if c[1] not in ptr_targets or c[1] in local:
+            continue
+        n = min(defs[f][0] for f in ptr_targets[c[1]])
+        depth, i = 1, c.end()
+        while depth and i < len(t):
+            depth += (t[i] == "(") - (t[i] == ")")
+            i += 1
+        args = t[c.end():i - 1].strip()
+        k = 0 if not args or args == "void" else nparams(args)
+        if k < n:
+            line = t.count("\n", 0, c.start()) + 1
+            fns = "/".join(sorted(ptr_targets[c[1]]))
+            report("arg-count", rel, c[1], f"{rel}:{line}: {c[1]} called with {k} argument(s); it is set to {fns}, which takes {n}")
+
 # --- short-array ---------------------------------------------------------------
 short = {}  # member name -> file declaring it
 short_all = collections.defaultdict(set)  # member name -> every file declaring it
@@ -360,7 +408,10 @@ texts = {}
 for f in sources + headers:
     rel = os.path.relpath(f, decomp)
     text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m[0].count("\n"), "".join(wii_lines(f)), flags=re.S)
-    texts[rel] = re.sub(r"//[^\n]*", "", text)
+    # `extern "C"` (Tony Hawk's Pro Skater's C++ files) hides a definition
+    # from the signature pattern: func_800A4350's float parameters went
+    # unchecked while a C caller passed them as s32.
+    texts[rel] = re.sub(r'\bextern\s+"C"\s*', "", re.sub(r"//[^\n]*", "", text))
     for st in re.finditer(r"\b(?:struct|union)\s*\w*\s*\{", texts[rel]):
         depth, i, t = 1, st.end(), texts[rel]
         while depth and i < len(t):
@@ -551,6 +602,11 @@ if os.path.exists(wmk):
         if m:
             for d in re.findall(r"-D(\w+)=", m[2]):
                 wrapped.add((m[1] + ".c", d))
+                # Hybrid Heaven's renamed declarations, `f__caller`
+                # (gen_float_wrappers.py --renames): a declaration of f.
+                core = d.lstrip("_")
+                if "__" in core:
+                    wrapped.add((m[1] + ".c", d[:len(d) - len(core)] + core.split("__")[0]))
 psigs = collections.defaultdict(list)  # key -> [(is_def, rel, [kinds], name as written)]
 for rel, text in texts.items():
     labels = {}
@@ -743,9 +799,115 @@ if os.path.exists(wii_elf):
     if func in game_funcs:
         scan(func, insns)
 
+
+# --- two-names -----------------------------------------------------------------
+data_addr = {}  # base name (the part before "__") -> N64 address, if only one
+func_names = set()
+for line in readelf(["-s", "-W"], n64_elf).splitlines():
+    p = line.split()
+    if len(p) < 8 or not re.match(r"[0-9a-f]{8}$", p[1]):
+        continue
+    a = int(p[1], 16)
+    base = p[7].split("__")[0]
+    if p[3] == "FUNC":
+        func_names.add(base)
+    elif p[3] in ("OBJECT", "NOTYPE") and 0x80000000 <= a < 0x80800000:
+        data_addr.setdefault(base, set()).add(a)
+data_addr = {k: min(v) for k, v in data_addr.items() if len(v) == 1 and k not in func_names}
+
+def num(t):
+    return int(t, 0) if not re.fullmatch(r"[0-9A-Fa-f]+", t) or t.isdigit() else int(t, 16)
+
+def split_funcs(text):
+    """Top-level function bodies: name -> body text."""
+    out, depth, start, name = {}, 0, 0, None
+    for m in re.finditer(r"[{}]", text):
+        if m[0] == "{":
+            if depth == 0:
+                head = text[max(0, m.start() - 400):m.start()]
+                # the declaration just before the brace: after the last ; or }
+                # and after any preprocessor line
+                head = re.split(r"[;}]|\n\s*#[^\n]*", head)[-1]
+                h = re.search(r"\b([A-Za-z_]\w*)\s*\(", head)
+                name, start = (h[1] if h else None), m.end()
+            depth += 1
+        else:
+            depth -= 1
+            if depth == 0 and name and name not in ("if", "for", "while", "switch"):
+                out[name] = text[start:m.start()]
+    return out
+
+WRITE = r"\s*(?:[-+*/|&^]?=(?!=)|\+\+|--)"
+for f in sources:
+    text = "".join(wii_lines(f))
+    text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)
+    funcs = split_funcs(text)
+    if not funcs:
+        continue
+    # A name the Wii build #defines as an expression (`#define D_8008D54C
+    # ((u8 *)&gMainWork + 0x429C)`) is no longer a variable of its own.
+    as_expr = {n for n, body in re.findall(r"#\s*define\s+(\w+)[ \t]+([^\n]+)", text)
+               if not re.fullmatch(r"\w+\s*", body)}
+    # Pointers: name[k], name->x and (name + k) reach what they point to.
+    pointers = set(re.findall(r"\*\s*(\w+)\s*(?:=[^;]*)?;", text))
+    # Arrays: (name + k) is an address only for these (or &name + k).
+    arrays = set(re.findall(r"\b(\w+)\s*\[[^\]]*\]\s*(?:=|;)", text))
+    def accesses(body):
+        acc = []  # (address, name, how, write)
+        for name in set(re.findall(r"\b[A-Za-z_]\w*\b", body)):
+            if name in as_expr:
+                continue
+            if name in data_addr:
+                a = data_addr[name]
+            elif re.fullmatch(r"D_80[0-7][0-9A-F]{5}", name) and name not in func_names:
+                a = int(name[2:], 16)
+            else:
+                continue
+            n = re.escape(name)
+            pats = [(r"\b" + n + r"\s*\.\s*unk_?([0-9A-Fa-f]+)\b", 16, "{}.unk{}"),
+                    (r"\b" + n + r"\s*\[\s*(0x[0-9A-Fa-f]+|\d+)\s*\]", 0, "{}[{}]"),
+                    ((r"" if name in arrays else r"&\s*") + r"\b" + n + r"\s*\+\s*(0x[0-9A-Fa-f]+|\d+)\s*\)", 0, "({} + {})"),
+                    (r"\b" + n + r"\b(?!\s*(?:\.|->|\[|\+))", None, "{}")]
+            if name in pointers:
+                pats = pats[3:]
+            for pat, base, fmt in pats:
+                for m in re.finditer(pat, body):
+                    o = int(m[1], base) if base is not None else 0
+                    w = bool(re.match(WRITE, body[m.end():]))
+                    if base == 0 and fmt.startswith("("):
+                        w = bool(re.search(r"\*\s*\([^()]*\)\s*\($", body[max(0, m.start() - 40):m.start()])) and bool(re.match(r"\s*\)" + WRITE, body[m.end() - 1:]))
+                    acc.append((a + o, name, fmt.format(name, m[1]) if base is not None else name, w))
+        return acc
+    acc = {fn: accesses(b) for fn, b in funcs.items()}
+    calls = {fn: set(re.findall(r"\b(\w+)\s*\(", b)) & set(funcs) for fn, b in funcs.items()}
+    seen = set()
+    for fn in funcs:
+        reach, todo = {fn}, [fn]  # it and the same-file functions it calls (GCC may inline them)
+        while todo:
+            for c in calls[todo.pop()]:
+                if c not in reach:
+                    reach.add(c); todo.append(c)
+        by = collections.defaultdict(list)
+        for g in reach:
+            for a, name, how, w in acc[g]:
+                by[a].append((name, how, w, g))
+        for a, lst in by.items():
+            names = {n for n, _, _, _ in lst}
+            if len(names) < 2 or not any(w for _, _, w, _ in lst):
+                continue
+            if all(h == n for n, h, _, _ in lst):
+                continue  # only the bare names: two names at one address, report once below
+            key = (a, frozenset(names))
+            if key in seen:
+                continue
+            seen.add(key)
+            ways = sorted({h + (" (written)" if w else "") + ("" if g == fn else f" in {g}") for n, h, w, g in lst})
+            report("two-names", os.path.relpath(f, decomp), f"{fn}:" + "/".join(sorted(names)),
+                   f"{os.path.relpath(f, decomp)}: {fn}: 0x{a:08x} is {', '.join(ways)}")
+
 # --- result --------------------------------------------------------------------
 new = [r for r in reports if (r[0], r[1], r[2]) not in reviewed]
-for check in ("overlay-call", "dropped-arg", "arg-order", "arg-count", "param-type", "callback-type", "no-return", "stack-varargs", "local-addr", "short-array", "small-local", "placement", "endless-loop"):
+for check in ("overlay-call", "dropped-arg", "arg-order", "arg-count", "param-type", "callback-type", "no-return", "stack-varargs", "local-addr", "short-array", "small-local", "placement", "endless-loop", "two-names"):
     items = [r for r in new if r[0] == check]
     if items:
         print(f"== {check}: {len(items)}")

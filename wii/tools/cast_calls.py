@@ -172,7 +172,9 @@ def rewrite_unprototyped(ret, name, args, defk, types=None):
         # float -> double, short/char -> int, arrays and functions -> pointers
         promo = (f"__builtin_choose_expr(__builtin_types_compatible_p(__typeof__({a}), float), (double)0, "
                  f"__builtin_choose_expr(__builtin_classify_type({a}) == 5, (void *)0, "
-                 f"__builtin_choose_expr(__builtin_classify_type({a}) == 1 && sizeof({a}) < 4, (int)0, ({a}))))")
+                 f"__builtin_choose_expr(__builtin_classify_type({a}) == 1 && sizeof((0, ({a}))) < 4, (int)0, ({a}))))")
+        # (sizeof of `(0, a)`: an array of unknown size, `extern u8 D_x[]`,
+        # decays to a pointer there instead of having no size)
         pre.append(f"__typeof__({promo}) cc_t{i} = ({a});")
     pre.append(f"int cc_w[{words}] = {{0}}; unsigned int cc_o = 0;")
     for i in range(len(args)):
@@ -299,6 +301,15 @@ def do_rewrite(index, src, out):
                 continue
             close = find_close(text, c.end())
             if close < 0:
+                continue
+            # The definition itself (`void f(void)\n{`) or another
+            # declaration (`extern s32 f(void *);`), not a call.
+            if text[close + 1:].lstrip().startswith("{") or text[c.end():close].strip() == "void":
+                continue
+            line = text[text.rfind("\n", 0, c.start()) + 1:c.start()]
+            if re.match(r"\s*extern\b", line) and "=" not in line:
+                continue  # `extern s32 a(), b();`
+            if re.search(r"[\w\*]\s*$", line) and not re.search(r"(return|else|case|=|\(|,|!|&&|\|\||\?|:|;|\{|\})\s*$", line):
                 continue
             new = rewrite_unprototyped(ret, name, split_top(text[c.end():close]), ds[0])
             if new is None:

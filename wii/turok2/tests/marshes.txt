@@ -1,0 +1,60 @@
+# covers: Death Marshes by the cheat menu's warp: its opening cinematic, then standing at the start, firing (Z) again and again and turning now and then (frames are gFrameCount)
+pak
+# The game's cinematics step by osGetTime, which runs 3.85% fast in
+# Mupen: the port's clock at the same rate (refclock).
+refclock
+# As boot.txt: end the boot pak check and the legal screen at the same frames on both sides.
+poke 3 8011ad40 0
+poke 50 8011ac80 41280000
+# Every level's key, so the title menu has Cheats, whose last line warps
+# to any level (CheatsMenu_WarpSelect; left/right pick the level).
+poke 1500 gEngineApp_m_Settings_unlockedCheats 07ff0000
+press 1600 4 START
+press 1660 4 DD
+press 1680 4 DD
+press 1700 4 A
+press 1760 4 DU
+press 1780 4 DR
+press 1800 4 DR
+shot 1815
+press 1820 4 A
+# The level's opening cinematic lasts a different time per level (and
+# the original's loads take longer): hold the script at 2100 until the
+# cinema has put the player back (Cinema.restored, gCinemaPlayerP 0x80130760
+# + 0x4C on both sides, peeked below). The boot's cinematics set it too:
+# cleared at the warp, and watched from there on.
+peek 1900 gCinemaPlayerP 1
+poke 1820 801307ac 0
+sync 2100 801307ac from 1820
+shot 2110
+press 2120 6 Z
+shot 2145
+press 2170 6 Z
+shot 2195
+press 2220 6 Z
+shot 2245
+press 2250 10 CR
+press 2270 6 Z
+shot 2295
+press 2320 6 Z
+shot 2345
+press 2370 6 Z
+shot 2395
+press 2400 10 CL
+press 2420 6 Z
+shot 2445
+press 2470 6 Z
+shot 2495
+press 2520 6 Z
+shot 2545
+press 2550 10 CR
+press 2570 6 Z
+shot 2595
+press 2620 6 Z
+shot 2645
+press 2670 6 Z
+shot 2695
+press 2700 10 CL
+shot 2720
+shot 2780
+shot 2840

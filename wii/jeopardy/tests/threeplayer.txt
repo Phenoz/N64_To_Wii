@@ -1,0 +1,67 @@
+# covers: three human players (controllers 2 and 3 at power-on): player 1 picks, player 3 buzzes in with controller 3 and lets the 60-second answer clock run out (-$200), nobody else buzzes, the correct response, player 1 selects again
+# Controllers 2 and 3 present from power-on (the game counts them then).
+stick 1 2 0 0 2
+stick 1 2 0 0 3
+# The game's state variables, logged for the state coverage (wii/jeopardy/states.h;
+# run-tests.sh finds state variables in an N64 ELF, which is not built here).
+watch 800560f8 4 D_800560F8
+watch 80059998 4 D_80059998
+watch 80058858 4 D_80058858
+# The same game on both sides: the random seed (guRandom's) just before the show
+# starts, with the counts of the two tasks that run every few steps (game.conf).
+poke 1290 D_80072198 2c5e3a17
+poke 1290 D_800E1008+0x38c 2
+poke 1290 D_800E1008+0x30c 3
+press 1300 4 A
+# Player 1 selects (the original at 4252; the port sooner, its host video
+# plays at its own rate): down to $200, A.
+press 4400 4 DD
+press 4460 4 A
+# The buzzers open after a 10-second lockout (the original at 5031: its
+# seconds are 57.7 retraces; the port's 60, so 5000-5070): player 3 buzzes in.
+press 5130 4 A 3
+# The answer clock (60 seconds) runs out with nothing typed.
+# Which players are the computer (1) and which controller plays each.
+peek 1400 800580dc 3
+peek 1400 800580f8 1
+peek 1400 800ddf98 3
+shot 1400
+shot 1700
+shot 2000
+shot 2300
+shot 2600
+shot 3000
+shot 3400
+shot 3500
+shot 3600
+shot 3700
+shot 3800
+shot 3900
+shot 4000
+shot 4100
+shot 4300
+shot 4430
+shot 4500
+shot 4700
+shot 4900
+shot 5100
+shot 5100
+shot 5200
+shot 5280
+shot 5500
+shot 6000
+shot 6500
+shot 7000
+shot 7500
+shot 8000
+shot 8300
+shot 8600
+shot 8900
+shot 9200
+shot 9500
+shot 9750
+shot 10000
+shot 10250
+shot 10500
+shot 10750
+shot 11000

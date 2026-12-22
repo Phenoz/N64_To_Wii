@@ -1,4 +1,7 @@
 # covers: a new game: the title menu, Single, New Game, the Rumble Pak notice, the intro cinematic (Adon) and the first level, the Port of Adia: standing, walking forward (C-up), strafing (C-left, C-right) and firing (Z) (frames are gFrameCount)
+# The game's cinematics step by osGetTime, which runs 3.85% fast in
+# Mupen: the port's clock at the same rate (refclock).
+refclock
 pak
 # As boot.txt: end the boot pak check and the legal screen at the same frames on both sides.
 poke 3 8011ad40 0

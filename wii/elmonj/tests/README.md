@@ -12,3 +12,5 @@ The reference runs with `CountPerOp=1` (`ref_set` in game.conf; NOTES.md):
 without it the original handed Elmo over 70 steps early and walked where
 the port only turned.
 Not covered yet: the number games, the other levels.
+
+Strict and software-renderer passes (2026-12-19): every test (2) passes with `N64RT_STRICT=1`, logs clean; `walk` passes with `N64RT_GPU=sw` (26 screenshots, diff 3.3 / 8.6).

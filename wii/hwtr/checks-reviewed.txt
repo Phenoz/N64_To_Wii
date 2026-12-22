@@ -1,0 +1,17 @@
+# Reviewed static_checks.py findings for Hot Wheels Turbo Racing (see the tool's docstring).
+# Format: <check> <file> <symbol>   # why
+# (The calls that relied on arguments the N64 left in registers are fixed in
+# decomp-wii.patch, traced with wii/tools/argregs.py: NOTES.md.)
+
+# Casts that drop arguments the function never reads (void, or unused).
+dropped-arg src/menu.c MenuGlobe_Draw
+dropped-arg src/save.c Save_NewId
+
+# No caller reads the result; load.c is not in the Wii build.
+no-return src/libultra/audio/load.c alLoadParam
+no-return src/menu_fsm.c MenuTexts_Alloc
+no-return src/menu_fsm.c MenuTexts_Free
+
+# Called through a pointer with no argument; Screen_BeginFrame never reads it.
+arg-count src/pause_ui.c svcScreenBeginFrame
+arg-count src/race_view.c svcScreenBeginFrame

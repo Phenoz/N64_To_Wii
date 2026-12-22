@@ -8,6 +8,9 @@
 | dailydouble | a Daily Double: the wager screen and keypad, the clue with the keyboard at once, a wrong response, the correct one shown and the wager taken off |
 | double | the end of a round (the last clue unanswered), Double Jeopardy!'s introduction and categories, the lowest score picking, a computer player buzzing first, typing its response and picking the next clue |
 | final | Final Jeopardy!: the wager, the response typed, the podiums' responses and wagers, the correct response, the final score, the champion, the host's goodbye and the menu after the show |
+| twoplayer | two human players (a second controller at power-on): player 2 buzzes in and types with controller 2, controller 1 cannot move player 2's cursor, player 2 picks with controller 2, player 1 buzzes in and answers wrong, the correct response, player 2 picks again |
+| threeplayer | three human players: player 3 buzzes in with controller 3 and lets the 60-second answer clock run out, nobody else buzzes, the correct response, player 1 picks again |
+| nofinal | Double Jeopardy!'s last clue with nobody above $0: "Sorry, no human players qualify for Final Jeopardy!", the menu after the show, Continue With Same Settings: a second show and its categories |
 
 Every test that starts a show seeds the game's random numbers and sets the
 countdowns of the two tasks that run every few steps (NOTES.md, "Against
@@ -39,16 +42,32 @@ by the clock ends about 4% sooner in frames there.
 
 The game's state variables are in `../states.h` (game.conf `state=`); the
 tests log them with `watch` lines. `wii/tools/state_coverage.py jeopardy`
-lists the values the tests reached: 55 of the 78 named (2026-12-13).
+lists the values the tests reached: 56 of the 78 named (2026-12-20; 55 on 2026-12-13).
 
 Covered: everything in the table above. Not covered yet:
 
-- Two or three human players: the game makes a player human for each
-  controller present at power-on, and the tests have one.
-- A show where nobody ends Double Jeopardy! above $0 (no Final Jeopardy!).
-- Choosing from the menu after the show (Continue With Same Settings,
-  Configure New Game, Quit): final shows it, nothing picks.
+- Configure New Game and Quit in the menu after the show (nofinal picks
+  Continue With Same Settings).
 - What the settings change in a show (exact spelling, no correct response
   shown, the computer players' skill, the questions' difficulty), beyond
   the categories drawn.
-- The answer time running out with a player at the keyboard.
+
+Strict and software-renderer passes (2026-12-19): every test (7) passes with `N64RT_STRICT=1`, logs clean; `round` passes with `N64RT_GPU=sw` (33 screenshots, diff 2.1 / 32.2). Frame 3900 is the same frame apart from the original under both renderers (32.1, 32.2): known before, not a GPU difference.
+
+Players (2026-12-20): the game makes a player human for each controller
+present at power-on (`func_80008234`: `D_800580DC`, one word per player, 1
+for a computer player; `D_800580F8`, the count; `D_800DDF98`, each player's
+controller). A test makes controllers 2 and 3 present by using them (a
+`stick` line at frame 1); both sides then have the same players (the tests
+`peek` the three tables). After a clue's clock-timed waits the computer
+player's random draws part between the two sides (in the original it buzzed
+in after player 1's wrong answer, in the port it did not): twoplayer seeds
+again at player 2's pick, as double does.
+
+| test | screenshots | median / max difference | frames that differ, and why |
+|---|---|---|---|
+| twoplayer | 48/48 | 2.0 / 34.5 | 3000-3900: the categories, as round |
+| threeplayer | 39/39 | 4.3 / 49.4 | 3000-3900 as round; 8900 and 9500: the answer clock and the results, timed by the clock (the original's seconds are shorter) |
+| nofinal | 28/28 | 2.3 / 34.3 | 7900-9500: the second show's board flying in and its categories, the port ahead as in round |
+
+The three pass with `N64RT_STRICT=1` too, with the same scores (2026-12-20).

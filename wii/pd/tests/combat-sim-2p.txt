@@ -18,6 +18,9 @@ press 3700 3 A
 press 3900 3 A
 press 4100 3 A
 press 4400 3 A 2
+# The random seed, set as in combat-sim.txt: the arena's spawn points.
+pokeif 4300 g_MainChangeToStageNum ne ffffffff g_RngSeed 0
+pokeif 4300 g_MainChangeToStageNum ne ffffffff g_RngSeed+4 12345679
 press 4600 3 A
 stick 5600 600 0 80
 stick 5600 600 0 80 2

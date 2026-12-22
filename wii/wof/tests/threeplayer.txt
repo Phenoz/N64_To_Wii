@@ -1,0 +1,105 @@
+# covers: three human players (controllers 2 and 3 shown at the title); player 1 spins $400 (S) and $300 (N), then Lose a Turn; player 2 spins with controller 2: Bankrupt; player 3 with controller 3: $400, D called
+press 700 6 START
+# Controllers 2 and 3 show themselves with a button the main menu does not use.
+press 900 6 L 2
+press 930 6 L 3
+poke 1090 xseed.0 a6b9acd
+press 1100 6 A
+# Each spin's seed picks its speed (round.txt): the port's speed is odd, the
+# original's even, one apart. The wheel turns speed * speed / 60 degrees, from
+# 0 at the show's start; each player's pointer sits 133, 157 and 180 degrees
+# round (D_800581F0). The seeds put both sides on the same wedge, 5 degrees or
+# more from its edges.
+# Player 1: $400 (round.txt), S.
+press 2100 6 A
+poke 2390 xseed.0 5abf8c60
+press 2400 6 A
+press 2750 6 DD
+press 2800 6 DL
+press 2850 6 A
+# Player 1: Spin, 125/124: $300 (wedge 21), N (cursor on G: down, left 6).
+press 3300 6 A
+poke 3590 xseed.0 91b7584a
+press 3600 6 A
+press 4000 6 DD
+press 4030 6 DL
+press 4060 6 DL
+press 4090 6 DL
+press 4120 6 DL
+press 4150 6 DL
+press 4180 6 DL
+press 4230 6 A
+# Player 1: Spin, 103/102: Lose a Turn (wedge 9).
+press 4700 6 A
+poke 4990 xseed.0 e2b4feef
+press 5000 6 A
+# Player 2: Spin, 121/122: Bankrupt (wedge 0).
+press 5700 6 A 2
+poke 5990 xseed.0 c2975e78
+press 6000 6 A 2
+# Player 3: Spin, 129/128: $400 (wedge 17), D (cursor on G: left 3).
+press 6700 6 A 3
+poke 6990 xseed.0 a346c3d
+press 7000 6 A 3
+press 7400 6 DL 3
+press 7430 6 DL 3
+press 7460 6 DL 3
+press 7510 6 A 3
+# The wedge (D_800BEDA8, 0-23) and the angle in 5-degree steps (D_800BEDF8)
+# after each spin, at the pointer of the player whose turn it is: at 6400 the
+# turn has passed to player 3, whose pointer is 23 degrees on from player 2's
+# (Bankrupt under player 2's reads 22 in the port, 23 in the original).
+peek 2700 800beda8 1
+peek 2700 800bedf8 1
+peek 4000 800beda8 1
+peek 4000 800bedf8 1
+peek 5400 800beda8 1
+peek 5400 800bedf8 1
+peek 6400 800beda8 1
+peek 6400 800bedf8 1
+peek 7400 800beda8 1
+peek 7400 800bedf8 1
+shot 1000
+shot 1600
+shot 1900
+shot 2000
+shot 2200
+shot 2300
+shot 2700
+shot 2800
+shot 2900
+shot 3000
+shot 3100
+shot 3200
+shot 3400
+shot 3500
+shot 3800
+shot 4000
+shot 4100
+shot 4200
+shot 4300
+shot 4400
+shot 4500
+shot 4600
+shot 4800
+shot 4900
+shot 5200
+shot 5300
+shot 5400
+shot 5600
+shot 5800
+shot 5900
+shot 6200
+shot 6400
+shot 6500
+shot 6600
+shot 6800
+shot 6900
+shot 7200
+shot 7400
+shot 7500
+shot 7600
+shot 7700
+shot 7800
+shot 7900
+shot 8000

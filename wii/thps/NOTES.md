@@ -170,9 +170,24 @@ unless said otherwise:
   MIPS passes in argument slots and the PowerPC by address; the Wii build
   takes the words separately.
 
+## Two players (2026-12-19)
+
+Split screen drew both 3D views black: the cameras' projection was junk.
+`func_80027FF4` reads each player's field of view from a table of floats
+(`D_800F6560`, written by `func_800279A8`) through a struct that calls them
+`s32`, and passes them to `func_800A4350`, which takes floats. On MIPS the
+bits arrive either way; on the PowerPC the integers went to integer
+registers and the function read the near and far planes as its angles.
+`gen_float_wrappers.py` makes the wrapper for it now: it had not read the
+17 C++ files (the Makefile left them out, and the pattern did not take
+`extern "C"`), and `func_800A4350` is one of them. `static_checks.py` reads
+`extern "C"` too now.
+
 ## Next
 
-1. Career mode: a goal, a tape, the save to the Controller Pak (`pak` in a
-   test script), loading it again.
-2. Two players with two controllers (split screen).
-3. The strict pass on more tests, then the Wii (`wii/HARDWARE-TESTS.md`).
+1. The strict pass on more tests, then the Wii (`wii/HARDWARE-TESTS.md`).
+
+Career mode (goals, tapes, saving to the Controller Pak and loading) matches
+the original since 2026-12-18 (`career-save`, `career-goal`); nothing
+needed fixing. The score is the word 0xA20 into the skater object, whose
+address is in 0x800D61A8.

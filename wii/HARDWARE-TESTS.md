@@ -7,6 +7,55 @@ that Dolphin cannot give.
 
 Problems: a photo of the screen and `sd:/n64wii/<game>/n64rt-log.txt`.
 
+## Runtime of 2026-12-19: clock from start-up, per-pixel noise (all games but HM64, SK1, SK2)
+
+- [ ] osGetTime now counts from the start of `main` instead of from the
+  Wii's real-time clock (Hot Wheels' race timer went negative). Every
+  Dolphin test of the other games is unchanged. On the Wii: one network
+  test of any game, to see it boots and runs as before (`hw-test.sh net
+  bt1 battle`).
+- [ ] Untextured draws that use the N64's NOISE input now get per-pixel
+  noise from a small random texture, with the RDP's 8 levels (a quarter
+  of the pixels black, a quarter white; 2026-12-20). Hybrid Heaven's demo
+  is the main user (the static before it, the faint tinted grain over its
+  pictures); in Dolphin both now match the original drawn by an accurate
+  RDP plugin (angrylion). Perfect Dark's shield and camera screens
+  use it too. On the TV: does Hybrid Heaven's static look
+  like TV static, grey-cyan and grainy, rather than a flicker or a flat
+  colour?
+- [ ] Freeing textures waits for the GPU only when it has had work since
+  it was last idle (the cache frees many at once; Hot Wheels lost 190 ms
+  in a frame). If that were wrong, a texture the GPU still draws from
+  would be overwritten: a garbled surface for a frame, after a level
+  change or in busy scenes, in any game.
+- [ ] Hybrid Heaven (`hh`) and Hot Wheels Turbo Racing (`hwtr`) have
+  never run on a Wii (both pass strict mode in Dolphin): `hw-test.sh net
+  hh demo`, `hw-test.sh net hwtr menus race`.
+- [ ] New tests of 2026-12-21 for both (one card trip: `hw-batch.sh
+  prepare hh:newgame,battle hwtr:save,signin,twoplayer,modes,practice,airtime`;
+  `signin` right after `save`: it loads the profile `save` wrote). On the Wii the
+  test builds use their own pak file (`<game>-test.mpk`), so the
+  player's saves are not touched. Hybrid Heaven: a new game writes its
+  note to the pak, the intro skip leads into play, a Battle Mode fight
+  shows the move names. Hot Wheels: the name typed at Sign In is kept
+  ("AB"), the split-screen race's frame rate (`health.md`).
+
+## Tony Hawk's two players (2026-12-19)
+
+- [ ] `wii/tools/hw-test.sh net thps twoplayer`: split screen in the
+  Warehouse, both views drawn (they were black before; the fix is in the
+  game's build, not the runtime). Passes in Dolphin.
+- [ ] By hand, two controllers: is the split-screen frame rate playable,
+  and do both views look like one-player mode's (floor, flicker)?
+
+## Tony Hawk's Career mode tests (2026-12-18)
+
+- [ ] `wii/tools/hw-test.sh net thps career-save career-goal` (or a batch):
+  a Career run, the goals, saving to the Controller Pak and loading it, on
+  the Wii's SD card (the test's own `thps-test.mpk`; the player's save is
+  not touched). Both match the original in Dolphin. The Wii was not on
+  the network when they were written.
+
 ## Builds from 2026-12-18 on: mipmaps (all games), near-plane triangles split (Tony Hawk)
 
 Two runtime changes, both clean in Dolphin (one test per game, 2026-12-18):
@@ -469,6 +518,9 @@ timing, NOTES.md). Never run on a Wii. Needs `sd:/n64wii/jeopardy/jeopardy.z64`
 - [ ] Two controllers at power-on (the game makes a player human for each
       controller present when it starts): both players buzz in and type on
       their own controller.
+- [ ] New tests 2026-12-20 (twoplayer, threeplayer, nofinal) in the next
+      batch (`hw-batch.sh prepare jeopardy:twoplayer,threeplayer,nofinal`):
+      they pass in Dolphin, strict mode included.
 
 ## Wheel of Fortune (`wof`), new 2026-12-12
 
@@ -488,6 +540,11 @@ Needs `sd:/n64wii/wof/wof.z64` (USA, SHA-1 b51b2866...).
       clicks.
 - [ ] Two controllers: with one in port 2 (press a button on it at the
       title), player 2 plays on it.
+- [ ] New tests 2026-12-20 (threeplayer, bonuslose, jackpot) in the next
+      batch (`hw-batch.sh prepare wof:threeplayer,bonuslose,jackpot`).
+      jackpot is long (about 5 minutes) and depends on the wheel stopping on
+      the planned wedges: a Wii run that differs from Dolphin's from a spin
+      on would point at the wheel's timing (the port steps it every retrace).
 
 ## Harvest Moon 64, Snowboard Kids, Snowboard Kids 2: runtime n64rt-2
 
@@ -656,6 +713,13 @@ on the Wii: its code runs at the N64's own addresses through three BAT pairs
       picture stops changing, go back to the launcher and bring the card
       back (see "Running a test on the Wii"). It uses its own Controller
       Pak file, not `turok2.mpk`.
+- [ ] New tests 2026-12-21 in the next batch (`hw-batch.sh prepare
+      turok2:save,river,hive,boss,multi`): saving to the pak and loading
+      (its own `turok2-test.mpk`), later levels by the cheat menu's warp,
+      two fights, two players in split screen. They pass in Dolphin. On
+      the TV, by hand, with two controllers: does the split screen keep a
+      playable frame rate? (Dolphin draws both views; the Wii's GPU has
+      twice the work.)
 
 ### Every game: left and right were swapped (fixed 2026-12-06)
 In Dolphin's audio dumps every sound came out of the other side than in

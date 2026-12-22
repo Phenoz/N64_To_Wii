@@ -1,0 +1,359 @@
+# covers: three human players through three puzzles: player 1 spins $400, calls S, solves UNDERPASS; player 2 (controller 2) opens round 2: $350, N, solves REDWOOD NATIONAL PARK; player 3 (controller 3) opens the jackpot round: $800 (S), Free Spin (L), $400 (P), the jackpot (C), solves POCKET FULL OF POSIES and wins the $6,200 jackpot; round 4 opens
+press 700 6 START
+press 900 6 L 2
+press 930 6 L 3
+poke 1090 xseed.0 a6b9acd
+press 1100 6 A
+# Player 1: Spin, $400 (round.txt), S. Solve and Buy a Vowel unlock once a letter is called.
+press 2100 6 A
+poke 2390 xseed.0 5abf8c60
+press 2400 6 A
+press 2750 6 DD
+press 2800 6 DL
+press 2850 6 A
+# Solve (down twice), the cursor on G: U N D E R P A into the blanks, A.
+press 3300 6 DD
+press 3350 6 DD
+press 3400 6 A
+press 3500 6 DD
+press 3525 6 DR
+press 3550 6 A
+press 3575 6 DR
+press 3600 6 DR
+press 3625 6 DR
+press 3650 6 DR
+press 3675 6 DR
+press 3700 6 DR
+press 3725 6 A
+press 3750 6 DU
+press 3775 6 DR
+press 3800 6 DR
+press 3825 6 DR
+press 3850 6 A
+press 3875 6 DR
+press 3900 6 A
+press 3925 6 DD
+press 3950 6 A
+press 3975 6 DL
+press 4000 6 DL
+press 4025 6 A
+press 4050 6 DU
+press 4075 6 DL
+press 4100 6 DL
+press 4125 6 A
+press 4150 6 A
+# The second puzzle as in round.txt (REDWOOD NATIONAL PARK, category LANDMARK).
+poke 4350 xseed.0 1234567
+# Player 2 opens round 2: Spin, 123/122: $350 (wedge 12), N (down, left 6): two.
+press 4850 6 A 2
+poke 5140 xseed.0 c8d4a1ab
+press 5150 6 A 2
+press 5550 6 DD 2
+press 5580 6 DL 2
+press 5610 6 DL 2
+press 5640 6 DL 2
+press 5670 6 DL 2
+press 5700 6 DL 2
+press 5730 6 DL 2
+press 5780 6 A 2
+# Solve: R E D W O O D, A T I O A L, P A R K into the blanks.
+press 6250 6 DD 2
+press 6300 6 DD 2
+press 6350 6 A 2
+press 6450 6 DD 2
+press 6475 6 DL 2
+press 6500 6 DL 2
+press 6525 6 A 2
+press 6550 6 DU 2
+press 6575 6 A 2
+press 6600 6 DL 2
+press 6625 6 A 2
+press 6650 6 DD 2
+press 6675 6 DR 2
+press 6700 6 DR 2
+press 6725 6 DR 2
+press 6750 6 DR 2
+press 6775 6 DR 2
+press 6800 6 DR 2
+press 6825 6 A 2
+press 6850 6 DR 2
+press 6875 6 DR 2
+press 6900 6 DR 2
+press 6925 6 DR 2
+press 6950 6 DR 2
+press 6975 6 A 2
+press 7000 6 A 2
+press 7025 6 DU 2
+press 7050 6 DR 2
+press 7075 6 DR 2
+press 7100 6 A 2
+press 7125 6 DL 2
+press 7150 6 DL 2
+press 7175 6 DL 2
+press 7200 6 A 2
+press 7225 6 DD 2
+press 7250 6 DR 2
+press 7275 6 DR 2
+press 7300 6 DR 2
+press 7325 6 DR 2
+press 7350 6 DR 2
+press 7375 6 DR 2
+press 7400 6 A 2
+press 7425 6 DU 2
+press 7450 6 DR 2
+press 7475 6 DR 2
+press 7500 6 A 2
+press 7525 6 DD 2
+press 7550 6 DR 2
+press 7575 6 DR 2
+press 7600 6 DR 2
+press 7625 6 DR 2
+press 7650 6 DR 2
+press 7675 6 DR 2
+press 7700 6 A 2
+press 7725 6 DU 2
+press 7750 6 DL 2
+press 7775 6 A 2
+press 7800 6 DL 2
+press 7825 6 DL 2
+press 7850 6 A 2
+press 7875 6 DD 2
+press 7900 6 DR 2
+press 7925 6 DR 2
+press 7950 6 DR 2
+press 7975 6 DR 2
+press 8000 6 A 2
+press 8025 6 DU 2
+press 8050 6 DL 2
+press 8075 6 DL 2
+press 8100 6 A 2
+press 8125 6 DD 2
+press 8150 6 DR 2
+press 8175 6 DR 2
+press 8200 6 DR 2
+press 8225 6 DR 2
+press 8250 6 A 2
+press 8275 6 DU 2
+press 8300 6 DR 2
+press 8325 6 DR 2
+press 8350 6 DR 2
+press 8375 6 DR 2
+press 8400 6 DR 2
+press 8425 6 DR 2
+press 8450 6 A 2
+press 8475 6 A 2
+poke 8675 xseed.0 7654321
+# Player 3 opens round 3 (POCKET FULL OF POSIES; the wheel at 235-240
+# degrees at player 3's pointer): four spins, each followed by a letter
+# (the cursor on G). The original opens the letter board later after a
+# long spin (it called D for C when pressed 650 frames after the spin):
+# letters 850 frames after, spins 1600 apart.
+# Spin, 119/118: $800 (wedge 19), S.
+press 9175 6 A 3
+poke 9465 xseed.0 10a27cc9
+press 9475 6 A 3
+press 10025 6 DD 3
+press 10055 6 DL 3
+press 10105 6 A 3
+# Spin, 107/108: Free Spin (wedge 8), L.
+press 10775 6 A 3
+poke 11065 xseed.0 23342cff
+press 11075 6 A 3
+press 11625 6 DR 3
+press 11655 6 DR 3
+press 11685 6 DR 3
+press 11715 6 DR 3
+press 11745 6 DR 3
+press 11795 6 A 3
+# Spin, 141/140: $400 (wedge 6), P.
+press 12375 6 A 3
+poke 12665 xseed.0 9755900d
+press 12675 6 A 3
+press 13225 6 DD 3
+press 13255 6 DL 3
+press 13285 6 DL 3
+press 13315 6 DL 3
+press 13345 6 DL 3
+press 13395 6 A 3
+# Spin, 143/144: the jackpot (wedge 5), C.
+press 13975 6 A 3
+poke 14265 xseed.0 a2c583bd
+press 14275 6 A 3
+press 14825 6 DL 3
+press 14855 6 DL 3
+press 14885 6 DL 3
+press 14915 6 DL 3
+press 14965 6 A 3
+# Solve (down twice): O K E T, F U O F, O I E into the blanks, A: the jackpot.
+press 15575 6 DD 3
+press 15625 6 DD 3
+press 15675 6 A 3
+press 15775 6 DD 3
+press 15800 6 DL 3
+press 15825 6 DL 3
+press 15850 6 DL 3
+press 15875 6 DL 3
+press 15900 6 DL 3
+press 15925 6 A 3
+press 15950 6 DU 3
+press 15975 6 DL 3
+press 16000 6 DL 3
+press 16025 6 DL 3
+press 16050 6 DL 3
+press 16075 6 A 3
+press 16100 6 DL 3
+press 16125 6 DL 3
+press 16150 6 DL 3
+press 16175 6 DL 3
+press 16200 6 DL 3
+press 16225 6 DL 3
+press 16250 6 A 3
+press 16275 6 DD 3
+press 16300 6 DR 3
+press 16325 6 DR 3
+press 16350 6 A 3
+press 16375 6 DU 3
+press 16400 6 DL 3
+press 16425 6 A 3
+press 16450 6 DD 3
+press 16475 6 DR 3
+press 16500 6 DR 3
+press 16525 6 A 3
+press 16550 6 DL 3
+press 16575 6 DL 3
+press 16600 6 DL 3
+press 16625 6 DL 3
+press 16650 6 DL 3
+press 16675 6 DL 3
+press 16700 6 A 3
+press 16725 6 DU 3
+press 16750 6 DR 3
+press 16775 6 DR 3
+press 16800 6 DR 3
+press 16825 6 DR 3
+press 16850 6 A 3
+press 16875 6 DD 3
+press 16900 6 DL 3
+press 16925 6 DL 3
+press 16950 6 DL 3
+press 16975 6 DL 3
+press 17000 6 A 3
+press 17025 6 DU 3
+press 17050 6 DL 3
+press 17075 6 DL 3
+press 17100 6 DL 3
+press 17125 6 DL 3
+press 17150 6 DL 3
+press 17175 6 DL 3
+press 17200 6 A 3
+press 17225 6 DL 3
+press 17250 6 DL 3
+press 17275 6 DL 3
+press 17300 6 DL 3
+press 17325 6 A 3
+press 17350 6 A 3
+peek 9975 800beda8 1
+peek 9975 800bedf8 1
+peek 11575 800beda8 1
+peek 11575 800bedf8 1
+peek 13175 800beda8 1
+peek 13175 800bedf8 1
+peek 14775 800beda8 1
+peek 14775 800bedf8 1
+# The round (D_800B619C), whose turn (D_800FB808), the wedge and angle/5.
+peek 2700 800b619c 1
+peek 2700 800fb808 1
+peek 2700 800beda8 1
+peek 2700 800bedf8 1
+peek 5500 800b619c 1
+peek 5500 800fb808 1
+peek 5500 800beda8 1
+peek 5500 800bedf8 1
+peek 9165 800b619c 1
+peek 9165 800fb808 1
+peek 9165 800beda8 1
+peek 9165 800bedf8 1
+peek 9165 800b9600 24
+shot 2000
+shot 2200
+shot 2400
+shot 2600
+shot 2800
+shot 3000
+shot 3200
+shot 3400
+shot 3600
+shot 3800
+shot 4000
+shot 4200
+shot 4400
+shot 4600
+shot 4800
+shot 5000
+shot 5200
+shot 5400
+shot 5600
+shot 5800
+shot 6000
+shot 6200
+shot 6400
+shot 6600
+shot 6800
+shot 7000
+shot 7200
+shot 7400
+shot 7600
+shot 7800
+shot 8000
+shot 8200
+shot 8400
+shot 8600
+shot 8800
+shot 9000
+shot 9200
+shot 9400
+shot 9600
+shot 9800
+shot 10000
+shot 10200
+shot 10400
+shot 10600
+shot 10800
+shot 11000
+shot 11200
+shot 11400
+shot 11600
+shot 11800
+shot 12000
+shot 12200
+shot 12400
+shot 12600
+shot 12800
+shot 13000
+shot 13200
+shot 13400
+shot 13600
+shot 13800
+shot 14000
+shot 14200
+shot 14400
+shot 14600
+shot 14800
+shot 15000
+shot 15200
+shot 15400
+shot 15600
+shot 15800
+shot 16000
+shot 16200
+shot 16400
+shot 16600
+shot 16800
+shot 17000
+shot 17200
+shot 17400
+shot 17600
+shot 17800
+shot 18000
+shot 18200
+shot 18400

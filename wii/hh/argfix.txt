@@ -1,0 +1,190 @@
+# Calls that pass fewer arguments than the function takes, with what the
+# original's registers held for the rest: "<file>:<line> <function>: <arguments>",
+# appended to the call on that line by hh_fix.py. Made with
+# wii/tools/argregs.py --fixes (the caller's own parameters, untouched since
+# entry); the ones after "by hand" were read from the disassembly.
+# "<function>:= <arguments>" replaces the call's whole argument list.
+# "<function>(): <parameters>" replaces a definition's parameter list (a
+# function decompiled with fewer than it receives and passes on).
+
+src/file011/80234450.c:4167 battleCmdMoveCursorEnabled: arg0
+src/file058/8038CFC0.c:18 battleCpuMoveReset: arg0
+src/file059/8038CFC0.c:18 battleCpuMoveReset: arg0
+src/file061/8038CFC0.c:28 battleCpuMoveReset: arg0
+src/file062/8038CFC0.c:32 battleCpuMoveReset: arg0
+src/file064/8038CFC0.c:23 battleCpuMoveReset: arg0
+src/file065/8038CFC0.c:18 battleCpuMoveReset: arg0
+src/file068/8038CFC0.c:40 battleCpuMoveReset: arg0
+src/file069/8038CFC0.c:9 battleCpuMoveReset: arg0
+src/file071/8038CFC0.c:18 battleCpuMoveReset: arg0
+src/file072/8038CFC0.c:18 battleCpuMoveReset: arg0
+src/file073/8038CFC0.c:18 battleCpuMoveReset: arg0
+src/file075/8038CFC0.c:18 battleCpuMoveReset: arg0
+src/file076/8038CFC0.c:18 battleCpuMoveReset: arg0
+src/file077/8038CFC0.c:18 battleCpuMoveReset: arg0
+src/file078/8038CFC0.c:32 battleCpuMoveReset: arg0
+src/file080/8038CFC0.c:18 battleCpuMoveReset: arg0
+src/file082/8038CFC0.c:18 battleCpuMoveReset: arg0
+src/file083/8038CFC0.c:18 battleCpuMoveReset: arg0
+src/file086/8038CFC0.c:20 battleCpuMoveReset: arg0
+src/file091/8038CFC0.c:128 battleCpuMoveReset: arg0
+src/file095/8038CFC0.c:18 battleCpuMoveReset: arg0
+src/file096/8038CFC0.c:18 battleCpuMoveReset: arg0
+src/file098/8038CFC0.c:29 battleCpuMoveReset: arg0
+src/file070/8038CFC0.c:571 battleCpuPickDefenseEntry1: arg1
+src/file058/8038CFC0.c:621 battleCpuPickEvadeDir: arg0, arg1
+src/file060/8038CFC0.c:903 battleCpuPickEvadeDir: arg0, arg1
+src/file061/8038CFC0.c:620 battleCpuPickEvadeDir: arg0, arg1
+src/file062/8038CFC0.c:789 battleCpuPickEvadeDir: arg0, arg1
+src/file063/8038CFC0.c:459 battleCpuPickEvadeDir: arg0, arg1
+src/file066/8038CFC0.c:784 battleCpuPickEvadeDir: arg0, arg1
+src/file067/8038CFC0.c:756 battleCpuPickEvadeDir: arg0, arg1
+src/file068/8038CFC0.c:536 battleCpuPickEvadeDir: arg0, arg1
+src/file071/8038CFC0.c:862 battleCpuPickEvadeDir: arg0, arg1
+src/file072/8038CFC0.c:842 battleCpuPickEvadeDir: arg0, arg1
+src/file081/8038CFC0.c:552 battleCpuPickEvadeDir: arg0, arg1
+src/file084/8038CFC0.c:856 battleCpuPickEvadeDir: arg0, arg1
+src/file085/8038CFC0.c:662 battleCpuPickEvadeDir: arg0, arg1
+src/file088/8038CFC0.c:402 battleCpuPickEvadeDir: arg0, arg1
+src/file089/8038CFC0.c:612 battleCpuPickEvadeDir: arg0, arg1
+src/file090/8038CFC0.c:485 battleCpuPickEvadeDir: arg0, arg1
+src/file091/8038CFC0.c:680 battleCpuPickEvadeDir: arg0, arg1
+src/file093/8038CFC0.c:694 battleCpuPickEvadeDir: arg0, arg1
+src/file011/8021D8D0.c:785 battleFighterFaceOpponentStep: arg0, arg1
+src/file057/803677B0.c:1119 battleFighterRumbleStop: arg0
+src/file057/80364340.c:2135 battleFighterStartKnockOut: arg1
+src/file012/802408F0.c:339 battleMotionCamApplyFrame: arg0
+src/file011/80228C20.c:426 battleOpponentYawNearLine: arg0
+src/file057/80358820.c:2677 battleShotSetColors: arg0
+src/file010/801F3B30.c:2982 battleStartFromField: arg0
+src/file056/80376160.c:858 battleStartFromField: arg0
+src/file008/8012A0F0.c:1123 colObjResolve: arg0
+src/file100/8038C8D0.c:49 demoRumbleInitAll: arg0, arg1
+src/main/8000AFE0.c:586 dobjFlagsToDisplayList: arg0
+src/main/80005270.c:1236 dobjUnlink: arg0
+src/file009/801CD500.c:6622 efFadeColorsByAge: arg0, arg1
+src/file011/8021D8D0.c:6189 func_802408F0: arg1
+src/file011/80234450.c:144 gobjCollectDobjs: arg0
+src/file056/8037D3A0.c:112 gobjCollectDobjs: arg0
+src/file008/80150D70.c:184 gobjDestroy: arg0
+src/file009/801CD500.c:1451 gobjDestroy: arg0
+src/file010/801FCBE0.c:692 gobjDestroy: arg0
+src/file010/801FEAE0.c:320 gobjDestroy: arg0
+src/file010/801FF180.c:299 gobjDestroy: arg0
+src/file011/80228C20.c:1607 gobjDestroy: arg0
+src/file015/8024E3C0.c:1978 gobjDestroy: arg0
+src/file018/802408F0.c:1097 gobjDestroy: arg0
+src/file018/80242620.c:1951 gobjDestroy: arg0
+src/file021/80242200.c:1927 gobjDestroy: arg0
+src/file025/801C2980.c:948 gobjDestroy: arg0
+src/file056/8037D3A0.c:1775 gobjDestroy: arg0
+src/file056/80380E90.c:1474 gobjDestroy: arg0
+src/file057/80358820.c:382 gobjDestroy: arg0
+src/file057/8037AAC0.c:187 gobjDestroy: arg0
+src/file057/8037FFF0.c:634 gobjDestroy: arg0
+src/main/8001A490.c:2625 gobjDestroy: arg0  # in fadeInStep (static_checks counts this file without the Wii patch's lines)
+src/file008/80129C20.c:295 gobjSetPausable: arg0
+src/file009/801E0040.c:47 gobjSetPausable: arg0
+src/file014/80240CE0.c:357 gobjSetPausable: arg0
+src/file018/802408F0.c:126 gobjSetPausable: arg0
+src/file018/80244AB0.c:5345 gobjSetPausable: arg0
+src/file021/80240BA0.c:398 gobjSetPausable: arg0
+src/file021/80242200.c:111 gobjSetPausable: arg0
+src/file022/802408F0.c:398 gobjSetPausable: arg0
+src/file022/802429C0.c:346 gobjSetPausable: arg0
+src/file008/80150D70.c:317 gobjTestFlag2: arg0
+src/main/800146A0.c:369 mathWrapDeg360: arg0
+src/file008/80150D70.c:342 motionModelIsValid: arg0
+src/file010/801F3B30.c:3154 obj022DoorSideMismatch: arg0
+src/file014/80242890.c:1157 obj035CheckEvents: arg0
+src/file018/80244AB0.c:5554 obj114ChildFlySound: arg0
+src/file018/80244AB0.c:1275 obj114FightUpdate: arg0
+src/file008/8012C3A0.c:1700 objPreCheckSignal: arg0
+
+# by hand
+src/file011/8022B640.c:282 battleHitCheckItem(): s32 hh_a0  # its caller passes arg0
+src/file011/8022B640.c:297 battleApplyHit: hh_a0
+src/file011/8022B640.c:3047 battleUnk52LevelBonus(): s32 hh_a0  # its callers pass arg1
+src/file011/8022B640.c:3091 battleUnk52LevelBonus(): s32 hh_a0
+src/file011/8022B640.c:3053 battleLevelFromStat52: hh_a0
+src/file011/8021B150.c:1163 battleKeepComboMenuOpen: arg0  # lw a0,48(sp): arg0's home slot
+src/file057/80381310.c:2243 gobjDestroy: arg0  # move a0,s0, s0 = arg0
+src/file057/8036E960.c:1167 battleFighterFaceOpponentStep: 0  # move a1,zero
+src/file057/803698D0.c:2774 battleHitHeightLevel:= sp50, gProcDobjs, *(s32 *)&sp34.x, sp34.y  # Vec3f by value: x in a2, y in a3
+src/file011/8022B640.c:3758 battleSetHitReaction: self  # lw a1,84(sp): a3's home slot (self); the fighter hit. Without it the port's hits read address 0x3E and Step never failed
+src/file096/8038CFC0.c:528 cpuJerryChooseAttack: arg0, a1, a2  # its locals a1 and a2
+
+src/file070/8038CFC0.c:574 battleCpuPickEvadeDir: arg1  # kept through battleCpuPickDefenseEntry1
+src/file009/801E0040.c:50 gobjClearPausable: arg0  # kept through gobjSetPausable
+# Mid-routines (called with the object and its parts) decompiled with fewer
+# parameters than the callee they pass them on to needs.
+src/file017/8024A610.c:947 obj074WaitBattle(): s32 arg0, s32 hh_a1
+src/file017/8024A610.c:78 obj074WaitBattle(): s32 arg0, s32 hh_a1  # its prototype
+src/file017/8024A610.c:927 obj074WaitBattle(): s32 arg0, s32 hh_a1  # its prototype
+src/file017/8024A610.c:948 obj074PartsAnimate: arg0, hh_a1
+src/file017/8024D030.c:1155 obj075WaitBattle(): s32 arg0, s32 hh_a1
+src/file017/8024D030.c:1140 obj075WaitBattle(): s32 arg0, s32 hh_a1  # its prototype
+src/file017/8024D030.c:1156 obj075PartsAnimate: arg0, hh_a1
+src/file017/8024F4F0.c:988 obj076WaitBattle(): s32 arg0, s32 hh_a1
+src/file017/8024F4F0.c:968 obj076WaitBattle(): s32 arg0, s32 hh_a1  # its prototype
+src/file017/8024F4F0.c:989 obj076PartsAnimate: arg0, hh_a1
+src/file017/80251820.c:970 obj077WaitBattle(): s32 arg0, s32 hh_a1
+src/file017/80251820.c:53 obj077WaitBattle(): s32 arg0, s32 hh_a1  # its prototype
+src/file017/80251820.c:954 obj077WaitBattle(): s32 arg0, s32 hh_a1  # its prototype
+src/file017/80251820.c:971 obj077PartsAnimate: arg0, hh_a1
+src/file017/80253A80.c:1241 obj078ChildAPlayerAct3(): obj078ChildAPlayerAct3_Arg0 *arg0, s32 hh_a1
+src/file017/80253A80.c:706 obj078ChildAPlayerAct3(): obj078ChildAPlayerAct3_Arg0 *arg0, s32 hh_a1  # its prototype
+src/file017/80253A80.c:1167 obj078ChildAPlayerAct3(): obj078ChildAPlayerAct3_Arg0 *arg0, s32 hh_a1  # its prototype
+src/file017/80253A80.c:1244 obj078ChildACheckFlag13A: arg0, hh_a1
+src/file017/80244250.c:320 obj083IdleUpdate(): s32 hh_a0, s32 hh_a1
+src/file017/80244250.c:266 obj083IdleUpdate(): s32 hh_a0, s32 hh_a1  # its prototype
+src/file017/80244250.c:321 obj083PartsAnimate: hh_a0, hh_a1
+src/file017/80246290.c:237 obj088IdleUpdate(): s32 hh_a0, s32 hh_a1
+src/file017/80246290.c:195 obj088IdleUpdate(): s32 hh_a0, s32 hh_a1  # its prototype
+src/file017/80246290.c:238 obj088CheckFlag11C: hh_a0, hh_a1
+src/file017/80247A00.c:277 obj091IdleUpdate(): s32 hh_a0, s32 hh_a1
+src/file017/80247A00.c:239 obj091IdleUpdate(): s32 hh_a0, s32 hh_a1  # its prototype
+src/file017/80247A00.c:280 obj091CheckFlag122: hh_a0, hh_a1
+src/file018/802408F0.c:180 obj071ScriptRun(): s32 arg0, s32 hh_a1
+src/file018/802408F0.c:153 obj071ScriptRun(): s32 arg0, s32 hh_a1  # its prototype
+src/file018/802408F0.c:181 kugutuScriptRun: arg0, hh_a1
+src/file021/80240BA0.c:205 obj126ScriptRun(): s32 arg0, s32 hh_a1
+src/file021/80240BA0.c:191 obj126ScriptRun(): s32 arg0, s32 hh_a1  # its prototype
+src/file021/80240BA0.c:206 kugutuScriptRun: arg0, hh_a1
+src/file011/8021D8D0.c:3483 battleFighterStartCommand12(): s32 hh_a0, s32 hh_a1
+src/file011/8021D8D0.c:3033 battleFighterStartCommand12(): s32 hh_a0, s32 hh_a1  # its prototype
+src/file011/8021D8D0.c:3165 battleFighterStartCommand12(): s32 hh_a0, s32 hh_a1  # its prototype
+src/file011/8021D8D0.c:3485 battleShotItemStart: hh_a0, hh_a1
+src/file087/8038CFC0.c:580 cpuArmoredBossChooseDefense(): u8 *arg0, s32 hh_a1
+src/file087/8038CFC0.c:585 battleCpuPickEvadeDir: arg0, hh_a1
+src/file017/8024A610.c:619 obj074LightFlicker: arg0  # its second parameter is unused
+src/file017/8024F4F0.c:569 obj076LightFlicker: arg0  # its second parameter is unused
+src/file100/8038CA40.c:146 demoTalkStartScriptChoice0(): s32 hh_a0  # the demos call it with the script
+src/file100/8038CA40.c:147 msgStart: hh_a0
+src/file022/802408F0.c:350 obj130ScriptRun(): obj130ScriptRun_StructOuter *arg0, s32 hh_a1
+src/file022/802408F0.c:354 kugutuScriptRun: arg0, hh_a1
+src/file022/80241B30.c:196 obj154ScriptRun(): s32 hh_a0, s32 hh_a1
+src/file022/80241B30.c:204 kugutuScriptRun: hh_a0, hh_a1
+# checked, nothing to do: gfxClearZBuffer/gfxFillScreen (80006790.c:50, 54) only pass
+# their registers on to mainIsHiRes(void); obj075/obj077LightFlicker never use arg1.
+src/file095/8038CFC0.c:917 battleCpuLimbBreakChanged: arg0, a  # as the other AI files call it; a1 kept through cpuHunterChooseAttack
+src/file084/8038CFC0.c:376 battleCpuPadHoldTechButtons: var_a1  # lw a1,48(sp): var_a1, stored before battleCpuMashRWhenGrabbed
+src/file057/80376300.c:467 battleListThrowTechs: arg0  # lw a0,24(sp): arg0's home slot
+src/file008/80129C20.c:297 gobjClearPausable: arg0  # lw a0,24(sp): arg0's home slot
+src/file008/80117610.c:1126 cam_operation3_main(): cam_operation3_main_Struct0 *arg0, s32 hh_a1  # a mid-routine
+src/file008/80117610.c:1161 camOperationPlayerMotion: hh_a1  # a1 untouched on the path from entry
+src/file008/80116E80.c:301 camCreateFieldCopy(): s32 arg0, s32 hh_a1  # camera_create calls it with two (D_8011723C(base, D_80163D8C))
+src/file008/80116E80.c:302 dobjCreate: arg0, hh_a1
+src/file025/801CCD20.c:49 obj037Init(): s32 arg0, s32 hh_a1  # an object template's routine
+src/file025/801CCD20.c:51 demoLightsInit: arg0, hh_a1
+# checked, nothing to do: fileLoadAtHeapTop (x3) overwrites dst before using it;
+# sndCmdVibratoStep overwrites arg0; demoTalkStartScript passes arg1 on to
+# msgStart(arg0); playerActRunning to playerGetAct(void); demo27Sprite1141RandReset
+# to demoRandReset(void).
+src/file057/8035EF60.c:2969 battleStrikeHitTiming: arg0  # a0 untouched on this path (the other returns)
+src/main/800201D0.c:965 sndStartSlide: v  # a1 = v (lhu a1,0(v1)) before the switch
+src/main/800201D0.c:969 sndStartSlide: v
+src/main/800201D0.c:973 sndStartSlide: v
+src/file056/80376160.c:615 itemAddCount: 0  # best guess: a2 is left over from msgPrintf; 0 (the player) as the other field calls pass
+# checked, nothing to do: battleSpecialShotElement does the same with or without
+# arg1; playerMoveFall assigns k before using it.

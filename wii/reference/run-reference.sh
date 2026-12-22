@@ -21,7 +21,17 @@ root="$(cd -- "$here/../.." && pwd)"
 m="$root/toolchain/mupen"
 script="$(realpath "$1")"
 out="$(realpath -m "${2:-$here/shots}")"
-gfx="${3:-mupen64plus-video-glide64mk2}"
+# The video plugin: glide64mk2 by default (fast; draws from the display
+# lists, high level). REF_GFX=angrylion (or a third argument) draws as the
+# N64's RDP does, pixel for pixel, with its per-pixel noise, dithering and
+# coverage: angrylion-rdp-plus, built from source into toolchain/mupen
+# (PORTING.md, "Reference emulator"). It needs the RSP to run the game's
+# graphics microcode itself, so the high-level RSP hands display lists to
+# the low-level z64 RSP (mupen64plus-rsp-z64, unpacked like the rest);
+# sound stays high-level, as with glide64mk2. About as fast as glide64mk2
+# under the interpreter (Hybrid Heaven, 2026-12-20).
+gfx="${3:-${REF_GFX:-glide64mk2}}"
+case "$gfx" in angrylion) gfx=mupen64plus-video-angrylion-plus ;; glide64mk2) gfx=mupen64plus-video-glide64mk2 ;; esac
 # Other games: N64RT_ROM=<rom> N64RT_RAND_ADDR=<hex N64 address of a 32-bit value
 # that changes once per game step> (default: Harvest Moon 64 and its rand() state).
 rom="${N64RT_ROM:-$root/Harvest Moon 64 (USA).z64}"
@@ -63,14 +73,62 @@ cp -r "$work/cfg" "$work/cfg-run"
 # build, so a test does not depend on what earlier runs saved.
 mkdir -p "$work/save"
 grep -q '^pak keep' "$script" || rm -f "$work"/save/*.mpk
+# "pak from <test>": the pak another test left (run-tests.sh passes it as
+# REF_PAK, under the core's own file name REF_PAK_NAME).
+if [ -n "${REF_PAK:-}" ]; then
+    [ -f "$REF_PAK" ] && [ -n "${REF_PAK_NAME:-}" ] || { echo "no pak $REF_PAK to start from"; exit 1; }
+    cp "$REF_PAK" "$work/save/$REF_PAK_NAME"
+fi
 rm -f "$work"/save/*.eep "$work"/save/*.sra "$work"/save/*.fla
 save_args=(--set "Core[SaveSRAMPath]=$work/save/")
+if [ "$gfx" = mupen64plus-video-angrylion-plus ]; then
+    [ -f "$lib/mupen64plus/$gfx.so" ] || { echo "angrylion-rdp-plus is not built (PORTING.md, \"Reference emulator\")"; exit 1; }
+    save_args+=(--set "Rsp-HLE[DisplayListToGraphicsPlugin]=False"
+        --set "Rsp-HLE[RspFallback]=$lib/mupen64plus/mupen64plus-rsp-z64.so")
+fi
 # REF_SET="Section[Key]=value;...": extra mupen64plus settings, for checks
 # such as frames copied to RDRAM, as on the N64, for games that read their
 # framebuffer.
 if [ -n "${REF_SET:-}" ]; then
     IFS=';' read -ra ref_sets <<<"$REF_SET"
     for s in "${ref_sets[@]}"; do save_args+=(--set "$s"); done
+fi
+
+# REF_ROM_SET="Key=value;...": settings mupen64plus reads only from its ROM
+# database (mupen64plus.ini), set in this ROM's entry of a copy made for the
+# run: DisableExtraMem=1 runs the original without the Expansion Pak (as the
+# Wii builds that give the game 4 MB; the core has no setting for it).
+# Hybrid Heaven and Hot Wheels also need the interpreter and one count per
+# instruction (REF_SET="Core[R4300Emulator]=1;Core[CountPerOp]=1"): with
+# the recompiler's defaults Hybrid Heaven's demo ran ahead of the console.
+datadir="$m/usr/share/games/mupen64plus"
+if [ -n "${REF_ROM_SET:-}" ]; then
+    rm -rf "$work/data-run"
+    cp -r "$datadir" "$work/data-run"
+    datadir="$work/data-run"
+    REF_ROM_MD5="$(md5sum "$rom" | cut -d' ' -f1 | tr a-f A-F)" python3 - "$datadir/mupen64plus.ini" <<'PY'
+import os, sys
+path = sys.argv[1]
+md5 = os.environ["REF_ROM_MD5"]
+sets = [kv.strip() for kv in os.environ["REF_ROM_SET"].split(";") if kv.strip()]
+keys = {kv.split("=", 1)[0] for kv in sets}
+lines = open(path, encoding="latin-1").read().split("\n")
+out, inside, found = [], False, False
+for line in lines:
+    if line.startswith("["):
+        inside = line.strip() == f"[{md5}]"
+        out.append(line)
+        if inside:
+            found = True
+            out += sets
+        continue
+    if inside and line.split("=", 1)[0] in keys:
+        continue
+    out.append(line)
+if not found:
+    out += ["", f"[{md5}]", "GoodName=reference run"] + sets
+open(path, "w", encoding="latin-1").write("\n".join(out))
+PY
 fi
 
 # A run that never reaches the script's last frame (the game reset its timer,
@@ -80,11 +138,18 @@ cd "$work"
 timeout -s KILL "${REF_TIMEOUT:-1800}" env LD_LIBRARY_PATH="$lib" SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy N64RT_TEST_SCRIPT="$script" \
     N64RT_AUDIO_OUT="$out/ref-audio.wav" \
     "$m/usr/games/mupen64plus" --corelib "$lib/libmupen64plus.so.2" --plugindir "$lib/mupen64plus" \
-    --datadir "$m/usr/share/games/mupen64plus" --configdir "$work/cfg-run" --sshotdir "$work/shots" \
+    --datadir "$datadir" --configdir "$work/cfg-run" --sshotdir "$work/shots" \
     --gfx "$gfx" --audio "$audioplugin" --input "$plugin" --rsp mupen64plus-rsp-hle "${save_args[@]}" \
     "$rom" >"$work/run.log" 2>&1 || { tail -5 "$work/run.log"; exit 1; }
 # The script's "peek" lines (memory read at a frame), for comparing with the port.
-grep -a '^PEEK' "$work/run.log" >"$out/peeks.txt" || true
+grep -a '^PEEK\|^BREAK' "$work/run.log" >"$out/peeks.txt" || true
+# A test with a pak keeps the pak it ends with (ref/pak.mpk, its name in
+# pak.name), for a test that starts from it ("pak from <test>").
+if grep -q '^pak' "$script"; then
+    rm -f "$out/pak.mpk" "$out/pak.name"
+    pak="$(ls -t "$work"/save/*.mpk 2>/dev/null | head -1)"
+    [ -n "$pak" ] && cp "$pak" "$out/pak.mpk" && basename "$pak" >"$out/pak.name"
+fi
 
 # The emulator numbers its screenshots 000, 001, ...: rename by frame.
 i=0

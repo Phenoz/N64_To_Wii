@@ -1,0 +1,125 @@
+# covers: two human players (a second controller at power-on): player 1 picks, player 2 buzzes in and types HERSHEY with controller 2 (right, $200), controller 1 cannot move player 2's cursor, player 2 picks with controller 2, player 1 buzzes in and answers wrong (-$300), the correct response, player 2 selects again
+stick 1 2 0 0 2
+# The game's state variables, logged for the state coverage (wii/jeopardy/states.h;
+# run-tests.sh finds state variables in an N64 ELF, which is not built here).
+watch 800560f8 4 D_800560F8
+watch 80059998 4 D_80059998
+watch 80058858 4 D_80058858
+# The same game on both sides: the random seed (guRandom's) just before the show
+# starts, with the counts of the two tasks that run every few steps (game.conf).
+poke 1290 D_80072198 2c5e3a17
+poke 1290 D_800E1008+0x38c 2
+poke 1290 D_800E1008+0x30c 3
+press 1300 4 A
+# Player 1 selects (the original at 4252; the port sooner, its host video
+# plays at its own rate): down to $200, A.
+press 4400 4 DD
+press 4460 4 A
+# The buzzers open after a 10-second lockout (the original at 5031: its
+# seconds are 57.7 retraces; the port's 60, so 5000-5070); a computer player
+# buzzes about 4 seconds later.
+press 5130 4 A 2
+# The keyboard (about 130 frames later), cursor on A: H E R S H E Y.
+press 5300 4 DR 2
+press 5320 4 DR 2
+press 5340 4 DR 2
+press 5360 4 DR 2
+press 5380 4 DR 2
+press 5400 4 DR 2
+press 5420 4 DR 2
+press 5440 4 A 2
+press 5460 4 DL 2
+press 5480 4 DL 2
+press 5500 4 DL 2
+press 5520 4 A 2
+press 5540 4 DD 2
+press 5560 4 A 2
+press 5580 4 DR 2
+press 5600 4 A 2
+press 5620 4 DU 2
+press 5640 4 DR 2
+press 5660 4 DR 2
+press 5680 4 A 2
+press 5700 4 DL 2
+press 5720 4 DL 2
+press 5740 4 DL 2
+press 5760 4 A 2
+press 5780 4 DD 2
+press 5800 4 DR 2
+press 5820 4 DR 2
+press 5840 4 DR 2
+press 5860 4 DR 2
+press 5880 4 DR 2
+press 5900 4 DR 2
+press 5920 4 DR 2
+press 5940 4 A 2
+# Pause, resume, submit.
+press 5980 4 Z 2
+# Player 2 selects: controller 1's down is ignored, then controller 2 picks
+# NOTABLE NAMES for $300 (the cursor stays on the $200 just taken).
+press 6500 4 DD
+# The seed and the tasks' counts again, as double.txt (the clue's clock-timed
+# waits leave the two sides a few game steps apart, and with them the
+# computer player's draws: in the original it buzzed in after player 1).
+poke 6590 D_80072198 2c5e3a17
+poke 6590 D_800E1008+0x38c 2
+poke 6590 D_800E1008+0x30c 3
+press 6600 4 DD 2
+press 6650 4 A 2
+# Player 1 buzzes in after the lockout (670 frames after the pick, as above)
+# and submits A: wrong.
+press 7320 4 A
+press 7480 4 A
+press 7520 4 Z
+# Which players are the computer (1) and which controller plays each.
+peek 1400 800580dc 3
+peek 1400 800580f8 1
+peek 1400 800ddf98 3
+shot 1400
+shot 1700
+shot 2000
+shot 2300
+shot 2600
+shot 3000
+shot 3400
+shot 3500
+shot 3600
+shot 3700
+shot 3800
+shot 3900
+shot 4000
+shot 4100
+shot 4300
+shot 4430
+shot 4500
+shot 4700
+shot 4900
+shot 5100
+shot 5200
+shot 5280
+shot 5380
+shot 5500
+shot 5640
+shot 5780
+shot 5960
+shot 6030
+shot 6130
+shot 6230
+shot 6330
+shot 6430
+shot 6580
+shot 6560
+shot 6640
+shot 6700
+shot 6900
+shot 7100
+shot 7300
+shot 7360
+shot 7460
+shot 7500
+shot 7560
+shot 7700
+shot 7900
+shot 8100
+shot 8300
+shot 8500

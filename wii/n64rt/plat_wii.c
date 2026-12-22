@@ -601,6 +601,9 @@ static int clamp80(int v) {
     return v;
 }
 
+/* Script line "refclock" (test builds; always 0 in a release build). */
+static int refClock;
+
 #ifdef N64RT_SCREENSHOTS
 /* ------------------------------------------------------------------ */
 /* Scripted test runs (test builds only)                                */
@@ -624,6 +627,16 @@ static int clamp80(int v) {
                                             (run-tests.sh also takes a variable
                                             name: <symbol>[+<offset>])
        pokeb <frame> <address> <value>      the same for one byte (unlock flags)
+       pokeif <frame> <watch> eq|ne <w> <address> <value>
+                                            from that frame on, store the
+                                            value at every controller read
+                                            while the word at <watch> is (eq)
+                                            or is not (ne) <w>, not once at a
+                                            frame: a variable set at a point
+                                            in the game's code (Perfect
+                                            Dark's seed once the arena's load
+                                            is pending, after the menu's last
+                                            random draw)
        peek <frame> <address> <words>       log that many 32-bit words from the
                                             game's memory ("PEEK"), as the
                                             reference's plugin does
@@ -632,7 +645,10 @@ static int clamp80(int v) {
                                             find where large areas differ
        pak [keep]                           a Controller Pak in controller 1,
                                             freshly formatted (or the one the
-                                            last run left, with "keep")
+                                            last run left, with "keep"). "pak
+                                            from <test>": run-tests.sh puts
+                                            the pak that test ended with in
+                                            place and passes "pak keep"
        fullres                              screenshots at the frame's full
                                             size (640x480) instead of every
                                             other pixel and line (320x240): a
@@ -657,6 +673,15 @@ static int clamp80(int v) {
                                             takes as long as ever, and each
                                             retrace still comes one 60th
                                             of a second later on its clock
+       refclock                             the game's clock (osGetTime,
+                                            osGetCount) runs 3.85% fast, at
+                                            the reference emulator's rate (it
+                                            counts video clock cycles, 48.68
+                                            MHz, where the console's counter
+                                            runs at 46.875): a game that
+                                            moves things by its clock (Turok
+                                            2) then moves them as far per
+                                            frame on both sides
        debughang <frame>                    the main loop stops for good at
                                             that frame, holding the log's
                                             lock (to try the lock-up report)
@@ -671,7 +696,7 @@ typedef struct {
     unsigned int frame, length;
     unsigned short buttons;
     signed char x, y;
-    char kind; /* 's'hot, 'p'ress, s't'ick, 'k' poke, 'e' peek */
+    char kind; /* 's'hot, 'p'ress, s't'ick, 'k' poke, 'P' poke through a pointer, 'e' peek */
     unsigned int addr, value;
     unsigned char port; /* 0-3 */
 } TestEvent;
@@ -703,6 +728,23 @@ static unsigned int testStepAddr, testPrevFrame;
    not changed for n retraces (a paused game), one script frame per retrace;
    as in wii/reference/input_script.c. */
 static unsigned int testStallRetraces, testStallFrom;
+/* "sync <frame> <hex address>": the script's frame becomes <frame> when the
+   32-bit word there first turns nonzero (an event, such as a race starting
+   after a load the two sides take different times over); if <frame> comes
+   first, counting waits just before it. With "ms" after the address the
+   variable is the game's time in milliseconds, and from then on the frame
+   is <frame> plus that time in 60ths of a second, so both sides are
+   compared at the same game time (the reference emulator's frames are 3.8%
+   longer than the N64's). "from <frame>" at the end: watch only from that
+   script frame on (the word was already set earlier: Turok 2's cinema
+   flag, set by the boot's cinematics too). As in
+   wii/reference/input_script.c. */
+static unsigned int testSyncFrame, testSyncAddr, testSynced, testSyncMs, testSyncFrom;
+static int testSyncBase;
+/* "pokeif": see the list of commands above; as in wii/reference/input_script.c. */
+#define POKEIF_MAX 8
+static struct { unsigned int frame, watch, w, addr, value, fired; int ne, active; } pokeifs[POKEIF_MAX];
+static int pokeifCount;
 
 static unsigned short parse_buttons(const char *s) {
     static const struct {
@@ -825,6 +867,37 @@ static void test_load(void) {
         /* Debug: at this frame the next send to the PC hangs until the
            lock-up thread cuts it off, to try the resume. */
         if (sscanf(line, "debugwedge %u", &testDebugWedge) == 1) continue;
+        if (pokeifCount < POKEIF_MAX) {
+            char op[4] = "";
+            unsigned int fr, wa, wv, ad, va;
+            if (sscanf(line, "pokeif %u %x %2s %x %x %x", &fr, &wa, op, &wv, &ad, &va) == 6 &&
+                (!strcmp(op, "eq") || !strcmp(op, "ne")) &&
+                wa >= 0x80000000u && wa < 0x81800000u && !(wa & 3) &&
+                ad >= 0x80000000u && ad < 0x81800000u && !(ad & 3)) {
+                pokeifs[pokeifCount].frame = fr;
+                pokeifs[pokeifCount].watch = wa;
+                pokeifs[pokeifCount].w = wv;
+                pokeifs[pokeifCount].addr = ad;
+                pokeifs[pokeifCount].value = va;
+                pokeifs[pokeifCount].ne = op[0] == 'n';
+                pokeifCount++;
+                continue;
+            }
+        }
+        if (strncmp(line, "refclock", 8) == 0) {
+            refClock = 1;
+            continue;
+        }
+        if (sscanf(line, "sync %u %x", &testSyncFrame, &testSyncAddr) == 2) {
+            char unit[4] = "";
+            sscanf(line, "sync %*u %*x %3s", unit);
+            testSyncMs = strcmp(unit, "ms") == 0;
+            const char *from = strstr(line, " from ");
+            testSyncFrom = from ? (unsigned int)strtoul(from + 6, NULL, 10) : 0;
+            if (testSyncAddr < 0x80000000u || testSyncAddr >= 0x81800000u || (testSyncAddr & 3) || !testSyncFrame)
+                testSyncAddr = 0;
+            continue;
+        }
         if (sscanf(line, "clockstep %x", &testStepAddr) == 1) {
             if (testStepAddr < 0x80000000u || testStepAddr >= 0x81800000u || (testStepAddr & 3)) testStepAddr = 0;
             continue;
@@ -841,6 +914,19 @@ static void test_load(void) {
             testCount++;
             continue;
         }
+        /* "pokep <frame> <pointer> <offset> <value>": 32 bits at the address
+           the pointer holds plus the offset, for a variable in an object the
+           game allocates (the heap is not at the same place on both sides). */
+        {
+            unsigned int off;
+            if (sscanf(line, "pokep %u %x %x %x", &e->frame, &e->addr, &off, &e->value) == 4) {
+                if (e->addr < 0x80000000u || e->addr >= 0x81800000u || (e->addr & 3) || (off & 3) || off > 0xFFFF) continue;
+                e->buttons = (unsigned short)off;
+                e->kind = 'P';
+                testCount++;
+                continue;
+            }
+        }
         if (sscanf(line, "pokeb %u %x %x", &e->frame, &e->addr, &e->value) == 3) {
             if (e->addr < 0x80000000u || e->addr >= 0x81800000u) continue; /* MEM1 only */
             e->kind = 'b';
@@ -852,6 +938,13 @@ static void test_load(void) {
                except static ones (run-tests.sh resolves those by name). */
             if (e->addr < 0x80000000u || e->addr >= 0x81800000u || (e->addr & 3)) continue;
             e->kind = 'k';
+            testCount++;
+            continue;
+        }
+        /* The game's RAM written to <save>.ram<frame> on the test SD card,
+           to find a variable by what changes between two dumps. */
+        if (sscanf(line, "dumpram %u", &e->frame) == 1) {
+            e->kind = 'r';
             testCount++;
             continue;
         }
@@ -925,7 +1018,23 @@ unsigned int plat_test_shot_due(void) {
    fell between them. */
 static void test_count_step(void);
 void plat_test_poll(void) {
+    int i;
     if (COUNT_AT_POLL) test_count_step();
+    for (i = 0; i < pokeifCount; i++) {
+        unsigned int w = *(volatile unsigned int *)pokeifs[i].watch;
+        int on = testFrame >= pokeifs[i].frame && ((w == pokeifs[i].w) != pokeifs[i].ne);
+        if (on) {
+            *(volatile unsigned int *)pokeifs[i].addr = pokeifs[i].value;
+            if (!pokeifs[i].active)
+                plat_log("n64rt test: pokeif %08x = %08x from frame %u (%08x is %08x)", pokeifs[i].addr,
+                         pokeifs[i].value, testFrame, pokeifs[i].watch, w);
+            pokeifs[i].fired++;
+        } else if (pokeifs[i].active) {
+            plat_log("n64rt test: pokeif %08x stopped at frame %u after %u reads", pokeifs[i].addr, testFrame,
+                     pokeifs[i].fired);
+        }
+        pokeifs[i].active = on;
+    }
 }
 
 /* Called at every retrace: "stallclock" advances a stopped clock. */
@@ -935,7 +1044,8 @@ static void test_count_stall(void) {
     if (n64rt_rand_state != lastRand) {
         lastRand = n64rt_rand_state;
         stalled = 0;
-    } else if (testStallRetraces && testFrame >= testStallFrom && ++stalled >= testStallRetraces) {
+    } else if (testStallRetraces && testFrame >= testStallFrom && ++stalled >= testStallRetraces &&
+               !(testSyncAddr && !testSynced && testFrame + 1 >= testSyncFrame)) {
         testPrevFrame = testFrame;
         testFrame++;
     }
@@ -945,6 +1055,26 @@ static void test_count_step(void) {
     static int lastRand;
     if (n64rt_rand_state != lastRand) {
         lastRand = n64rt_rand_state;
+        if (testSyncAddr && !testSynced) {
+            if (testFrame >= testSyncFrom && *(volatile unsigned int *)testSyncAddr != 0) {
+                testSynced = 1;
+                testSyncBase = *(volatile int *)testSyncAddr;
+                plat_log("n64rt test: sync at frame %u, now %u", testFrame, testSyncFrame);
+                testPrevFrame = testSyncFrame - 1;
+                testFrame = testSyncFrame;
+                return;
+            }
+            if (testFrame + 1 >= testSyncFrame) return;
+        }
+        if (testSyncAddr && testSynced && testSyncMs) {
+            int ms = *(volatile int *)testSyncAddr - testSyncBase;
+            unsigned int f = testSyncFrame + (ms > 0 ? (unsigned int)ms * 3 / 50 : 0);
+            if (f > testFrame) {
+                testPrevFrame = testFrame;
+                testFrame = f;
+            }
+            return;
+        }
         testPrevFrame = testFrame;
         if (testStepAddr) {
             unsigned int step = *(volatile unsigned int *)testStepAddr;
@@ -1022,6 +1152,18 @@ static void test_apply_input(void) {
             menuRequest = 1;
             continue;
         }
+        if (e->kind == 'r' && !e->length && testFrame >= e->frame) {
+            char path[80], ext[16];
+            FILE *f;
+            testEvents[i].length = 1; /* once */
+            snprintf(ext, sizeof(ext), ".ram%u", e->frame);
+            if (file_path(path, ext) && (f = fopen(path, "wb")) != NULL) {
+                fwrite((const void *)0x80000000u, 1, N64_RAM_END - 0x80000000u, f);
+                fclose(f);
+                plat_log("n64rt test: RAM written to %s", path);
+            }
+            continue;
+        }
         if (e->kind == 'q' && testFrame >= e->frame) {
             plat_log("n64rt test: quit");
             quitRequest = QUIT_TO_LOADER;
@@ -1049,6 +1191,16 @@ static void test_apply_input(void) {
             plat_log("PEEK %u %08x:%s", testFrame, e->addr, line);
             continue;
         }
+        if (e->kind == 'P' && !e->length && testFrame >= e->frame) {
+            unsigned int obj = *(volatile unsigned int *)e->addr;
+            testEvents[i].length = 1; /* once */
+            if (obj >= 0x80000000u && obj + e->buttons < N64_RAM_END && !(obj & 3)) {
+                *(volatile unsigned int *)(obj + e->buttons) = e->value;
+                plat_log("n64rt test: poke %08x (*%08x + %x) = %08x", obj + e->buttons, e->addr, e->buttons, e->value);
+            } else
+                plat_log("n64rt test: pokep skipped: %08x holds %08x", e->addr, obj);
+            continue;
+        }
         if ((e->kind == 'k' || e->kind == 'b') && !e->length && testFrame >= e->frame) {
             testEvents[i].length = 1; /* once */
             if (e->kind == 'b') *(volatile unsigned char *)e->addr = (unsigned char)e->value;
@@ -1058,7 +1210,7 @@ static void test_apply_input(void) {
         }
         /* With clockstep a step can jump over a short press: it counts if
            its window overlaps the step. */
-        if (testStepAddr ? (testFrame < e->frame || testPrevFrame >= e->frame + e->length)
+        if (testStepAddr || testSyncMs ? (testFrame < e->frame || testPrevFrame >= e->frame + e->length)
                          : (testFrame < e->frame || testFrame >= e->frame + e->length)) continue;
         if (e->kind == 'p') padState[e->port].buttons |= e->buttons;
         if (e->kind == 't') {
@@ -1397,17 +1549,55 @@ static void *thread_trampoline(void *p) {
 #ifdef N64RT_PROFILE
 /* Test builds: a sampling profile. At every retrace, the game threads that
    were preempted (runnable, not waiting) are counted by where they were,
-   in 64-byte buckets; every 1800 retraces the busiest buckets are logged
+   in 64-byte buckets; every 1800 retraces (N64RT_PROFILE_EVERY) the busiest buckets are logged
    (map them with powerpc-eabi-addr2line). Dolphin's timing is not the
    Wii's, but the hot spots are. */
+#ifndef N64RT_PROFILE_EVERY
+#define N64RT_PROFILE_EVERY 1800 /* retraces per report */
+#endif
 #define PROF_SLOTS 4096
 static struct {
     u32 pc, n;
 } prof[PROF_SLOTS];
 static u32 profSamples, profIdle;
+static struct {
+    u32 pc, n;
+} profWait[64];
 extern void KThreadSwitchTo(void);
+static KThread *mainKThread;
+static void prof_count(u32 key) {
+    u32 h = (key >> 6) & (PROF_SLOTS - 1);
+    while (prof[h].n != 0 && prof[h].pc != key) h = (h + 1) & (PROF_SLOTS - 1);
+    prof[h].pc = key;
+    prof[h].n++;
+}
 static void profile_sample(void) {
     int i, any = 0;
+    /* The main loop too (retraces, the GPU, the log): its pc's bucket
+       with bit 0 set, and its caller's (lr) with bit 1. */
+    if (mainKThread != NULL && mainKThread != KThreadGetSelf()) {
+        u32 pc = mainKThread->ctx.pc;
+        if (!(pc >= (u32)KThreadSwitchTo && pc < (u32)KThreadSwitchTo + 0x400)) {
+            prof_count((pc & ~0x3Fu) | 1);
+            prof_count((mainKThread->ctx.lr & ~0x3Fu) | 2);
+        } else {
+            /* Waiting: its three callers, exact, in their own table. */
+            u32 *sp = (u32 *)mainKThread->ctx.gpr[1];
+            int k;
+            for (k = 0; k < 6 && (u32)sp >= 0x80000000u && (u32)sp < 0x81800000u && !((u32)sp & 3); k++) {
+                u32 *next = (u32 *)sp[0], ra, j;
+                if ((u32)next < 0x80000000u || (u32)next >= 0x81800000u) break;
+                ra = next[1];
+                for (j = 0; j < 64 && profWait[j].n != 0 && profWait[j].pc != ra; j++)
+                    ;
+                if (j < 64) {
+                    profWait[j].pc = ra;
+                    profWait[j].n++;
+                }
+                sp = next;
+            }
+        }
+    }
     for (i = 0; i < 48; i++) {
         KThread *k = kthreads[i].k;
         u32 key, h, pc;
@@ -1451,6 +1641,9 @@ static void profile_report(void) {
         prof[best].n = 0;
         prof[best].pc = 0;
     }
+    for (i = 0; i < 64 && profWait[i].n != 0; i++)
+        if (profWait[i].n >= 20) plat_log("PROFILE main waits from %08x %u", (unsigned)profWait[i].pc, (unsigned)profWait[i].n);
+    memset(profWait, 0, sizeof(profWait));
     memset(prof, 0, sizeof(prof));
     profSamples = profIdle = 0;
 }
@@ -1624,6 +1817,32 @@ void plat_file_store(const char *ext, const void *all, unsigned int total, unsig
     if (file_path(path, ext)) store_path(path, all, total, offset, size);
 }
 
+/* Test builds: the pak as it is written, 64 bytes a log line ("PAKDUMP
+   <offset> <hex>"), the whole pak when it is loaded, then each range a
+   flush writes. run-tests.sh rebuilds from them the pak a run ended with,
+   for a test that starts from it ("pak from"): the SD card image is no use
+   for that, as Dolphin is stopped, not shut down, and keeps the last write
+   to the image in its own buffer (the backup copy of Hot Wheels' save was
+   missing its last bytes). */
+void plat_pak_dump(const unsigned char *pak, unsigned int lo, unsigned int hi) {
+#ifdef N64RT_SCREENSHOTS
+    static const char hex[] = "0123456789abcdef";
+    char line[2 * 64 + 1];
+    unsigned int at, i;
+    if (!testPak) return;
+    for (at = lo & ~63u; at < hi; at += 64) {
+        for (i = 0; i < 64; i++) {
+            line[2 * i] = hex[pak[at + i] >> 4];
+            line[2 * i + 1] = hex[pak[at + i] & 15];
+        }
+        line[128] = 0;
+        plat_log("PAKDUMP %04x %s", at, line);
+    }
+#else
+    (void)pak; (void)lo; (void)hi;
+#endif
+}
+
 /* The game's clock: the Wii's time base (60.75 MHz) plus clockShift, as N64
    count cycles. clockShift grows by the time a test's fast-forward skips,
    and shrinks by the time a test on the Wii spends sending a screenshot or
@@ -1631,6 +1850,7 @@ void plat_file_store(const char *ext, const void *all, unsigned int total, unsig
    cutscenes follow the clock, as Perfect Dark's do, is not further on at
    the next frame). */
 static volatile unsigned long long clockShift, clockHeldAt;
+static unsigned long long bootTicks; /* the time base at the start of main */
 static volatile int clockHeld;
 static unsigned long long game_ticks(void) { return clockHeld ? clockHeldAt : gettime() + clockShift; }
 #ifdef N64RT_SCREENSHOTS
@@ -1643,8 +1863,21 @@ static void clock_release(void) {
     clockHeld = 0;
 }
 #endif
-unsigned int plat_count(void) { return (unsigned int)(game_ticks() * 46875ULL / 60750ULL); }
-unsigned long long plat_time(void) { return game_ticks() * 46875ULL / 60750ULL; }
+/* refClock: 48681812 / 46875000 times as fast (12170453 / 11718750), counted
+   from the start of main so the product stays within 64 bits. */
+unsigned int plat_count(void) {
+    if (refClock) return (unsigned int)((game_ticks() - bootTicks) * 12170453ULL / 15187500ULL);
+    return (unsigned int)(game_ticks() * 46875ULL / 60750ULL);
+}
+/* The N64's clock (osGetTime) starts at power-on; the Wii's time base is
+   set from the real-time clock at boot (years since 2000), so it counts
+   from the start of main. Hot Wheels Turbo Racing keeps milliseconds in
+   signed 32-bit numbers: past 2^31 its race timer went negative and every
+   free explosion slot came alive. */
+unsigned long long plat_time(void) {
+    if (refClock) return (game_ticks() - bootTicks) * 12170453ULL / 15187500ULL;
+    return (game_ticks() - bootTicks) * 46875ULL / 60750ULL;
+}
 volatile int n64rt_fast_forward;
 void plat_sleep_us(unsigned int us) {
     /* Fast-forward: the sleep is on the game's clock, which jumps ahead
@@ -2178,7 +2411,11 @@ static void stall_watchdog(void) {
         stallRetraces = 0;
         return;
     }
-    if (++stallRetraces != 600) return;
+    if (++stallRetraces >= 540) {
+        extern void n64rt_sample_threads(void) __attribute__((weak));
+        if (n64rt_sample_threads) n64rt_sample_threads();
+    }
+    if (stallRetraces != 600) return;
     plat_report("Game logic stopped: no progress for 10 s (retrace %u, GPU lock-ups so far %u).", totalRetraces,
                 plat_gfx_hang_count());
     for (i = 0; i < 4; i++) {
@@ -2529,6 +2766,7 @@ int main(int argc, char **argv) {
     (void)argv;
 #endif
 
+    bootTicks = gettime();
     fromLauncher = dolboot_take_mark();
 #ifdef N64RT_SCREENSHOTS
     hang_watch_start();
@@ -2666,7 +2904,7 @@ int main(int argc, char **argv) {
 #endif
         n64rt_retrace(busy);
 #ifdef N64RT_PROFILE
-        if (totalRetraces % 1800 == 0) profile_report();
+        if (totalRetraces % N64RT_PROFILE_EVERY == 0) profile_report();
 #endif
 #ifdef N64RT_SCREENSHOTS
         if (!COUNT_AT_POLL) test_count_step();

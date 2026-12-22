@@ -1,0 +1,392 @@
+# Reviewed static_checks.py findings for Hybrid Heaven (see the tool's docstring).
+
+# Calls into overlays by address: every name in a shared overlay slot is its N64
+# address (gen_syms.py), so the call reaches whichever overlay is loaded.
+overlay-call src/data/file008/data_80163980.c doorType10AfterOpen
+overlay-call src/data/file008/data_80163980.c doorType38Setup
+overlay-call src/data/file008/data_80163980.c doorType48AfterOpen
+overlay-call src/data/file008/data_80163980.c doorType52AfterOpen
+overlay-call src/data/file008/data_80163980.c doorType71AfterOpen
+overlay-call src/data/file008/data_80163980.c doorType73Open
+overlay-call src/data/file008/data_80163980.c doorType75AfterOpen
+overlay-call src/data/file008/data_80163980.c doorType77AfterOpen
+overlay-call src/data/file008/data_80163980.c doorType84Open
+overlay-call src/data/file025/data_801D8C00.c demo01Cut0Task3Thread2Act11
+overlay-call src/data/file025/data_801D8C00.c demo01Cut0Task4Thread2Act54Hold
+overlay-call src/data/file025/data_801D8C00.c func_801BF1A0
+overlay-call src/data/file025/data_801D8C00.c playerSetFlags
+overlay-call src/data/file031/data_801E2A30.c D_801E2BC4
+overlay-call src/data/file032/data_801E9640.c D_801EB688
+overlay-call src/data/file032/data_801E9640.c D_801EB6C8
+overlay-call src/data/file035/data_801E7EE0.c D_801E8460
+overlay-call src/data/file038/data_801E68C0.c D_801E6978
+overlay-call src/data/file038/data_801E68C0.c D_801E6B18
+overlay-call src/data/file040/data_801E7520.c D_801E82DC
+overlay-call src/data/file041/data_801E7C70.c D_801E8178
+overlay-call src/data/file041/data_801E7C70.c D_801E8220
+overlay-call src/data/file041/data_801E7C70.c D_801E82DC
+overlay-call src/data/file041/data_801E7C70.c D_801E84C0
+overlay-call src/data/file041/data_801E7C70.c D_801E8508
+overlay-call src/data/file041/data_801E7C70.c D_801E8584
+overlay-call src/data/file041/data_801E7C70.c D_801E85F8
+overlay-call src/data/file042/data_801E4150.c D_801E4E70
+overlay-call src/data/file042/data_801E4150.c D_801E4E84
+overlay-call src/data/file042/data_801E4150.c D_801E4E9C
+overlay-call src/data/file043/data_801E8E70.c D_801E9E6C
+overlay-call src/data/file043/data_801E8E70.c D_801E9EF4
+overlay-call src/data/file045/data_801E7790.c D_801E81AC
+overlay-call src/data/file045/data_801E7790.c D_801E821C
+overlay-call src/data/file045/data_801E7790.c D_801E8220
+overlay-call src/data/file045/data_801E7790.c D_801E82DC
+overlay-call src/data/file045/data_801E7790.c D_801E8344
+overlay-call src/data/file045/data_801E7790.c D_801E8374
+overlay-call src/data/file045/data_801E7790.c D_801E8428
+overlay-call src/data/file045/data_801E7790.c D_801E84B8
+overlay-call src/data/file045/data_801E7790.c D_801E8574
+overlay-call src/data/file045/data_801E7790.c D_801E8718
+overlay-call src/data/file046/data_801E9470.c D_801EAF1C
+overlay-call src/data/file046/data_801E9470.c D_801EAFB4
+overlay-call src/data/file046/data_801E9470.c D_801EB044
+overlay-call src/data/file046/data_801E9470.c D_801EB11C
+overlay-call src/data/file048/data_801E9820.c D_801E9E6C
+overlay-call src/data/file048/data_801E9820.c D_801E9F1C
+overlay-call src/data/file049/data_801E6810.c D_801E6B18
+overlay-call src/data/file051/data_801E6D70.c D_801E7144
+overlay-call src/data/file051/data_801E6D70.c D_801E72E4
+overlay-call src/data/file051/data_801E6D70.c D_801E72FC
+overlay-call src/data/file051/data_801E6D70.c D_801E74FC
+overlay-call src/data/file053/data_801E79C0.c D_801E806C
+overlay-call src/data/file053/data_801E79C0.c D_801E8148
+overlay-call src/data/file053/data_801E79C0.c D_801E8164
+overlay-call src/data/file053/data_801E79C0.c D_801E9248
+overlay-call src/data/file053/data_801E79C0.c D_801E925C
+overlay-call src/data/file053/data_801E79C0.c D_801E9274
+overlay-call src/data/main/data_80037770.c playerDemoCamSetMode
+overlay-call src/file008/801079B0.c func_801BF1A0
+overlay-call src/file008/80107A50.c func_801BF1A0
+overlay-call src/file008/80117610.c playerMoveMain
+overlay-call src/file008/801235D0.c func_801BF1A0
+overlay-call src/file008/801235D0.c levelSelectProc
+overlay-call src/file008/80124ED0.c func_801BF1A0
+overlay-call src/file008/80124ED0.c playerMoveMain
+overlay-call src/file008/8012C3A0.c playerGetFloorType
+overlay-call src/file008/80136E10.c sndSetVolByDist
+overlay-call src/file008/8014C2B0.c sndPlayAtRange
+overlay-call src/file009/801C1970.c playerMoveMain
+overlay-call src/file009/801C2580.c playerMoveMain
+overlay-call src/file009/801C3070.c playerMoveMain
+overlay-call src/file009/801CBC70.c playerMoveMain
+overlay-call src/file009/801D6AD0.c sndPlayAtRange
+overlay-call src/file009/801DAC30.c D_801E3B00
+overlay-call src/file010/801E4F60.c func_801BF1A0
+overlay-call src/file011/8021B150.c battleGainAttackPartExp
+overlay-call src/file011/80228C20.c D_8038D9D0
+overlay-call src/file016/80246A30.c sndSetVolByDist
+overlay-call src/file016/802473E0.c playerMoveMain
+overlay-call src/file020/802408F0.c sndSetPanByDir
+overlay-call src/file020/802408F0.c sndSetVolByDist
+overlay-call src/file020/80243260.c gObj103MotionModel
+overlay-call src/file027/801E1BE0.c demo01Actor32IsBlending
+overlay-call src/file028/801E1C00.c D_801CE384
+overlay-call src/file028/801E1C00.c demo01Actor32IsBlending
+overlay-call src/file034/801E1BE0.c demoFrameTimerElapsed
+overlay-call src/file035/801E1BE0.c D_801E8460
+overlay-call src/file037/801E1BE0.c D_801E6E70
+overlay-call src/file037/801E1BE0.c demoSoundPlay
+overlay-call src/file038/801E1BE0.c D_801E6978
+overlay-call src/file038/801E1BE0.c demoSoundPlay
+overlay-call src/file041/801E1BE0.c D_801E8178
+overlay-call src/file041/801E1BE0.c D_801E8220
+overlay-call src/file042/801E1BE0.c D_801E4E70
+overlay-call src/file042/801E1BE0.c D_801E4E9C
+overlay-call src/file044/801E1BE0.c demoFrameTimerElapsed
+overlay-call src/file045/801E1BE0.c D_801E821C
+overlay-call src/file045/801E1BE0.c D_801E84B8
+overlay-call src/file045/801E1BE0.c demoFrameTimerElapsed
+overlay-call src/file046/801E1BE0.c demoFrameTimerElapsed
+overlay-call src/file047/801E1BE0.c demoFrameTimerElapsed
+overlay-call src/file048/801E1BE0.c demoFrameTimerElapsed
+overlay-call src/file049/801E1BE0.c D_801E6B18
+overlay-call src/file049/801E1BE0.c demoFrameTimerElapsed
+overlay-call src/file051/801E1BE0.c D_801E7144
+overlay-call src/file051/801E1BE0.c demoFrameTimerElapsed
+overlay-call src/file052/801E1BE0.c demoFrameTimerElapsed
+overlay-call src/file053/801E1BE0.c D_801E9248
+overlay-call src/file053/801E1BE0.c demoFrameTimerElapsed
+overlay-call src/file056/80376160.c playerMoveMain
+overlay-call src/file056/80378340.c playerMoveMain
+overlay-call src/file056/80379970.c playerMoveMain
+overlay-call src/file056/8037BBF0.c playerMoveMain
+overlay-call src/file074/8038CFC0.c D_8038D9D0
+overlay-call src/file099/8038B7E0.c levelSelectRoomNames
+overlay-call src/file100/8038B7E0.c demoFrameTimerElapsed
+overlay-call src/main/80001060.c func_801BF1A0
+
+# `(t = x, t == 0) || ...` chains, not call arguments: the order is fixed.
+arg-order src/file008/8012C3A0.c t
+arg-order src/file009/801C3B10.c t
+
+# Calls passing fewer arguments than the function takes: each was read from the
+# original's code (wii/tools/argregs.py) and fixed in argfix.txt, or found
+# harmless there (the parameter is never read).
+arg-count src/file008/801079B0.c fileLoadAtHeapTop
+arg-count src/file008/80108280.c colPointTestMovingCore
+arg-count src/file008/80116E80.c dobjCreate
+arg-count src/file008/80117610.c camOperationPlayerMotion
+arg-count src/file008/801235D0.c fileLoadAtHeapTop
+arg-count src/file008/80124ED0.c fileLoadAlloc
+arg-count src/file008/80124ED0.c fileLoadAtHeapTop
+arg-count src/file008/80129C20.c gobjClearPausable
+arg-count src/file008/80129C20.c gobjSetPausable
+arg-count src/file008/8012A0F0.c colObjResolve
+arg-count src/file008/8012C3A0.c objPreCheckSignal
+arg-count src/file008/80150D70.c gobjDestroy
+arg-count src/file008/80150D70.c gobjTestFlag2
+arg-count src/file008/80150D70.c motionModelIsValid
+arg-count src/file009/801CD500.c efFadeColorsByAge
+arg-count src/file009/801CD500.c gobjDestroy
+arg-count src/file009/801D6AD0.c playerActRunning
+arg-count src/file009/801E0040.c gobjClearPausable
+arg-count src/file009/801E0040.c gobjSetPausable
+arg-count src/file010/801E4F60.c func_801BF1A0
+arg-count src/file010/801E4F60.c playerMoveFall
+arg-count src/file010/801F3B30.c battleStartFromField
+arg-count src/file010/801F3B30.c obj022DoorSideMismatch
+arg-count src/file010/801FCBE0.c gobjDestroy
+arg-count src/file010/801FEAE0.c gobjDestroy
+arg-count src/file010/801FF180.c gobjDestroy
+arg-count src/file011/8021B150.c battleKeepComboMenuOpen
+arg-count src/file011/8021D8D0.c battleFighterFaceOpponentStep
+arg-count src/file011/8021D8D0.c battleFighterMotionRequestIdx
+arg-count src/file011/8021D8D0.c battleFighterSetCamFollow
+arg-count src/file011/8021D8D0.c battleShotItemStart
+arg-count src/file011/8021D8D0.c func_802408F0
+arg-count src/file011/80228C20.c battleOpponentYawNearLine
+arg-count src/file011/80228C20.c demoSoundInitHook
+arg-count src/file011/80228C20.c func_80242B2C
+arg-count src/file011/80228C20.c gobjDestroy
+arg-count src/file011/8022B640.c battleApplyHit
+arg-count src/file011/8022B640.c battleLevelFromStat52
+arg-count src/file011/8022B640.c battleSetHitReaction  # fixed in argfix.txt: passes self (a1 was a3's home slot)
+arg-count src/file011/80234450.c battleCmdMoveCursorEnabled
+arg-count src/file011/80234450.c gobjCollectDobjs
+arg-count src/file012/802408F0.c battleMotionCamApplyFrame
+arg-count src/file014/802408F0.c gobjSetPausable
+arg-count src/file014/80240CE0.c gobjSetPausable
+arg-count src/file014/80242890.c obj035CheckEvents
+arg-count src/file015/8024E3C0.c gobjDestroy
+arg-count src/file017/80244250.c obj083PartsAnimate
+arg-count src/file017/80246290.c obj088CheckFlag11C
+arg-count src/file017/80247A00.c obj091CheckFlag122
+arg-count src/file017/8024A610.c obj074LightFlicker
+arg-count src/file017/8024A610.c obj074PartsAnimate
+arg-count src/file017/8024D030.c obj075LightFlicker
+arg-count src/file017/8024D030.c obj075PartsAnimate
+arg-count src/file017/8024F4F0.c obj076LightFlicker
+arg-count src/file017/8024F4F0.c obj076PartsAnimate
+arg-count src/file017/80251820.c obj077LightFlicker
+arg-count src/file017/80251820.c obj077PartsAnimate
+arg-count src/file017/80253A80.c obj078ChildACheckFlag13A
+arg-count src/file018/802408F0.c gobjDestroy
+arg-count src/file018/802408F0.c gobjSetPausable
+arg-count src/file018/802408F0.c kugutuScriptRun
+arg-count src/file018/80242620.c gobjDestroy
+arg-count src/file018/80244AB0.c gobjSetPausable
+arg-count src/file018/80244AB0.c obj114ChildFlySound
+arg-count src/file018/80244AB0.c obj114FightUpdate
+arg-count src/file021/80240BA0.c gobjSetPausable
+arg-count src/file021/80240BA0.c kugutuScriptRun
+arg-count src/file021/80242200.c gobjDestroy
+arg-count src/file021/80242200.c gobjSetPausable
+arg-count src/file022/802408F0.c gobjSetPausable
+arg-count src/file022/802408F0.c kugutuScriptRun
+arg-count src/file022/80241B30.c kugutuScriptRun
+arg-count src/file022/802429C0.c gobjSetPausable
+arg-count src/file024/801C0B30.c func_801BF1A0
+arg-count src/file025/801C2420.c fileLoadAlloc
+arg-count src/file025/801C2980.c gobjDestroy
+arg-count src/file025/801CCD20.c demoLightsInit
+arg-count src/file053/801E1BE0.c demo27Sprite1141RandReset
+arg-count src/file056/80376160.c battleStartFromField
+arg-count src/file056/80376160.c itemAddCount
+arg-count src/file056/80379970.c func_801BF1A0
+arg-count src/file056/8037BBF0.c func_801BF1A0
+arg-count src/file056/8037D3A0.c gobjCollectDobjs
+arg-count src/file056/8037D3A0.c gobjDestroy
+arg-count src/file056/80380E90.c gobjDestroy
+arg-count src/file057/80358820.c battleShotSetColors
+arg-count src/file057/80358820.c gobjDestroy
+arg-count src/file057/8035EF60.c battleStrikeHitTiming
+arg-count src/file057/80364340.c battleFighterStartKnockOut
+arg-count src/file057/803677B0.c battleFighterRumbleStop
+arg-count src/file057/803698D0.c battleFighterMotionRequest
+arg-count src/file057/803698D0.c battleFighterMotionRequestIdx
+arg-count src/file057/803698D0.c battleHitHeightLevel
+arg-count src/file057/8036E960.c battleFighterFaceOpponentStep
+arg-count src/file057/8036E960.c modelGetExtraMotion
+arg-count src/file057/803709D0.c battleSpecialShotElement
+arg-count src/file057/80376300.c battleListThrowTechs
+arg-count src/file057/8037AAC0.c gobjDestroy
+arg-count src/file057/8037FFF0.c gobjDestroy
+arg-count src/file057/80381310.c gobjDestroy
+arg-count src/file058/8038CFC0.c battleCpuMoveReset
+arg-count src/file058/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file059/8038CFC0.c battleCpuMoveReset
+arg-count src/file060/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file061/8038CFC0.c battleCpuMoveReset
+arg-count src/file061/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file062/8038CFC0.c battleCpuMoveReset
+arg-count src/file062/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file063/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file064/8038CFC0.c battleCpuMoveReset
+arg-count src/file065/8038CFC0.c battleCpuMoveReset
+arg-count src/file066/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file067/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file068/8038CFC0.c battleCpuMoveReset
+arg-count src/file068/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file069/8038CFC0.c battleCpuMoveReset
+arg-count src/file070/8038CFC0.c battleCpuPickDefenseEntry1
+arg-count src/file070/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file071/8038CFC0.c battleCpuMoveReset
+arg-count src/file071/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file072/8038CFC0.c battleCpuMoveReset
+arg-count src/file072/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file073/8038CFC0.c battleCpuMoveReset
+arg-count src/file075/8038CFC0.c battleCpuMoveReset
+arg-count src/file076/8038CFC0.c battleCpuMoveReset
+arg-count src/file077/8038CFC0.c battleCpuMoveReset
+arg-count src/file078/8038CFC0.c battleCpuMoveReset
+arg-count src/file080/8038CFC0.c battleCpuMoveReset
+arg-count src/file081/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file082/8038CFC0.c battleCpuMoveReset
+arg-count src/file083/8038CFC0.c battleCpuMoveReset
+arg-count src/file084/8038CFC0.c battleCpuPadHoldTechButtons
+arg-count src/file084/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file085/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file086/8038CFC0.c battleCpuMoveReset
+arg-count src/file087/8038CFC0.c battleCpuFacingOpponent
+arg-count src/file087/8038CFC0.c battleCpuPadHoldTechButtons
+arg-count src/file087/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file088/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file089/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file090/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file091/8038CFC0.c battleCpuMoveReset
+arg-count src/file091/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file093/8038CFC0.c battleCpuPickEvadeDir
+arg-count src/file094/8038CFC0.c battleCpuFacingOpponent
+arg-count src/file094/8038CFC0.c battleCpuMashRInGrab
+arg-count src/file094/8038CFC0.c battleCpuPadHoldTechButtons
+arg-count src/file094/8038CFC0.c battleCpuStickSideways
+arg-count src/file095/8038CFC0.c battleCpuLimbBreakChanged
+arg-count src/file095/8038CFC0.c battleCpuMoveReset
+arg-count src/file096/8038CFC0.c battleCpuMoveReset
+arg-count src/file096/8038CFC0.c cpuJerryChooseAttack
+arg-count src/file098/8038CFC0.c battleCpuMoveReset
+arg-count src/file100/8038C8D0.c demoRumbleInitAll
+arg-count src/file100/8038CA40.c demoTalkStartScript
+arg-count src/file100/8038CA40.c msgStart
+arg-count src/main/80005270.c dobjUnlink
+arg-count src/main/80006790.c gfxClearZBuffer
+arg-count src/main/80006790.c gfxFillScreen
+arg-count src/main/8000AFE0.c dobjFlagsToDisplayList
+arg-count src/main/800146A0.c mathWrapDeg360
+arg-count src/main/8001A490.c gobjDestroy
+arg-count src/main/800201D0.c sndCmdVibratoStep
+arg-count src/main/800201D0.c sndStartSlide
+
+# -1 passed to an s16 parameter: the same value either way.
+param-type src/file024/801C0B30.c camera_changeEX:17
+
+# Non-void functions without a return: no caller reads the result; the two
+# used through tables are mid-routines, which are void (GObjProc).
+no-return src/file008/80117610.c camEyeAtForYaw
+no-return src/file010/801F3B30.c obj022AngleToPoint
+no-return src/file010/801FBB20.c hudHpNumbers
+no-return src/file011/8022B640.c battleRollReplyTech
+no-return src/file018/80242620.c obj113Main
+no-return src/file037/801E1BE0.c demo11MeshPart6PulseStep
+no-return src/file039/801E1BE0.c demo13MeshPart3PulseStep
+no-return src/file040/801E1BE0.c demo14MeshPart6PulseStep
+no-return src/file041/801E1BE0.c demo15LightSweep
+no-return src/file043/801E1C00.c demo17LightSweepY
+no-return src/file044/801E1BE0.c demo18AmbientPulse
+no-return src/file044/801E1BE0.c demo18MeshPart2AlphaPulse
+no-return src/file045/801E1BE0.c demo19AmbientPulse
+no-return src/file045/801E1BE0.c demo19Dobj2AlphaPulse
+no-return src/file046/801E1BE0.c demo20Dobj0AlphaPulse
+no-return src/file046/801E1BE0.c demo20Dobj1AlphaAmbientPulse
+no-return src/file046/801E1BE0.c demo20Dobj2BobY
+no-return src/file046/801E1BE0.c demo20LightFlash
+no-return src/file047/801E1BE0.c demo21AmbientCycle
+no-return src/file047/801E1BE0.c demo21Dobj0AlphaPulse
+no-return src/file047/801E1BE0.c demo21Dobj1AlphaPulse
+no-return src/file047/801E1BE0.c demo21Dobj2BobY
+no-return src/file047/801E1BE0.c demo21Dobj3ScalePulse
+no-return src/file048/801E1BE0.c demo22Dobj11Kind46DFrameNext
+no-return src/file050/801E1BE0.c demo24AnimSlotStep
+no-return src/file051/801E1BE0.c demo25AmbientRedPulse
+no-return src/file051/801E1BE0.c demo25Dobj6AlphaPulse
+no-return src/file051/801E1BE0.c demo25Dobj7AlphaPulse
+no-return src/file052/801E1BE0.c demo26AmbientRedPulse
+no-return src/file052/801E1BE0.c demo26Dobj6AlphaPulse
+no-return src/file052/801E1BE0.c demo26Dobj7AlphaPulse
+no-return src/file053/801E1BE0.c demo27AmbientRedPulse
+no-return src/file053/801E1BE0.c demo27Dobj6AlphaPulse
+no-return src/file053/801E1BE0.c demo27Dobj7AlphaPulse
+no-return src/file056/8037D3A0.c pauseTechCategoryInit
+no-return src/file062/8038CFC0.c cpuFile062ChooseAttack
+no-return src/file064/8038CFC0.c cpuPoisonSacManChooseAttack
+no-return src/file066/8038CFC0.c cpuManInBlackChooseAttack
+no-return src/file070/8038CFC0.c cpuApeFrogManChooseAttack
+no-return src/file076/8038CFC0.c cpuFatManChooseAttack
+no-return src/file079/8038CFC0.c cpuFile079ChooseAttack
+no-return src/file084/8038CFC0.c cpuPigManChooseAttack
+no-return src/file087/8038CFC0.c cpuArmoredBossChooseAttack
+no-return src/file090/8038CFC0.c cpuGoldfishManChooseAttack
+no-return src/file093/8038CFC0.c cpuFile093ChooseAttack
+no-return src/file094/8038CFC0.c cpuBrosChooseAttack
+no-return src/file095/8038CFC0.c cpuHunterChooseAttack
+no-return src/file096/8038CFC0.c cpuJerryChooseAttack
+no-return src/file098/8038CFC0.c cpuAlienBoss2ChooseAttack
+no-return src/file100/8038CA40.c demoTalkSetChoice
+no-return src/main/800201D0.c trkSetVolume
+
+# libultra's Controller Pak inode cache: the game's code and ultralib's both use
+# the Wii build's copy; nothing reads it at the N64 address.
+placement - __osPfsInodeCache
+placement - __osPfsInodeCacheBank
+placement - __osPfsInodeCacheChannel
+# `T x[1];` in the middle of a struct, indexed by a variable. GCC uses such a
+# bound for loop trip counts, which -fno-aggressive-loop-optimizations (in the
+# Makefile) turns off; the other uses are single indexed loads and stores.
+# scale: file056's own struct has scale[3] (the match is on the name only).
+short-array src/file008/8013C8F0.c unk377
+short-array src/file011/8022B640.c ent
+short-array src/file011/8022B640.c unkAA
+short-array src/file056/80380E90.c scale
+short-array src/main/80006AF0.c pos
+short-array src/main/80015370.c ent
+
+# One address under two names in one function (two-names). The risky shape,
+# a write under one name then a read or second write under the other with no
+# call between, was fixed with one name under TARGET_WII (80124ED0.c,
+# 800036D0.c, 802473E0.c, 801CA640.c). These are the safe shapes: a read of
+# one name followed by a write of the other (the read comes first), the two
+# names on different branches or in different calls, a call between them
+# (a barrier for global memory), or an array passed by address.
+two-names src/file008/80113140.c cam_battle_init2:D_80163A00/D_80163A04  # x = y + 1, one statement
+two-names src/file008/80115F10.c cam_battle_2p_main:D_80163C78/D_80163C9C  # x = y + 1, one statement
+two-names src/file008/80119C20.c camEventMain:B_801BBE45/D_801BBE46  # compared, then written
+two-names src/file008/8012C3A0.c roomFrameDebugHud:D_801BBC8C/gGameWork  # separate branches; a call between
+two-names src/file008/8013E620.c pakEditMenuInit:D_801BEBD8/D_801BEBDC  # D_801BEBDC passed by address to a call
+two-names src/file008/8013E620.c pakEditMenuUpdate:D_801BEBFE/D_801BEBFF  # different functions, calls between
+two-names src/file008/80147D60.c itemMenuMain:D_801BCAE0/gGameWork  # x = y & mask, one statement
+two-names src/file011/8023A210.c battleCmdCButtonSetLayout:D_80240880/D_80240894  # gameFlag1ASet() between the two stores
+two-names src/file024/801CA640.c obj174Main:D_801BBCE7/gGameWork  # sndPlay() before each read of D_801BBCE7
+two-names src/file025/801BF1A0.c obj036NextCut:D_801BBBF4/gGameWork  # different exit paths
+two-names src/file028/801E1C00.c demo02Cut3Task6Thread0Act1:D_80205988/D_80208E10  # different calls
+two-names src/file044/801E1BE0.c demo18Cut0Task3Thread9Act2:D_801ECEF0/D_801ECEF4/D_801EDEF0  # one read, then one store, per call
+two-names src/file056/80379970.c playerDamageStart:D_801BCAE0/gGameWork  # x = y & mask, one statement
+two-names src/main/80001060.c mainBootThread:D_801BBD54/gGameWork  # different switch cases (frames)
+two-names src/main/800201D0.c sndPlayerHandler:D_800CBABC/D_800CBABE  # sndStopMusic() is a real call (not inlined)
+two-names src/main/800201D0.c sndPlayerHandler:D_800CBAC0/D_800CBAC2  # sndStopAll() is a real call (not inlined)

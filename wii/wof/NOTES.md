@@ -15,7 +15,9 @@ Plays in Dolphin from the logos to the credits: the menus and their
 options (players, skill, game length), rounds of play (spin, call a
 letter, buy a vowel, solve), computer players, two human players on two
 controllers, the bonus round against its clock, the credits, and the
-attract demo when the title is left alone. Six tests against the original
+attract demo when the title is left alone, three human players, Bankrupt,
+Lose a Turn, Free Spin and the jackpot won, a lost bonus round. Nine tests
+against the original
 (`tests/README.md`), all passing with clean logs (shots, median and
 largest difference):
 
@@ -27,6 +29,12 @@ largest difference):
 | attract | 42 | 25.0 | 57.2 | the title 26 frames ahead; the demos' spins; the second loop |
 | options | 46 | 8.0 | 46.0 | the opening and the computer players' turns |
 | players | 35 | 3.2 | 38.6 | the wheel on screen; round 2's opening cut |
+| threeplayer | 44 | 3.3 | 24.6 | the opening; the wheel's close-ups (1-2 degrees apart) |
+| bonuslose | 19 | 3.1 | 25.9 | the title (from 10100) |
+| jackpot | 83 | 3.6 | 42.0 | the wheel's close-ups; 17800: the jackpot win's cut, at different moments |
+
+The three new ones (2026-12-20) pass with `N64RT_STRICT=1` too, with the
+same scores.
 
 Where they differ (`tests/README.md`, Known differences): the original
 loads the show behind a black screen for about 210 frames, so the port is
@@ -129,9 +137,10 @@ point into it, and data pointers into it are rewritten.
 
 1. The real Wii (`hw-test.sh net wof round`, `wii/HARDWARE-TESTS.md`): the
    wheel and the stage at 60 steps a second, sound and voices, the clocks.
-2. Sound against the original's (`ref-audio.wav`): Vanna's and the
-   announcer's voices, the music, the wheel's clicks.
-3. Tests for what `tests/README.md` lists as not covered (three human
-   players, Bankrupt, Lose a Turn and Free Spin, a lost bonus round).
+2. Done 2026-12-20: sound against the original's (`AUDIO=1`,
+   `tests/README.md`, "Sound"): the same sounds, loudness and tone.
+3. Done 2026-12-20: three human players, Bankrupt, Lose a Turn, Free Spin,
+   the jackpot won, a lost bonus round (tests threeplayer, jackpot,
+   bonuslose). Still open: a full-length game to its bonus round.
 4. Done 2026-12-14: README status row, `setup.sh`, out of
    `HELD_UNLISTED` in `wii/tools/export-public.py`.

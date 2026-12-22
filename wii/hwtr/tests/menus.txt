@@ -1,0 +1,30 @@
+# covers: the Controller Pak notice (A), "Not Found": Yes (DD, A), the title (START), the main menu, Race! to the loading screen and its tip
+# The menu's rand() is seeded from the CPU count at boot, which differs
+# between the two sides: the seed is set on both before the tip is picked.
+# The port loads the race faster (no cartridge timing), so the test ends
+# on the loading screen.
+press 150 6 A
+press 300 6 DD
+press 360 6 A
+press 900 6 START
+press 1300 6 A
+poke 1690 __rand_seed 12345678
+press 1700 6 A
+shot 100
+shot 200
+shot 300
+shot 400
+shot 500
+shot 600
+shot 700
+shot 800
+shot 900
+shot 1000
+shot 1100
+shot 1200
+shot 1300
+shot 1400
+shot 1500
+shot 1600
+shot 1700
+shot 1800

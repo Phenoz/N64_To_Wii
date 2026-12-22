@@ -17,12 +17,11 @@ its categories, the clues, the lockout, buzzing in, the answer keyboard
 with its suggestion line, the pause, right and wrong responses and their
 scores, a Daily Double and its wager, the computer players buzzing,
 typing and picking, the end of a round, Double Jeopardy!, Final
-Jeopardy!'s wager and response, the results and the champion). Six
-tests pass against the original (`tests/README.md`), logs clean. Not tried:
-two or three human players (the game counts the controllers present at
-power-on; the tests have one), a game where nobody reaches Final
-Jeopardy!, a choice in the menu after the show (Continue With Same
-Settings, Configure New Game, Quit), the real Wii. The strict pass (round, final)
+Jeopardy!'s wager and response, the results and the champion), two and
+three human players on their own controllers, a game where nobody reaches
+Final Jeopardy! and a second show after it. Nine tests pass against the
+original (`tests/README.md`), logs clean. Not tried: Configure New Game
+and Quit after the show. The strict pass (round, final)
 gives the same results as the normal one, the software renderer (boot)
 1.0 / 5.2.
 
@@ -184,9 +183,8 @@ have this).
 - The real Wii: a release build on the card (the menu, a show to Final
   Jeopardy!, the music and voices), then `hw-test.sh` for the tests, and a
   strict pass of the other tests (`N64RT_STRICT=1`).
-- Two and three human players (a second controller at power-on): the
-  buzzers, whose turn it is, the keyboards.
-- A test for the choices in the menu after the show and for a game nobody finishes above
-  $0 (Final Jeopardy! skipped).
+- Done 2026-12-20: two and three human players (tests twoplayer,
+  threeplayer), a game nobody finishes above $0 and Continue With Same
+  Settings after it (nofinal). Configure New Game and Quit are not tested.
 - Wheel of Fortune (`wii/wof`, same engine) has the same task list: its
   tests would need the same countdowns set with the seed.

@@ -1,0 +1,100 @@
+# covers: the bonus round lost: as bonus.txt up to D P W and the vowel O, then nothing typed: the 20-second clock runs out, Vanna and the puzzle revealed (WOODPILE) with the first round's winnings, back to the title
+press 700 6 START
+poke 1090 xseed.0 a6b9acd
+press 1100 6 A
+# The number of puzzles (D_800B96C0, set by On with the show): 1, so the
+# bonus round follows the first. The player with the most money plays it.
+poke 1200 800b96c0 1
+# The first puzzle as in round.txt: Spin, S, Buy E, Solve UNDERPASS.
+press 2100 6 A
+# The spin's seed: the $400 wedge on both sides (round.txt).
+poke 2390 xseed.0 5abf8c60
+press 2400 6 A
+press 2750 6 DD
+press 2800 6 DL
+press 2850 6 A
+press 3300 6 DD
+press 3350 6 A
+press 3450 6 DL
+press 3500 6 DL
+press 3550 6 A
+press 4300 6 DD
+press 4350 6 DD
+press 4400 6 A
+press 4500 6 DD
+press 4525 6 DR
+press 4550 6 A
+press 4575 6 DR
+press 4600 6 DR
+press 4625 6 DR
+press 4650 6 DR
+press 4675 6 DR
+press 4700 6 DR
+press 4725 6 A
+press 4750 6 DU
+press 4775 6 DR
+press 4800 6 DR
+press 4825 6 DR
+press 4850 6 A
+press 4875 6 DD
+press 4900 6 DR
+press 4925 6 A
+press 4950 6 DL
+press 4975 6 DL
+press 5000 6 A
+press 5025 6 DU
+press 5050 6 DL
+press 5075 6 DL
+press 5100 6 A
+press 5150 6 A
+# The bonus puzzle comes from guRandom too: the seed the original has here
+# when its spin is left alone (nothing draws from 5158 to 5450 there).
+poke 5350 xseed.0 1217ee05
+# The bonus round: the cursor starts on G for each pick (the original shows
+# the letter board from 6700). D: left three times.
+press 6850 6 DL
+press 6875 6 DL
+press 6900 6 DL
+press 6950 6 A
+# P: down to T, left four times.
+press 7050 6 DD
+press 7075 6 DL
+press 7100 6 DL
+press 7125 6 DL
+press 7150 6 DL
+press 7200 6 A
+# W: down to T, right three times.
+press 7300 6 DD
+press 7325 6 DR
+press 7350 6 DR
+press 7375 6 DR
+press 7425 6 A
+# The vowel O: down to T, left five times.
+press 7525 6 DD
+press 7550 6 DL
+press 7575 6 DL
+press 7600 6 DL
+press 7625 6 DL
+press 7650 6 DL
+press 7700 6 A
+# WOODP_LE: nothing typed; the clock runs from 20 (the original: from 8100).
+shot 2100
+shot 2700
+shot 3300
+shot 5100
+shot 6700
+shot 7200
+shot 7700
+shot 7900
+shot 8100
+shot 8300
+shot 8500
+shot 8700
+shot 8900
+shot 9100
+shot 9300
+shot 9500
+shot 9700
+shot 10100
+shot 10300
+# From about 9800 the title: it starts sooner in the port (README).

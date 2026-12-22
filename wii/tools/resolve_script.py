@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Give a test script's named addresses the port's numbers, for a run on the
-Wii (hw-test.sh, wii-sweep.sh): "poke"/"pokeb" lines may name a variable
-(<symbol>[+<offset>]) and "clockstep" may too; run-tests.sh resolves them
+Wii (hw-test.sh, wii-sweep.sh): "poke"/"pokeb"/"peek"/"pokeif" lines may name a variable
+(<symbol>[+<offset>]) and "clockstep" and "sync" may too; run-tests.sh resolves them
 per side the same way.
 
     resolve_script.py <script.txt> <test.elf>   (prints the script)
@@ -32,11 +32,22 @@ def resolve(ref, line):
 
 for line in open(script):
     p = line.split()
-    if len(p) >= 4 and p[0] in ("poke", "pokeb") and not re.fullmatch(r"[0-9a-fA-F]+", p[2]):
+    if len(p) >= 4 and p[0] in ("poke", "pokeb", "peek") and not re.fullmatch(r"[0-9a-fA-F]+", p[2]):
         p[2] = resolve(p[2], line)
+        line = " ".join(p) + "\n"
+    elif len(p) == 7 and p[0] == "pokeif":
+        for k in (2, 5):
+            if not re.fullmatch(r"[0-9a-fA-F]+", p[k]):
+                p[k] = resolve(p[k], line)
         line = " ".join(p) + "\n"
     elif len(p) == 2 and p[0] == "clockstep" and not re.fullmatch(r"[0-9a-fA-F]+", p[1]):
         line = "clockstep %s\n" % resolve(p[1], line)
+    elif len(p) >= 3 and p[0] == "sync" and not re.fullmatch(r"[0-9a-fA-F]+", p[2]):
+        line = " ".join(["sync", p[1], resolve(p[2], line)] + p[3:]) + "\n"
+    elif len(p) >= 2 and p[0] == "pak" and p[1] == "from":
+        # On the Wii the tests of a game share one pak file: the test named
+        # must run just before this one (hw-batch.sh runs them in order).
+        line = "pak keep\n"
     sys.stdout.write(line)
 
 

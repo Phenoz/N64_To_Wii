@@ -19,6 +19,12 @@ Usage: gen_float_wrappers.py [--extra] <decomp> <out.c> <out.mk> <build dir> <cp
 --extra: also wrap declarations with more parameters than the definition
 (the callee never reads the rest; Tony Hawk's Pro Skater's func_800A85C8).
 The shared parameters are compared and converted, the rest dropped.
+
+--renames: a declared name `<f>__<suffix>` with no definition of its own is
+a declaration of `<f>` (Hybrid Heaven's decomp renames each function's
+callees, `#define f f__caller`, and its linker script ties the names to one
+address). The wrapper replaces only the renamed name. Also takes
+`<word>_<Capital...>` for a type (its struct names, `<function>_Struct`).
 """
 import collections
 import re
@@ -26,8 +32,10 @@ import subprocess
 import sys
 
 argv = sys.argv[1:]
-extra = argv[:1] == ["--extra"]
-if extra:
+extra = renames = False
+while argv[:1] in (["--extra"], ["--renames"]):
+    extra |= argv[0] == "--extra"
+    renames |= argv[0] == "--renames"
     argv = argv[1:]
 decomp, out_c, out_mk, build = argv[0:4]
 rest = argv[4:]
@@ -38,6 +46,9 @@ FLOAT = re.compile(r"\b(f32|float)\b")
 DOUBLE = re.compile(r"\b(f64|double)\b")
 TYPEWORD = re.compile(r"\b(u8|s8|u16|s16|u32|s32|u64|s64|f32|f64|int|float|double|void|char|short|long|unsigned|"
                       r"signed|struct|union|enum|[A-Z]\w*|\w+_t)\b")
+if renames:
+    # Hybrid Heaven's struct names: `<function>_Struct`, `<function>_Arg0`.
+    TYPEWORD = re.compile(TYPEWORD.pattern[:-3] + r"|[A-Za-z]\w*_[A-Z]\w*)\b")
 # Parameters may hold one level of parentheses (`f32 (*m)[4]`), and a
 # function may return a pointer to an array: `f32 (*name(params))[4]`
 # (Tony Hawk's Pro Skater's matrix functions; without this they had no
@@ -79,6 +90,11 @@ for src in sources:
         failed.append((src, r.stderr.strip().splitlines()[:3]))
         continue
     text = re.sub(r"__attribute__\s*\(\(.*?\)\)", "", r.stdout)
+    # C++ files (Tony Hawk's Pro Skater's cc1plus functions) declare and
+    # define with `extern "C"`, which the type words above cannot read: without
+    # this, func_800A4350 (the camera's field of view) had no definition here
+    # and the split-screen cameras passed their float table as integers.
+    text = re.sub(r'\bextern\s+"C"\s*', "", text)
     for m in DECL.finditer(text):
         ret, arrayptr, name, params, label, end = m.groups()
         fn = label or name
@@ -100,11 +116,19 @@ wrappers, mk, n = [], [], 0
 TYPES = {"p": "void *", "i": "s32", "f": "f32", "d": "f64", "v": "void"}
 for fn, ds in sorted(decls.items()):
     defs = [d for d in ds if d[3]]
+    renamed = False
+    if not defs and renames and "__" in fn.lstrip("_"):
+        base = fn[:len(fn) - len(fn.lstrip("_"))] + fn.lstrip("_").split("__")[0]
+        defs = [d for d in decls.get(base, []) if d[3]]
+        renamed = True
     if len(defs) != 1:
         continue
     dsrc, dret, dparams, _, _, dname = defs[0]
     for src, ret, params, body, _, _ in ds:
-        if body or src == dsrc or len(params) < len(dparams) or (len(params) > len(dparams) and not extra):
+        # (in the definition's own file only under another name: the same
+        # name could not be declared otherwise there)
+        if body or (src == dsrc and not renamed) or len(params) < len(dparams) or \
+                (len(params) > len(dparams) and not extra):
             continue
         mismatch = any(("f" in (a, b) or "d" in (a, b)) and a != b for a, b in zip(params, dparams))
         rmismatch = ("f" in (ret, dret)) and ret != dret and "v" not in (ret, dret)
@@ -124,8 +148,8 @@ for fn, ds in sorted(decls.items()):
             if a == b or {a, b} <= {"p", "i"}:
                 call.append(f"({TYPES[b]})a{i}" if a != b else f"a{i}")
             else:
-                conv.append(f"    u{i}.{'f' if a == 'f' else 'i'} = a{i};")
-                call.append(f"u{i}.{'f' if b == 'f' else 'i'}")
+                conv.append(f"    u{i}.{'f' if a == 'f' else 'i'} = {'(s32)' if a == 'p' else ''}a{i};")
+                call.append(f"{'(void *)' if b == 'p' else ''}u{i}.{'f' if b == 'f' else 'i'}")
         unions = "".join(f"    Bt2Bits u{i};\n" for i, (a, b) in enumerate(zip(params, dparams))
                          if not (a == b or {a, b} <= {"p", "i"}))
         body_call = f"{real}({', '.join(call)})"
@@ -145,7 +169,7 @@ for fn, ds in sorted(decls.items()):
                         ret_stmt + "}\n")
         obj = f"{build}/game/{src[:-2]}.o"
         mk.append(f"{obj}: WRAPDEFS += -D{fn}={w}")
-        if dname != fn:
+        if dname != fn and not renamed:
             mk.append(f"{obj}: WRAPDEFS += -D{dname}={w}")
 
 if failed:

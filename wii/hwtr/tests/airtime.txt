@@ -1,0 +1,44 @@
+# covers: Practice Airtime: chosen on the mode line (four DR: the first is not taken), Race!, the load, the run with A held
+# As modes.txt: DD x5 from Race! reaches the mode line, DR steps through
+# the modes, DU x5 back to Race!; frames counted from the race's first
+# update ("sync").
+press 150 6 A
+press 300 6 DD
+press 360 6 A
+press 900 6 START
+press 1300 6 A
+press 1800 6 DD
+press 1830 6 DD
+press 1860 6 DD
+press 1890 6 DD
+press 1920 6 DD
+press 2000 6 DR
+press 2080 6 DR
+press 2160 6 DR
+press 2240 6 DR
+press 2320 6 DU
+press 2350 6 DU
+press 2380 6 DU
+press 2410 6 DU
+press 2440 6 DU
+# The load draws the game's random numbers a different number of times on
+# the two sides (it runs at its own speed), and the AI seeds its own
+# generator from them: both seeds are held at one value until the
+# race's GO (gRacePhase 0), so the other cars drive the same race.
+pokeif 2510 gRacePhase eq 0 __rand_seed 12345678
+pokeif 2510 gRacePhase eq 0 gAiRandSeed 1234567
+press 2520 6 A
+sync 3000 gRaceSimTime ms
+press 2850 2400 A
+shot 2000
+shot 2460
+shot 2570
+shot 3050
+shot 3200
+shot 3400
+shot 3600
+shot 3800
+shot 4100
+shot 4400
+shot 4700
+shot 5000

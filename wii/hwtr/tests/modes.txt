@@ -1,0 +1,49 @@
+# covers: the main menu's mode line: Exhibition Race, then Left/Right through the others (Hot Wheels Cup, Practice, Practice Airtime) and back to Hot Wheels Cup; its first race: the load, the countdown, driving with A held
+# The menu takes input from about frame 1700. DD x5 from Race! reaches the
+# mode line, DR steps through the modes; DU x5 back to Race!. As race.txt,
+# frames are counted from the race's first update ("sync").
+press 150 6 A
+press 300 6 DD
+press 360 6 A
+press 900 6 START
+press 1300 6 A
+press 1800 6 DD
+press 1830 6 DD
+press 1860 6 DD
+press 1890 6 DD
+press 1920 6 DD
+press 2000 6 DR
+press 2080 6 DR
+press 2160 6 DR
+press 2240 6 DR
+press 2320 6 DL
+press 2400 6 DL
+press 2480 6 DU
+press 2510 6 DU
+press 2540 6 DU
+press 2570 6 DU
+press 2600 6 DU
+# The load draws the game's random numbers a different number of times on
+# the two sides (it runs at its own speed), and the AI seeds its own
+# generator from them: both seeds are held at one value until the
+# race's GO (gRacePhase 0), so the other cars drive the same race.
+pokeif 2640 gRacePhase eq 0 __rand_seed 12345678
+pokeif 2640 gRacePhase eq 0 gAiRandSeed 1234567
+press 2650 6 A
+sync 3000 gRaceSimTime ms
+press 2850 1600 A
+shot 1990
+shot 2060
+shot 2140
+shot 2220
+shot 2300
+shot 2380
+shot 2460
+shot 2630
+shot 2700
+shot 3050
+shot 3200
+shot 3400
+shot 3600
+shot 3800
+shot 4100

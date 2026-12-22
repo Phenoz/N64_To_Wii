@@ -1,0 +1,27 @@
+# covers: (exploring) the demo the title goes to after a minute, no presses
+shot 2350
+shot 2400
+shot 2450
+shot 2500
+shot 2550
+shot 2600
+shot 2650
+shot 2700
+shot 2750
+shot 2800
+shot 2850
+shot 2900
+shot 2950
+shot 3000
+shot 3050
+shot 3100
+shot 3150
+shot 3200
+shot 3250
+shot 3300
+shot 3350
+shot 3400
+shot 3450
+shot 3500
+shot 3550
+shot 3600

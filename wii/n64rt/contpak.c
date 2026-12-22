@@ -74,6 +74,7 @@ static void pak_load(void) {
         pak_format();
         plat_file_store(".mpk", pak, sizeof(pak), 0, sizeof(pak));
     }
+    plat_pak_dump(pak, 0, sizeof(pak));
 }
 
 /* The serial bus lock libultra's pak code takes: one bus, nothing to share. */
@@ -143,4 +144,5 @@ void n64rt_pak_flush(void) {
     dirtyHi = 0;
     plat_unlock(lock);
     plat_file_store(".mpk", copy, sizeof(copy), lo, hi - lo);
+    plat_pak_dump(copy, lo, hi);
 }

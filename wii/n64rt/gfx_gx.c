@@ -612,8 +612,12 @@ unsigned int plat_gfx_tex_mip(const unsigned int *ids, int n) {
 void plat_gfx_tex_destroy(unsigned int id) {
     gx_writer();
     if (id == 0 || id >= MAX_TEXTURES || textures[id].data == NULL) return;
-    /* The GP may still be reading this texture from an earlier draw. */
-    gpu_wait("freeing a texture");
+    /* The GP may still be reading this texture from an earlier draw. Not
+       when nothing was sent since it was last idle: the cache frees many at
+       once, and a wait for each (a quarter of a millisecond at least) held
+       the main loop 190 ms in Hot Wheels' countdown, which the game's
+       clock skipped (2026-12-19). */
+    if (gpuSent != gpuSentIdle) gpu_wait("freeing a texture");
     GX_InvalidateTexAll();
     free(textures[id].data);
     textures[id].data = NULL;
@@ -663,6 +667,69 @@ typedef struct {
 
 enum { IN_A, IN_B, IN_C, IN_D };
 
+static int noiseFromMap; /* this draw's NOISE comes from texture map 0 */
+
+/* The RDP's NOISE is one of 8 levels per pixel, ((rand & 7) << 6) | 0x20 as
+   a 9-bit signed value: 32, 96, 160, 224, 288, 352, -96, -32. The TEV takes
+   0-255, so the last four are clamped: a quarter of the pixels black, a
+   quarter white, as the combiner's clamp leaves them when NOISE is used as
+   is (angrylion-rdp-plus's grain, std 96, against 74 for an even spread:
+   Hybrid Heaven's opening static, 2026-12-20). */
+static const u8 noiseLevels[8] = { 32, 96, 160, 224, 255, 255, 0, 0 };
+
+/* Whether the combiner reads NOISE (colour input A = 7) in a cycle it uses. */
+static int uses_noise(const PlatDrawState *st) {
+    unsigned int hi = st->combine_hi;
+    return ((hi >> 5) & 0xF) == 7 || (st->two_cycle && ((hi >> 20) & 0xF) == 7);
+}
+
+/* A 64x64 random intensity texture on texture map 0, its coordinates made
+   from the vertex positions (clip space: divided by w, about one texel per
+   screen pixel at 640 wide), moved by a random amount on every draw so the
+   noise changes each frame as the RDP's does. Texture coordinate 0 is
+   free: the draw is untextured. */
+static int noiseTexgen;
+static void noise_bind(int ortho) {
+    static u8 tex[64 * 64] __attribute__((aligned(32)));
+    static GXTexObj obj;
+    static int made;
+    static u32 seed = 0x9E3779B9u;
+    float offS, offT;
+    Mtx m;
+    if (!made) {
+        int i;
+        u32 r = 0x2545F491u;
+        for (i = 0; i < 64 * 64; i++) {
+            r = r * 1664525u + 1013904223u;
+            tex[i] = noiseLevels[r >> 29];
+        }
+        DCFlushRange(tex, sizeof(tex));
+        GX_InitTexObj(&obj, tex, 64, 64, GX_TF_I8, GX_REPEAT, GX_REPEAT, GX_FALSE);
+        GX_InitTexObjFilterMode(&obj, GX_NEAR, GX_NEAR);
+        made = 1;
+    }
+    GX_LoadTexObj(&obj, GX_TEXMAP0);
+    seed = seed * 1664525u + 1013904223u;
+    offS = (float)(seed >> 26);
+    offT = (float)((seed >> 20) & 63);
+    memset(m, 0, sizeof(m));
+    m[0][0] = 5.0f;
+    m[1][1] = 3.75f;
+    if (ortho) {
+        m[0][3] = offS;
+        m[1][3] = offT;
+        m[2][3] = 1.0f;
+    } else {
+        /* Positions are (x, y, -w): q = w, s = 5x + offS w. */
+        m[0][2] = -offS;
+        m[1][2] = -offT;
+        m[2][2] = -1.0f;
+    }
+    GX_LoadTexMtxImm(m, GX_TEXMTX1, GX_MTX3x4);
+    GX_SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX3x4, GX_TG_POS, GX_TEXMTX1);
+    noiseTexgen = 1;
+}
+
 /* With a second texture, TEXEL1 is sampled by a stage of its own into TEV
    register 0 (tex1 = 1). */
 static u8 color_arg(int v, int which, int first, int textured, int tex1) {
@@ -674,9 +741,12 @@ static u8 color_arg(int v, int which, int first, int textured, int tex1) {
         case 4: return GX_CC_RASC;
         case 5: return GX_CC_C2;
     }
-    /* NOISE (A only): per-pixel random on the RDP; here a random grey per
-       draw in constant colour 3 (setup_tev). */
-    if (which == IN_A && v == 7) return GX_CC_KONST;
+    /* NOISE (A only): per-pixel random on the RDP. An untextured draw
+       samples a random texture laid over the screen (noise_bind); a textured
+       one, whose texture map is taken, gets a random grey per draw in
+       constant colour 3 (setup_tev). Hybrid Heaven's pale flash (one grey for the whole screen
+       flickered from dark to bright each frame). */
+    if (which == IN_A && v == 7) return noiseFromMap ? GX_CC_TEXC : GX_CC_KONST;
     if (which == IN_A || which == IN_D) return v == 6 ? GX_CC_ONE : GX_CC_ZERO;
     if (which == IN_C) {
         switch (v) {
@@ -764,7 +834,7 @@ static void setup_tev(const PlatDrawState *st) {
         static u32 noiseSeed = 0x2545F491;
         GXColor noise;
         noiseSeed = noiseSeed * 1664525u + 1013904223u;
-        noise.r = noise.g = noise.b = (u8)(noiseSeed >> 24);
+        noise.r = noise.g = noise.b = noiseLevels[noiseSeed >> 29];
         noise.a = 255;
         GX_SetTevKColor(GX_KCOLOR3, noise);
     }
@@ -823,7 +893,8 @@ static void setup_tev(const PlatDrawState *st) {
             if (i < nc) c = ch[i];
             if (i < na) a = ah[i];
 
-            GX_SetTevOrder(stg, GX_TEXCOORD0, textured ? GX_TEXMAP0 : GX_TEXMAP_NULL, GX_COLOR0A0);
+            GX_SetTevOrder(stg, GX_TEXCOORD0, (textured || noiseFromMap) ? GX_TEXMAP0 : GX_TEXMAP_NULL,
+                           GX_COLOR0A0);
             GX_SetTevColorIn(stg, c.a, c.b, c.c, c.d);
             GX_SetTevColorOp(stg, c.sub ? GX_TEV_SUB : GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1,
                              c.clamp ? GX_TRUE : GX_FALSE, GX_TEVPREV);
@@ -1054,6 +1125,14 @@ void plat_gfx_draw(const PlatDrawState *st, const PlatVtx *v, int n) {
         GX_SetNumTexGens(2);
     } else {
         GX_SetNumTexGens(1);
+    }
+    noiseFromMap = !(st->tex_id != 0 && st->tex_id < MAX_TEXTURES && textures[st->tex_id].data != NULL) &&
+                   uses_noise(st);
+    if (noiseFromMap) {
+        noise_bind(st->ortho);
+    } else if (noiseTexgen) {
+        GX_SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
+        noiseTexgen = 0;
     }
 
     setup_tev(st);

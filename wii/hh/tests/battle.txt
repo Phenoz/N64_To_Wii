@@ -1,0 +1,64 @@
+# covers: Battle Mode, Creature Battle, 5 Matches, no Controller Pak: Use default data? Yes; the Rumble Pak notice; the first match: walking up to the creature, the fight (A attacks and the battle menu)
+# The title menu takes the stick (not the D-pad). Frames are game frames
+# (30 a second).
+press 1800 6 START
+stick 1960 6 0 -80
+stick 2000 6 0 -80
+press 2050 6 A
+stick 2150 6 0 -80
+press 2200 6 A
+press 2300 6 A
+press 2400 6 A
+press 2500 6 A
+press 2600 6 A
+press 2700 6 A
+stick 2900 90 0 80
+press 3000 4 A
+press 3040 4 A
+press 3080 4 A
+press 3120 4 A
+press 3160 4 A
+press 3200 4 A
+press 3240 4 A
+press 3280 4 A
+press 3320 4 A
+press 3360 4 A
+press 3400 4 A
+press 3440 4 A
+press 3480 4 A
+press 3520 4 A
+press 3560 4 A
+press 3600 4 A
+press 3640 4 A
+press 3680 4 A
+press 3720 4 A
+press 3760 4 A
+press 3800 4 A
+shot 2140
+shot 2220
+shot 2360
+shot 2460
+shot 2560
+shot 2660
+shot 2760
+shot 2860
+shot 2950
+shot 3000
+shot 3050
+shot 3100
+shot 3150
+shot 3200
+shot 3250
+shot 3300
+shot 3350
+shot 3400
+shot 3450
+shot 3500
+shot 3550
+shot 3600
+shot 3650
+shot 3700
+shot 3750
+shot 3800
+shot 3850
+shot 3900

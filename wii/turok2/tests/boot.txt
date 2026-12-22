@@ -1,4 +1,7 @@
 # covers: boot with a Controller Pak: the legal screen, the Expansion Pak screen, the Acclaim logo and the Iguana intro (frames are gFrameCount, one per drawn frame)
+# The game's cinematics step by osGetTime, which runs 3.85% fast in
+# Mupen: the port's clock at the same rate (refclock).
+refclock
 pak
 # The boot pak check waits out a timer counted in retraces. The original's
 # first frames take 48, 48 and 17 retraces in Mupen (loading, probing the

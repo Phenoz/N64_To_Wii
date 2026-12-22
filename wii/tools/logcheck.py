@@ -9,6 +9,7 @@ Reports, and exits 1 if any of them occur:
     such an access is a DSI exception: a crash. With the ELF, each program
     counter is named (function, source line).
   - fatal errors from the runtime (plat_fatal), GPU lock-ups, game-logic stalls
+  - Dolphin's CPU errors (unknown or invalid instructions)
   - display list commands the renderer does not implement
 Warnings (exit status unaffected): S2DEX commands skipped.
 """
@@ -35,6 +36,11 @@ for line in log:
     elif re.search(r"GPU did not finish|Game logic stopped|stopped responding", text):
         problems.append(text.strip())
     elif re.search(r"\bFATAL\b|exception occurred|n64rt crash: exception|too many threads|to a NULL queue|on a NULL queue|self-test FAILED", text):
+        problems.append(text.strip())
+    # Dolphin's own CPU errors: the program ran into something that is not
+    # PowerPC code (N64 MIPS code, data). Hybrid Heaven's boot test ended
+    # this way after frame 2000 and was still reported "log clean".
+    elif re.search(r"Unknown instruction|Warning: Invalid instruction|JitRegCache", text):
         problems.append(text.strip())
     elif "S2DEX skipped" in text:
         m = re.search(r"(\d+) S2DEX skipped", text)

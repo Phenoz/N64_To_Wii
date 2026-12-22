@@ -1,0 +1,59 @@
+# covers: Career mode with a fresh Controller Pak: Career Mode, New Game, Select Player, Board and Course (Warehouse), the tape challenges, the run against the 2:00 clock (ollies), Statistics, the menu (Retry ... Save Career, Quit), Save Career: Save game? Yes, the name entered (one letter, START), Save successful; the save is 3872 bytes on the pak (frames are retraces)
+pak
+press 120 6 A
+press 320 6 A
+press 1400 6 START
+press 1610 6 START
+press 2060 6 A
+press 2360 6 A
+press 2660 6 A
+press 2960 6 A
+press 3260 6 A
+press 3560 6 A
+press 3860 6 A
+stick 4100 400 0 80
+press 4600 6 A
+press 5200 6 A
+press 5800 6 A
+press 6400 6 A
+press 7000 6 A
+press 7600 6 A
+press 8200 6 A
+press 8800 6 A
+press 9400 6 A
+press 10000 6 A
+press 10600 6 A
+press 12600 6 A
+press 13000 6 DD
+press 13060 6 DD
+press 13120 6 DD
+press 13180 6 DD
+press 13240 6 DD
+press 13400 6 A
+press 14000 6 A
+press 14100 6 DU
+press 14160 6 A
+press 14220 6 DU
+press 14280 6 DU
+press 14340 6 A
+press 14400 6 DD
+press 14460 6 A
+press 14600 6 START
+shot 2100
+shot 2400
+shot 2700
+shot 3000
+shot 3300
+shot 3600
+shot 3900
+shot 4400
+shot 7000
+shot 10000
+shot 11800
+shot 12900
+shot 13300
+shot 13700
+shot 14100
+shot 14400
+shot 14700
+shot 15000

@@ -1,0 +1,32 @@
+# covers: start-up with a profile on the Controller Pak (the one save.txt ends with, "AB"): the pak notice, the main menu at once with the name loaded, Sign In with "AB" filled in, a letter added (C), DONE (the profile saved over the loaded one), the main menu with "ABC"
+# Starts with the pak save.txt ends with, on both sides (pak from: run
+# save first). The keyboard's cursor starts on A: DR twice is C.
+pak from save
+press 150 6 A
+press 900 6 START
+press 1350 6 DD
+press 1380 6 DD
+press 1410 6 DD
+press 1450 6 A
+press 1560 6 DR
+press 1590 6 DR
+press 1630 6 A
+press 1670 6 DD
+press 1700 6 DD
+press 1730 6 DD
+press 1760 6 DD
+press 1790 6 DD
+press 1820 6 DD
+press 1870 6 A
+shot 250
+shot 1000
+shot 1300
+shot 1440
+shot 1500
+shot 1620
+shot 1660
+shot 1850
+shot 1950
+shot 2100
+shot 2250
+shot 2400

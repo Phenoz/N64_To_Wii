@@ -1,4 +1,7 @@
 # covers: the title left alone: the attract demo (a level played from recorded input) from its start (frames are gFrameCount)
+# The game's cinematics step by osGetTime, which runs 3.85% fast in
+# Mupen: the port's clock at the same rate (refclock).
+refclock
 pak
 # As boot.txt: end the boot pak check and the legal screen at the same frames on both sides.
 poke 3 8011ad40 0

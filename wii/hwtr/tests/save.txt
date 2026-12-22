@@ -1,0 +1,42 @@
+# covers: a Controller Pak: "Hot Wheels Note Not Found. Create Note?" Yes, the title, Sign In, a name typed on its keyboard (A, B), DONE (the profile saved to the pak), the main menu with the name, Sign In again
+# The pak notice (A), Create Note: Yes (DD, A); the EA logo (START); the
+# title (A); the main menu: DD x3 to Sign In, A.
+pak
+press 150 6 A
+press 300 6 DD
+press 360 6 A
+press 900 6 START
+press 1550 6 A
+press 1850 6 DD
+press 1880 6 DD
+press 1910 6 DD
+press 1950 6 A
+# The keyboard: A types the letter under the cursor; DD from the bottom
+# row goes to DONE.
+press 2200 6 A
+press 2240 6 DR
+press 2280 6 A
+press 2320 6 DD
+press 2350 6 DD
+press 2380 6 DD
+press 2410 6 DD
+press 2440 6 DD
+press 2470 6 DD
+press 2520 6 A
+press 2800 6 A
+shot 250
+shot 400
+shot 1300
+shot 1700
+shot 1900
+shot 2100
+shot 2230
+shot 2300
+shot 2500
+shot 2600
+shot 2700
+shot 2780
+shot 2850
+shot 2950
+shot 3050
+shot 3200

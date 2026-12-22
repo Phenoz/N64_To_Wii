@@ -1,0 +1,32 @@
+# covers: New Game, Game Start, a game note created on the Controller Pak, the Rumble Pak notice, the opening cutscene skipped with START, play (the hero walking the corridor), the pause menu (ITEM, TECH LIST, STATUS, OPTIONS) opened and closed
+# The title menu takes the stick (not the D-pad). Frames are game frames
+# (30 a second). The cutscene runs by real time (README), so the moment
+# START skips it differs a little between the two.
+pak
+press 1800 6 START
+press 1900 6 A
+press 2000 6 A
+press 2100 6 A
+press 2250 6 A
+press 2400 6 A
+press 2550 6 A
+press 2750 6 START
+press 2950 6 START
+press 3150 6 START
+press 3350 6 START
+stick 3450 120 0 80
+shot 1850
+shot 1950
+shot 2050
+shot 2200
+shot 2350
+shot 2500
+shot 2650
+shot 2850
+shot 3000
+shot 3100
+shot 3200
+shot 3300
+shot 3420
+shot 3500
+shot 3600

@@ -1,0 +1,22 @@
+# covers: (exploring, temporary) the demo's first screen, every 5 frames
+shot 2360
+shot 2365
+shot 2370
+shot 2375
+shot 2380
+shot 2385
+shot 2390
+shot 2395
+shot 2400
+shot 2405
+shot 2410
+shot 2415
+shot 2420
+shot 2425
+shot 2430
+shot 2435
+shot 2440
+shot 2445
+shot 2450
+shot 2455
+shot 2460

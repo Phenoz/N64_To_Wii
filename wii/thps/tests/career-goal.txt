@@ -1,0 +1,71 @@
+# covers: Career mode with a fresh Controller Pak: a run in the Warehouse with the score set to 15,500 during it (pokep: the skater's score, through the global pointer to the skater, so both sides set it), the 5,000 and 15,000 point goals: You got 2 tapes!, New level (the School unlocked), Save career? Yes, the name (A), Save successful, Statistics (Tapes collected 2 of 5), the Warehouse high scores, Quit (Save career? No), the main menu, Career Mode, Load Game, the save A on the pak, Select Player (2 tapes), Select Board, Select Course (Warehouse, then the School) (frames are retraces)
+# The score is a word in the skater object (0xa20 past it); 0x800d61a8 holds the skater's address on both sides.
+pak
+press 120 6 A
+press 320 6 A
+press 1400 6 START
+press 1610 6 START
+press 2060 6 A
+press 2360 6 A
+press 2660 6 A
+press 2960 6 A
+press 3260 6 A
+press 3560 6 A
+press 3860 6 A
+stick 4100 400 0 80
+press 4600 6 A
+press 5200 6 A
+press 5800 6 A
+press 6400 6 A
+press 7000 6 A
+pokep 5600 800d61a8 a20 3c8c
+press 7800 6 A
+press 8200 6 A
+press 8400 6 DU
+press 8460 6 A
+press 8520 6 START
+press 8800 6 A
+press 9100 6 A
+press 9400 6 A
+press 9600 6 DD
+press 9660 6 DD
+press 9720 6 DD
+press 9780 6 DD
+press 9840 6 DD
+press 9900 6 DD
+press 10000 6 A
+press 10200 6 DD
+press 10300 6 A
+press 10800 6 A
+press 11000 6 DD
+press 11060 6 DD
+press 11200 6 A
+press 11500 6 A
+press 11800 6 A
+press 12100 6 A
+press 12400 6 A
+press 12800 6 DR
+shot 2100
+shot 3900
+shot 4400
+shot 5590
+shot 5700
+shot 7620
+shot 7700
+shot 7900
+shot 8440
+shot 8600
+shot 9000
+shot 9300
+shot 9500
+shot 9960
+shot 10260
+shot 10400
+shot 11100
+shot 11300
+shot 11700
+shot 12000
+shot 12300
+shot 12600
+shot 12900
+shot 13200

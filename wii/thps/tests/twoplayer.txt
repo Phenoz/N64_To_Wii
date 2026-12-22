@@ -1,0 +1,58 @@
+# covers: two controllers: Two Players from the main menu, both players'
+# selections, then split screen (Warehouse), both skating; a shot every 150
+# retraces. Before 2026-12-19 both 3D views were black (thps/NOTES.md).
+stick 10 2 0 0 2
+press 120 6 A
+press 320 6 A
+press 1400 6 START
+press 1610 6 START
+press 1880 6 DD
+press 2060 6 A
+press 2080 6 A 2
+press 2360 6 A
+press 2380 6 A 2
+press 2660 6 A
+press 2680 6 A 2
+press 2960 6 A
+press 2980 6 A 2
+press 3260 6 A
+press 3280 6 A 2
+press 3560 6 A
+press 3580 6 A 2
+press 3860 6 A
+press 3880 6 A 2
+press 4160 6 A
+press 4180 6 A 2
+press 4460 6 A
+press 4480 6 A 2
+stick 4700 1200 0 80
+stick 4700 1200 0 80 2
+shot 1800
+shot 1950
+shot 2100
+shot 2250
+shot 2400
+shot 2550
+shot 2700
+shot 2850
+shot 3000
+shot 3150
+shot 3300
+shot 3450
+shot 3600
+shot 3750
+shot 3900
+shot 4050
+shot 4200
+shot 4350
+shot 4500
+shot 4650
+shot 4800
+shot 4950
+shot 5100
+shot 5250
+shot 5400
+shot 5550
+shot 5700
+shot 5850
+shot 6000

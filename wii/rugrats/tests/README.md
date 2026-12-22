@@ -51,3 +51,5 @@ Known differences from the original:
   pass (`boot`, `play`, `reptar`, `zone`, `pick`, `win`, `options`) and the
   software renderer (`play`, `pick`, `zone`, `options`) give the same
   results as the normal runs (NOTES.md, 2026-12-13).
+
+Strict and software-renderer passes (2026-12-19): every test (11) passes with `N64RT_STRICT=1`, logs clean; `play` passes with `N64RT_GPU=sw` (43 screenshots, diff 2.9 / 10.3).

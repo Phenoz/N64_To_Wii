@@ -39,6 +39,12 @@
 # wii/out/<game>-sw/ (<game>-strict-sw/ with N64RT_STRICT=1). GPU_SLOWDOWN
 # (default 25) scales the time allowed.
 #
+# AUDIO=1: keep the port's sound (Dolphin's dump, port/port-audio.wav) and
+# compare it with the original's (ref/ref-audio.wav, recorded whenever the
+# reference runs; an older reference run may have lost it: delete
+# ref/script.txt to run it again): audio.txt, window by window, and
+# audio.png, the two spectrograms (wii/tools/audiocompare.py).
+#
 # N64RT_HW_LOG=<folder>: no Dolphin; the port's side is the log a real Wii
 # wrote (wii/tools/hw-test.sh), <folder>/<test>.log. Results go to
 # wii/out/<game>-wii/.
@@ -82,6 +88,10 @@ out="$wii/out/$game"
 [ "${N64RT_GPU:-}" = sw ] && out="$out-sw"
 [ "${N64RT_FF:-0}" = 1 ] && out="$out-ff"
 [ -n "${N64RT_HW_LOG:-}" ] && out="$wii/out/$game-wii"
+# REF_GFX=angrylion: the original drawn by angrylion-rdp-plus, as the N64's
+# RDP draws (run-reference.sh); results in wii/out/<game>-angrylion/. A game
+# whose game.conf says ref_gfx=angrylion always uses it (in wii/out/<game>/).
+[ -n "${REF_GFX:-}" ] && [ "$REF_GFX" != glide64mk2 ] && out="$out-$REF_GFX"
 mkdir -p "$out"
 report="$out/report.md"
 {
@@ -107,7 +117,7 @@ if grep -q '^state=' "$gdir/game.conf"; then
     done < <(sed -n 's/^state=//p' "$gdir/game.conf")
 fi
 
-# "poke"/"pokeb" lines may name a variable instead of a hex address:
+# "poke"/"pokeb"/"peek"/"pokeif" (and "clockstep", "sync") lines may name a variable instead of a hex address:
 # <symbol>[+<offset>]. Each side gets its own address: the port's from its
 # ELF, the original's from the N64 ELF, or for a static variable (no N64
 # symbol) from a game.conf line "addr=<symbol> <hex address>".
@@ -117,6 +127,12 @@ powerpc-eabi-nm "$elf" | awk 'NF==3{print $3, $1}' >"$symtab_port"
 {
     n64elf_syms="$root/$(conf decomp)/$(conf n64_elf)"
     [ -f "$n64elf_syms" ] && mips-linux-gnu-readelf -s -W "$n64elf_syms" | awk 'NF==8 && $1!="Num:" && $7!="UND"{print $8, $2}'
+    # A game without an N64 build (Turok 2): game.conf "n64_layout=<json>",
+    # the decomp's link layout, [name, address, size, ...] per symbol.
+    n64layout="$(conf n64_layout)"
+    [ -z "$n64layout" ] || "$py" -c 'import json, sys
+for s in json.load(open(sys.argv[1]))["symbols"]:
+    if s[0] and s[1]: print(s[0], "%08x" % s[1])' "$root/$(conf decomp)/$n64layout"
     sed -n 's/^addr=//p' "$gdir/game.conf"
 } >"$symtab_ref"
 resolve_pokes() { # <script> <symbol table>
@@ -129,17 +145,30 @@ for line in open(sys.argv[2]):
         addr.setdefault(p[0], int(p[1], 16))
 for line in open(sys.argv[1]):
     p = line.split()
-    if len(p) >= 4 and p[0] in ("poke", "pokeb") and not re.fullmatch(r"[0-9a-fA-F]+", p[2]):
+    if len(p) >= 4 and p[0] in ("poke", "pokeb", "peek") and not re.fullmatch(r"[0-9a-fA-F]+", p[2]):
         sym, _, off = p[2].partition("+")
         if sym not in addr:
             sys.exit(f"run-tests: no address for {sym} ({line.strip()})")
         p[2] = "%08x" % (addr[sym] + (int(off, 0) if off else 0))
+        line = " ".join(p) + "\n"
+    elif len(p) == 7 and p[0] == "pokeif":
+        for k in (2, 5):
+            if not re.fullmatch(r"[0-9a-fA-F]+", p[k]):
+                sym, _, off = p[k].partition("+")
+                if sym not in addr:
+                    sys.exit(f"run-tests: no address for {sym} ({line.strip()})")
+                p[k] = "%08x" % (addr[sym] + (int(off, 0) if off else 0))
         line = " ".join(p) + "\n"
     elif len(p) == 2 and p[0] == "clockstep" and not re.fullmatch(r"[0-9a-fA-F]+", p[1]):
         sym, _, off = p[1].partition("+")
         if sym not in addr:
             sys.exit(f"run-tests: no address for {sym} ({line.strip()})")
         line = "clockstep %08x\n" % (addr[sym] + (int(off, 0) if off else 0))
+    elif len(p) >= 3 and p[0] == "sync" and not re.fullmatch(r"[0-9a-fA-F]+", p[2]):
+        sym, _, off = p[2].partition("+")
+        if sym not in addr:
+            sys.exit(f"run-tests: no address for {sym} ({line.strip()})")
+        line = " ".join(["sync", p[1], "%08x" % (addr[sym] + (int(off, 0) if off else 0))] + p[3:]) + "\n"
     sys.stdout.write(line)
 PY
 }
@@ -160,20 +189,44 @@ for t in "${tests[@]}"; do
     # It is run again when the script or the reference settings change.
     refpid=""
     refset="${REF_SET:-$(conf ref_set)}"
-    refkey="$(cat "$script"; echo "# ref_set: $refset")"
-    if [ $portonly = 0 ] && [ "$refkey" != "$(cat "$t_out/ref/script.txt" 2>/dev/null)" ]; then
+    refromset="${REF_ROM_SET:-$(conf ref_rom_set)}"
+    refgfx="${REF_GFX:-$(conf ref_gfx)}"; refgfx="${refgfx:-glide64mk2}"
+    # "pak from <test>": start with the pak that test ended with, on both
+    # sides (its port/ and ref/ pak.mpk; run it first).
+    pakfrom="$(awk '$1=="pak" && $2=="from"{print $3}' "$script")"
+    if [ -n "$pakfrom" ]; then
+        src="$out/$pakfrom"
+        if [ ! -f "$src/port/pak.mpk" ] || { [ $portonly = 0 ] && [ ! -f "$src/ref/pak.mpk" ]; }; then
+            echo "   FAIL: no pak from $pakfrom: run that test first"; failed=1; continue
+        fi
+    fi
+    refkey="$(cat "$script"; echo "# ref_set: $refset"; [ -z "$refromset" ] || echo "# ref_rom_set: $refromset"
+              [ "$refgfx" = glide64mk2 ] || echo "# ref_gfx: $refgfx"
+              [ -z "$pakfrom" ] || echo "# pak: $(md5sum <"$src/ref/pak.mpk" 2>/dev/null | cut -c1-32)")"
+    # (and when a test with a pak has no stored pak: one cached from before
+    # the runner stored them)
+    if [ $portonly = 0 ] && { [ "$refkey" != "$(cat "$t_out/ref/script.txt" 2>/dev/null)" ] ||
+                               { grep -q '^pak' "$script" && [ ! -f "$t_out/ref/pak.mpk" ]; }; }; then
         rm -f "$t_out"/ref/ref-*.png "$t_out/ref/script.txt"
-        resolve_pokes "$script" "$symtab_ref" >"$t_out/ref/resolved.txt"
-        ( N64RT_ROM="$rom" N64RT_RAND_ADDR="$(conf tick_addr)" REF_SET="$refset" \
-            "$wii/reference/run-reference.sh" "$t_out/ref/resolved.txt" "$t_out/ref" >"$t_out/ref/run.txt" 2>&1 &&
-            printf '%s\n' "$refkey" >"$t_out/ref/script.txt" ) &
-        refpid=$!
+        # (a name it cannot resolve: no run of the original, said here and
+        # in its run.txt, rather than half a script)
+        if ! resolve_pokes "$script" "$symtab_ref" >"$t_out/ref/resolved.txt" 2>"$t_out/ref/run.txt"; then
+            echo "   no run of the original: $(cat "$t_out/ref/run.txt")"
+        else
+            ( N64RT_ROM="$rom" N64RT_RAND_ADDR="$(conf tick_addr)" \
+                REF_PAK="${pakfrom:+$src/ref/pak.mpk}" REF_PAK_NAME="$([ -z "$pakfrom" ] || cat "$src/ref/pak.name")" REF_SET="$refset" REF_ROM_SET="$refromset" REF_GFX="$refgfx" \
+                "$wii/reference/run-reference.sh" "$t_out/ref/resolved.txt" "$t_out/ref" >"$t_out/ref/run.txt" 2>&1 &&
+                printf '%s\n' "$refkey" >"$t_out/ref/script.txt" ) &
+            refpid=$!
+        fi
     fi
 
     # The port.
     # (Not for a Wii run's log: that leaves Dolphin's script and shots alone,
     # as a Dolphin run may be using them.)
-    [ -n "${N64RT_HW_LOG:-}" ] || { resolve_pokes "$script" "$symtab_port"; printf '%s' "$watch_lines"
+    sdgame="$wii/dolphin-user/Load/WiiSDSync/n64wii/$game"
+    [ -n "$pakfrom" ] && [ -z "${N64RT_HW_LOG:-}" ] && cp "$src/port/pak.mpk" "$sdgame/$(cat "$src/port/pak.name")"
+    [ -n "${N64RT_HW_LOG:-}" ] || { resolve_pokes "$script" "$symtab_port" | sed 's/^pak from .*/pak keep/'; printf '%s' "$watch_lines"
       if [ "${N64RT_FF:-0}" = 1 ] && [ "$(conf fastforward)" != no ]; then
           f="$(awk -v m="${FF_MARGIN:-60}" -f "$here/ff_frame.awk" "$script")"
           [ -n "$f" ] && echo "fastforward $f$({ [ "${FF_DRAW:-0}" = 1 ] || [ "$(conf fastforward)" = draw ]; } && echo " draw")"
@@ -194,11 +247,47 @@ for t in "${tests[@]}"; do
         N64RT_STOP_AFTER_SHOT="$last" "$wii/run-headless.sh" "$elf" "$secs" >/dev/null 2>&1
         mv "$wii"/shots/frame-*.png "$t_out/port/" 2>/dev/null
         cp "$wii/dolphin-user/run.log" "$t_out/port/run.log"
+        [ -z "$pakfrom" ] || rm -f "$sdgame/$(cat "$src/port/pak.name")"
+        if [ "${AUDIO:-0}" = 1 ]; then
+            dump="$(ls -t "$wii"/dolphin-user/Dump/Audio/*dspdump.wav 2>/dev/null | head -1)"
+            [ -n "$dump" ] && cp "$dump" "$t_out/port/port-audio.wav"
+        fi
+    fi
+    # The pak the port ended with (port/pak.mpk, its file name in pak.name),
+    # rebuilt from the log's PAKDUMP lines (plat_pak_dump), for a test that
+    # starts from it. A Wii run's log has them too.
+    rm -f "$t_out/port/pak.mpk" "$t_out/port/pak.name"
+    if grep -q '^pak' "$script"; then
+        "$py" - "$t_out/port/run.log" "$t_out/port" "$game" <<'PY'
+import re, sys
+log, out, game = sys.argv[1:4]
+pak, seen, name = bytearray(0x8000), False, game + ".mpk"
+for line in open(log, errors="replace"):
+    m = re.search(r"PAKDUMP ([0-9a-f]{4}) ([0-9a-f]{128})\s*$", line)
+    if m:
+        at = int(m.group(1), 16)
+        pak[at:at + 64] = bytes.fromhex(m.group(2))
+        seen = True
+    m = re.search(r"save file \S*/([^/\s]+\.mpk):", line)
+    if m:
+        name = m.group(1)
+if seen:
+    open(out + "/pak.mpk", "wb").write(pak)
+    open(out + "/pak.name", "w").write(name + "\n")
+PY
     fi
     got="$(ls "$t_out"/port/frame-*.png 2>/dev/null | wc -l)"
     if "$py" "$here/logcheck.py" "$t_out/port/run.log" "$elf" >"$t_out/logcheck.txt"; then log=clean; else log="$(grep -c '^PROBLEM' "$t_out/logcheck.txt") problem(s)"; fi
 
     [ -n "$refpid" ] && wait "$refpid"
+    if [ "${AUDIO:-0}" = 1 ]; then
+        if [ -f "$t_out/ref/ref-audio.wav" ] && [ -f "$t_out/port/port-audio.wav" ]; then
+            "$py" "$here/audiocompare.py" "$t_out/ref/ref-audio.wav" "$t_out/port/port-audio.wav" "$t_out/audio.png" >"$t_out/audio.txt" 2>&1
+            echo "   sound: $(grep -c '<-' "$t_out/audio.txt") window(s) marked ($t_out/audio.txt)"
+        else
+            echo "   sound: no ref/ref-audio.wav or port dump to compare"
+        fi
+    fi
     diffs="-"; split="-"
     if [ $portonly = 0 ]; then
         if "$py" "$wii/reference/compare.py" "$t_out/port" "$t_out/ref" "$t_out/compare.png" 3 >"$t_out/compare.txt" 2>&1; then

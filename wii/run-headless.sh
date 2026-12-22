@@ -58,6 +58,11 @@ if [ "${N64RT_STRICT:-0}" = 1 ]; then
     strict=(-C Dolphin.Core.MMU=True -C Dolphin.Core.AccurateCPUCache=True -C Dolphin.Core.CPUThread=False
             -C Dolphin.Core.SyncGPU=True -C Dolphin.Core.AccurateNaNs=True -C Dolphin.Core.Fastmem=False)
 fi
+# N64RT_DOLPHIN_ARGS: more Dolphin settings, such as
+# "-C Dolphin.Core.CPUCore=5" (the cached interpreter: where the JIT only
+# warns "Invalid instruction", it names the address of the bad code).
+extra=()
+[ -n "${N64RT_DOLPHIN_ARGS:-}" ] && read -ra extra <<<"$N64RT_DOLPHIN_ARGS"
 # N64RT_GPU=sw: Dolphin's software renderer, which reproduces the Wii GPU's
 # own clipping and fixed-point rasterizer instead of handing triangles to the
 # PC's GPU (which drew over cracks the Wii shows, PORTING.md). It needs a
@@ -83,7 +88,7 @@ timeout -s KILL "$secs" flatpak run --filesystem="$root" \
     -C Dolphin.Interface.DebugModeEnabled=True \
     -C Graphics.Hacks.XFBToTextureEnable=False -C Graphics.Hacks.DeferEFBCopies=False \
     -C Dolphin.Core.SIDevice0=6 -C Dolphin.DSP.DumpAudio=True \
-    -C Dolphin.Core.WiiSDCard=True -C Dolphin.Core.WiiSDCardEnableFolderSync=True "${strict[@]}" \
+    -C Dolphin.Core.WiiSDCard=True -C Dolphin.Core.WiiSDCardEnableFolderSync=True "${strict[@]}" "${extra[@]}" \
     -e "$elf" >"$log" 2>&1
 [ -n "${watcher:-}" ] && kill "$watcher" 2>/dev/null
 kill "$sizeguard" 2>/dev/null

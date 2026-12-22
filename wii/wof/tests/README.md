@@ -14,6 +14,9 @@ board and in the menus.
 | attract | the title left alone (the wheel and logo, the fly-through to the wheel, PRESS START), the attract demo after 12 seconds (computer players in a jackpot round), back to the title after 30 seconds, a second demo on the night stage, START out of it into the player menu |
 | options | the main menu's options: Set Skill Level (to Easy), Set Game Length (Full Game to 5 puzzles), Change player information (player 1 to Computer: three computer players), back each time, then On with the show: the opening and the computer players' first turns (spins, T called) |
 | players | two human players (controller 2 present: the player menu gives it to player 2): player 1 spins and calls G (not in the puzzle), the turn passes to player 2, who spins, calls S and solves UNDERPASS with controller 2; the second round opens with player 2's turn |
+| threeplayer | three human players (controllers 2 and 3 shown at the title): player 1 spins $400 (S) and $300 (N), then Lose a Turn; player 2, with controller 2, Bankrupt; player 3, with controller 3, $400 and D |
+| bonuslose | the bonus round lost: as bonus up to D P W and O, then nothing typed: the 20-second clock runs out, Vanna and WOODPILE revealed, back to the title |
+| jackpot | three human players through three puzzles: player 1 spins, calls S, solves UNDERPASS; player 2 opens round 2 and solves REDWOOD NATIONAL PARK; player 3 opens the jackpot round with four spins ($800, Free Spin, $400, the jackpot), calls S L P C, solves POCKET FULL OF POSIES and wins the jackpot ($6,200); round 4 opens |
 
 ## Known differences from the original
 
@@ -50,7 +53,47 @@ board and in the menus.
   9510, in the port at 9410), so `bonus` differs from 9425 on.
 - PRESS START's and the menu cursor's blink phase.
 
-Not covered yet: three human players; the Free Spin, Bankrupt and Lose a
-Turn wedges; the jackpot round for a human player (computer players play
-one in `attract`); losing the bonus round; a 3- or 4-puzzle game played
-to the end.
+## Sound
+
+`AUDIO=1 wii/tools/run-tests.sh wof round` (2026-12-20): the port's sound
+against the original's, window by window (`audio.txt`, `audio.png`). The
+same sounds at the same moments (the logos' jingle, the show's music and
+audience, the voices, the wheel's clicks); in the windows that match in
+time the loudness is within 0.8-1.3 times the original's and the tone the
+same (between 45 and 75 seconds: 96.8% of the sound below 3 kHz in the
+original, 96.5% in the port; the port's 32 kHz output adds 0.02% above the
+original's 11 kHz). The windows marked are timing: the original loads the
+show for about 3.5 seconds in silence (15-20 s) where the port plays on,
+so the opening's sounds come about 2.6 seconds sooner in the port, and
+from the solve on the two drift by up to a second.
+
+## Where the wheel stops
+
+The scripts pick each spin's wedge with its seed. The wheel turns about
+speed * speed / 60 degrees (`func_8000FC3C`; the slowing, 0.5 a retrace,
+fitted to the stops measured, the port stepping it every retrace and the
+original every two). Speeds: 100 + guRandom() % 40 + guRandom() % 10, the second
+draw being the seed's 2nd number in the port and its 3rd in the original,
+so the port's speed is always odd and the original's even, at most 148.
+The wedge under a player's pointer is (the wheel's turn - 133, 157 or 180
+degrees for players 1, 2 and 3) / 15 (`D_800581F0`, `func_80009108`);
+the wedges' values per round are `D_8004B860`.. (0: Bankrupt, 9: Lose a
+Turn in rounds 1 and 2; round 3 has the jackpot at 5 and Free Spin at 8).
+The wheel starts the show at 0 and each round at a fixed turn (round 2 at
+about 88 degrees, round 3 at 235-240 degrees) whatever it ended on. The model put
+every spin tried so far on the same wedge on both sides, within the same
+5 degrees (`peek ... 800bedf8`, the angle / 5). `D_800BEDA8` is the wedge at
+the pointer of the player whose turn it is: read after the turn passes, it
+is the next player's.
+
+Solve and Buy a Vowel are refused at the start of a round (`D_800B9D00`,
+`D_800B9CFC`), until a letter is called or the turn passes.
+
+The original falls behind the port over a turn of several spins (its
+letter board opens later after a long spin): jackpot leaves 1600 frames
+per spin and presses its letters 850 frames after the spin.
+
+Not covered yet: a 4- or 5-puzzle game played to the end and the bonus
+round after it; the Free Spin token used (after a wrong letter).
+
+Strict and software-renderer passes (2026-12-19): every test (8) passes with `N64RT_STRICT=1`, logs clean; `round` passes with `N64RT_GPU=sw` (42 screenshots, diff 3.1 / 41.6). Frame 6500 is the same frame apart from the original under both renderers (41.4, 41.6): not a GPU difference.

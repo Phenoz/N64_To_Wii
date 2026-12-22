@@ -1,4 +1,10 @@
 # covers: the Combat Simulator (Challenges, Challenge 1, Quick Start) and its arena: the stick goes two items down, not to Solo Missions (exploring)
+# The random seed comes from the CPU count at boot (main.c), which differs
+# between the two sides and from run to run in Dolphin: the arena's spawn
+# points with it. It is set on both at every controller read while the
+# arena's load is pending (g_MainChangeToStageNum set), after the menu's last
+# random draw: set at a frame, it landed at different points of the menu's
+# last step on the two sides, and the spawn moved with any runtime change.
 press 1300 3 START
 press 1500 3 A
 press 1650 3 A
@@ -13,6 +19,8 @@ press 2600 3 A
 press 2800 3 A
 press 3000 3 A
 press 3200 3 A
+pokeif 3390 g_MainChangeToStageNum ne ffffffff g_RngSeed 0
+pokeif 3390 g_MainChangeToStageNum ne ffffffff g_RngSeed+4 12345679
 press 3400 3 A
 press 3700 3 START
 press 4000 3 START

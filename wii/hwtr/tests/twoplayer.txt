@@ -1,0 +1,32 @@
+# covers: two players: player 2 joins on the main menu (START on controller 2), Race!, the load, the split screen: both cars driving off from the countdown with A held, a lap and a half of Desert
+# As race.txt: frames counted from the race's first update ("sync": the
+# port loads faster), and the race runs on milliseconds.
+press 150 6 A
+press 300 6 DD
+press 360 6 A
+press 900 6 START
+press 1300 6 A
+press 1600 6 START 2
+# The load draws the game's random numbers a different number of times on
+# the two sides (it runs at its own speed), and the AI seeds its own
+# generator from them: both seeds are held at one value until the
+# race's GO (gRacePhase 0), so the other cars drive the same race.
+pokeif 1690 gRacePhase eq 0 __rand_seed 12345678
+pokeif 1690 gRacePhase eq 0 gAiRandSeed 1234567
+press 1700 6 A
+sync 2000 gRaceSimTime ms
+press 1900 1600 A
+press 1900 1600 A 2
+shot 1650
+shot 2050
+shot 2100
+shot 2200
+shot 2300
+shot 2400
+shot 2500
+shot 2600
+shot 2700
+shot 2800
+shot 3000
+shot 3200
+shot 3400

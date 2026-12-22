@@ -32,6 +32,9 @@ void plat_save_store(const void *all, unsigned int total, unsigned int offset, u
    Controller Pak image). */
 unsigned int plat_file_load(const char *ext, void *buf, unsigned int size);
 void plat_file_store(const char *ext, const void *all, unsigned int total, unsigned int offset, unsigned int size);
+/* Test builds with a pak: the pak's bytes lo..hi as "PAKDUMP" log lines
+   (run-tests.sh rebuilds the pak a run ended with from them). */
+void plat_pak_dump(const unsigned char *pak, unsigned int lo, unsigned int hi);
 /* A free-running count at the N64 CPU count register's rate (46.875 MHz). */
 unsigned int plat_count(void);
 /* The same clock as plat_count (N64 CPU count rate, 46.875 MHz), 64 bits. */

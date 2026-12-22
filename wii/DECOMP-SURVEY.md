@@ -1,6 +1,6 @@
 # N64 decompilations: which are complete
 
-Survey of 2026-12-01. Source: every decomp (not recomp or port) in the
+Survey of 2026-12-01 (and 2026-12-19, below). Source: every decomp (not recomp or port) in the
 Nintendo 64 section of Carter54git/Greates-Games-Decompilations-List, with
 each repository's README and live progress badge read. decomp.dev's project
 index is shut down (project pages and badges still work). Redo this
@@ -15,6 +15,25 @@ Harvest Moon 64, Snowboard Kids 1 and 2, Pilotwings 64, Diddy
 Kong Racing, Perfect Dark, Banjo-Kazooie, BattleTanx 1 and 2; Goemon's
 Great Adventure (from 2026-12-01). Dr. Mario 64 was ported and then removed
 (2026-12-05): its decomp's author is not interested in ports.
+
+## Survey of 2026-12-19
+
+Carter54git's list (380 N64 entries, updated 2026-12-19) again, the
+nearly-complete projects below, about forty decomps new to the list, and
+TheGh0stShip's repositories (they allow ports of all of theirs). Newly
+complete, none of them on the Wii's Virtual Console:
+
+| Game | Repository | Code | ROM the decomp builds | Licence, notes |
+|---|---|---|---|---|
+| Hybrid Heaven | southcitycapture/hybridheaven-decomp | 100% (15,938 of 15,938 functions, "technically complete" 2026-12-12) | USA, SHA-1 16dbc21620b52deab5c5abf8a309ac60adfbee85 | CC0; IDO; naming still going on |
+| Hot Wheels Turbo Racing | orymizak/hwtr-decomp | 100% (1,914 of 1,914 functions) | USA (NHWE), SHA-1 94913a07e49005ffd43dfdfa16ff5862bdb93748 | MIT; KMC GCC 2.7.2 |
+| Madden 64 | TheGh0stShip/Madden-64 | the ROM byte-exact, but 90.9% as C (3,103 of 3,205 ordinary functions) | USA Rev 0, SHA-1 b0de34b759f18ad86d39a4c68c9840d35ce25809 | TheGh0stShip's; the rest is assembly, so not yet portable |
+
+Not there yet: Superman 64 (TheGh0stShip, 50% of functions), Sydney 2000
+(a prototype; the resident program only), Mario Party 3 (92.8%),
+Conker's Bad Fur Day (91.3%), Kirby 64 (97% matched), F-Zero X (badges
+only). Virtual Pool 64 and Batman Beyond (TheGh0stShip) are empty
+repositories so far. No other decomp on the list states 95% or more.
 
 ## Next: games the Wii never had
 
@@ -89,3 +108,9 @@ Checked again 2026-12-01 (night): Pokémon Snap (ethteck/pokemonsnap) still
 "WIP", no figure; Space Station Silicon Valley (mkst/sssv) about 11%; no
 Mario Party decomp near done (Mario Party 2 has a recompilation, not a
 decomp). No other N64 decomp finished since the survey.
+
+Checked again 2026-12-22: F-Zero X (no push since 2026-09-17), Kirby 64
+(about 57% by its README), Mario Party 3 (92.8% of functions, unchanged)
+and Conker's Bad Fur Day (92.25% of functions, pushed today) are not
+finished; a web search found no other N64 decomp completed since the
+19th.

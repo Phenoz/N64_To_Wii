@@ -71,16 +71,17 @@ GAME_OBJS += $(ULTRA_KEEP:%=$(BUILD)/ultra/%.o)
 # Calls whose declaration disagrees with the definition about float
 # arguments (wii/bt2/gen_float_wrappers.py, NOTES.md): a wrapper per call
 # site that converts, and -D<function>=<wrapper> for the files that make
-# such calls. The C++ files are left out (none of them makes such a call).
-C_SRCS := $(filter-out $(CXX_SRCS),$(GAME_SRCS))
+# such calls. The C++ files are read too: they define functions that C
+# files call with integers for floats (func_800A4350, the camera's field of
+# view: the split-screen cameras' table, read as s32).
 # Made again when a source changes (decomp-wii.patch edits declarations);
 # the wrappers are numbered, so each file that uses one is rebuilt with it.
 -include $(BUILD)/wrappers.mk
 $(shell sed -n 's/: WRAPDEFS.*//p' $(BUILD)/wrappers.mk 2>/dev/null | LC_ALL=C sort -u): $(BUILD)/wrappers.mk
-$(BUILD)/wrappers.mk $(BUILD)/wrappers.c &: ../bt2/gen_float_wrappers.py $(addprefix $(DECOMP)/,$(C_SRCS))
+$(BUILD)/wrappers.mk $(BUILD)/wrappers.c &: ../bt2/gen_float_wrappers.py $(addprefix $(DECOMP)/,$(GAME_SRCS))
 	@mkdir -p $(BUILD)
 	cd $(DECOMP) && python3 $(CURDIR)/../bt2/gen_float_wrappers.py --extra $(DECOMP) $(CURDIR)/$(BUILD)/wrappers.c \
-	  $(CURDIR)/$(BUILD)/wrappers.mk $(BUILD) $(CC) -w -I$(DECOMP)/include $(N64_DEFS) -- $(C_SRCS)
+	  $(CURDIR)/$(BUILD)/wrappers.mk $(BUILD) $(CC) -w -I$(DECOMP)/include $(N64_DEFS) -- $(GAME_SRCS)
 $(BUILD)/wrappers.o: $(BUILD)/wrappers.c
 	@$(CC) $(MACHDEP) -O2 -c $< -o $@
 GAME_OBJS += $(BUILD)/wrappers.o

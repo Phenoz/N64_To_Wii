@@ -1,0 +1,388 @@
+diff --git a/src/asm_sdk/rspboot.s b/src/asm_sdk/rspboot.s
+new file mode 100644
+index 000000000..f961476fc
+--- /dev/null
++++ b/src/asm_sdk/rspboot.s
+@@ -0,0 +1,10 @@
++/* n64toWii stand-in for this file, which the decomp's repository lacks
++   (tools/hh/libultra.json names it): the RSP boot code as splat
++   disassembled it from the player's ROM into asm/ (make setup). */
++.include "macro.inc"
++.set noat
++.set noreorder
++.set gp=64
++.section .text, "ax"
++.include "asm/nonmatchings/main/800350D0/func_800350D0.s"
++.include "asm/nonmatchings/main/800350D0/func_800350D8.s"
+diff --git a/src/file008/8010E680.c b/src/file008/8010E680.c
+index 4917624ff..b23622679 100644
+--- a/src/file008/8010E680.c
++++ b/src/file008/8010E680.c
+@@ -320,7 +320,13 @@ void cam_free_main(s32 arg0, cam_free_main_StructArg *arg1) {
+     P->f40 = mathSinTbl13(gCamFreePitch) * gCamFreeDist + P->f34;
+     P->f44 = gCamFreeDist * mathCosTbl13(gCamFreePitch) * mathSinTbl13(gCamFreeYaw) + P->f38;
+     if (G->h80 & 0x400) {
++#ifdef TARGET_WII
++        /* `mode = mode++` is unsequenced; the original stores mode, then
++           mode + 1 (GCC drops the increment: the mode never changed). */
++        mode = (mode < 3) ? mode + 1 : 1;
++#else
+         mode = (mode < 3) ? mode++ : 1;
++#endif
+         if (mode == 1) { DPRINT((mode)); } else if (mode == 2) { DPRINT((mode)); } else if (mode == 3) { DPRINT((mode)); } else if (mode == 4) { DPRINT((mode)); } else { DPRINT((mode)); }
+     }
+ 
+diff --git a/src/file008/80117610.c b/src/file008/80117610.c
+index c7eebab6f..e8dc55248 100644
+--- a/src/file008/80117610.c
++++ b/src/file008/80117610.c
+@@ -1167,9 +1167,21 @@ extern void camOperationPlayerMotion();
+     if (PITCH < -0x600) {
+         PITCH = -0x600;
+     }
++#ifdef TARGET_WII
++    /* sp9C first, as IDO evaluated it: GCC may read it first otherwise */
++    sp9C = mathCosTbl13(PITCH);
++    spC4 = ((cam_operation3_main_Struct1 *)D_801BBCD8)->unk2C->unk3C - (mathCosTbl13(YAW) * (D_801BBBB4 * sp9C));
++#else
+     spC4 = ((cam_operation3_main_Struct1 *)D_801BBCD8)->unk2C->unk3C - ((sp9C = mathCosTbl13(PITCH), mathCosTbl13(YAW)) * (D_801BBBB4 * sp9C));
++#endif
+     spC0 = ((cam_operation3_main_Struct1 *)D_801BBCD8)->unk2C->unk40 - (mathSinTbl13(PITCH) * D_801BBBB4);
++#ifdef TARGET_WII
++    /* sp9C first, as IDO evaluated it: GCC may read it first otherwise */
++    sp9C = mathCosTbl13(PITCH);
++    spBC = ((cam_operation3_main_Struct1 *)D_801BBCD8)->unk2C->unk44 - (mathSinTbl13(YAW) * (D_801BBBB4 * sp9C));
++#else
+     spBC = ((cam_operation3_main_Struct1 *)D_801BBCD8)->unk2C->unk44 - ((sp9C = mathCosTbl13(PITCH), mathSinTbl13(YAW)) * (D_801BBBB4 * sp9C));
++#endif
+     spB8 = ((cam_operation3_main_Struct1 *)D_801BBCD8)->unk2C->unk3C + (D_801BBCD0->unk2C->unk4 - ((cam_operation3_main_Struct1 *)D_801BBCD8)->unk2C->unk3C) * 0.25;
+     spB4 = ((cam_operation3_main_Struct1 *)D_801BBCD8)->unk2C->unk40 + ((D_801BBCD0->unk2C->unk8 + 15.0) - ((cam_operation3_main_Struct1 *)D_801BBCD8)->unk2C->unk40) * 0.25;
+     spB0 = ((cam_operation3_main_Struct1 *)D_801BBCD8)->unk2C->unk44 + (D_801BBCD0->unk2C->unkC - ((cam_operation3_main_Struct1 *)D_801BBCD8)->unk2C->unk44) * 0.25;
+@@ -1211,9 +1223,21 @@ extern void camOperationPlayerMotion();
+         }
+     }
+     camFitEyeAt(YAW, PITCH, &spC4, &spC0, &spBC, &spB8, &spB4, &spB0);
++#ifdef TARGET_WII
++    /* sp9C first, as IDO evaluated it: GCC may read it first otherwise */
++    sp9C = mathCosTbl13(PITCH);
++    spAC = mathCosTbl13(YAW) * (6.5 * sp9C) + spC4;
++#else
+     spAC = (sp9C = mathCosTbl13(PITCH), mathCosTbl13(YAW)) * (6.5 * sp9C) + spC4;
++#endif
+     spA8 = mathSinTbl13(PITCH) * 6.5 + spC0;
++#ifdef TARGET_WII
++    /* sp9C first, as IDO evaluated it: GCC may read it first otherwise */
++    sp9C = mathCosTbl13(PITCH);
++    spA4 = mathSinTbl13(YAW) * (6.5 * sp9C) + spBC;
++#else
+     spA4 = (sp9C = mathCosTbl13(PITCH), mathSinTbl13(YAW)) * (6.5 * sp9C) + spBC;
++#endif
+     if (colLineTestCamera(spC4, spC0, spBC, spAC, spA8, spA4) != 0) {
+         spC4 += G->unk380 - spAC;
+         spC0 += G->unk384 - spA8;
+diff --git a/src/file008/80124ED0.c b/src/file008/80124ED0.c
+index a3d2e4429..384449a0d 100644
+--- a/src/file008/80124ED0.c
++++ b/src/file008/80124ED0.c
+@@ -416,6 +416,16 @@ s32 fileStreamBegin(s32 arg0) {
+ 
+ 
+ extern u8 D_8008D54C[];
++#ifdef TARGET_WII
++/* D_8008D54C is gMainWork + 0x429C under another name (D_8008D54C[4] is
++   gMainWork.unk42A0, the file stream's busy flag). GCC takes two variables
++   never to overlap: with fileStreamBegin inlined into fileStreamEnd it read
++   the flag before the first clear, dropped the second clear and kept
++   begin's 1, so every stream stayed busy and roomRequestChange refused the
++   next room (the opening cutscene's skip hung, Battle Mode never started a
++   fight). One name for both. */
++#define D_8008D54C ((u8 *)&gMainWork + 0x429C)
++#endif
+ 
+ void fileStreamEnd(void) {
+     D_8008D54C[4] = 0;
+diff --git a/src/file008/801393D0.c b/src/file008/801393D0.c
+index c48b301db..ebfa6940c 100644
+--- a/src/file008/801393D0.c
++++ b/src/file008/801393D0.c
+@@ -880,7 +880,12 @@ extern void humanoidSetBodyMotion();
+         }
+         arg1->x = D_801636B0[i].id << 16;
+         arg1->unk4 = 0;
++#ifdef TARGET_WII
++        /* the same three words under the callee's name for them */
++        humanoidSetBodyMotion(arg0, *(humanoidSetBodyMotion_Struct *)arg1);
++#else
+         humanoidSetBodyMotion(arg0, *arg1);
++#endif
+         id = (u16)((arg1->x & 0xFFFF0000) >> 16);
+     }
+     p = D_801636B0;
+diff --git a/src/file010/801FF180.c b/src/file010/801FF180.c
+index 80d6b4628..1ffd3968b 100644
+--- a/src/file010/801FF180.c
++++ b/src/file010/801FF180.c
+@@ -419,7 +419,12 @@ void itemObjMain(itemObjMain_StructA *arg0, s32 arg1)
+   temp_v0 = D_80217870[arg0->unkA0];
+   if (temp_v0 != 0)
+   {
++#ifdef TARGET_WII
++    /* The original's a0 and a1 were still this function's arguments. */
++    ((void (*)(itemObjMain_StructA *, s32)) temp_v0)(arg0, arg1);
++#else
+     ((void (*)(void)) temp_v0)();
++#endif
+   }
+   if (!(arg0->unkA8 & 2))
+   {
+diff --git a/src/file016/802473E0.c b/src/file016/802473E0.c
+index c393aecb3..7ab6ab52f 100644
+--- a/src/file016/802473E0.c
++++ b/src/file016/802473E0.c
+@@ -1524,6 +1524,12 @@ void obj097SetMotion(struct obj097SetMotion_Struct1 *arg0, s32 arg1) {
+ 
+ extern u8 D_8024F51E[];
+ extern u8 D_8024F51F;
++#ifdef TARGET_WII
++/* D_8024F51F is D_8024F51E[1]: one name, as GCC takes different variables
++   never to overlap (obj097BlendMotion sets one and reads the other just
++   after; see file008/80124ED0.c). */
++#define D_8024F51F (D_8024F51E[1])
++#endif
+ #define F1 D_8024F51E[1]
+ #define F2 D_8024F51F
+ #define F3 D_8024F51E[1]
+diff --git a/src/file024/801CA640.c b/src/file024/801CA640.c
+index 65dc289c7..024506666 100644
+--- a/src/file024/801CA640.c
++++ b/src/file024/801CA640.c
+@@ -240,6 +240,13 @@ void demoSelectChoose(s32 arg0, s32 arg1) {
+ 
+ extern u16 D_80089474[];
+ extern u8 D_801BBCDC[];
++#ifdef TARGET_WII
++/* gGameWork + 0xEC under another name: costumeCodeStep sets
++   D_801BBCDC[0xB], obj174Main reads it back as gGameWork[0xF7]. One name,
++   as GCC takes different variables never to overlap (see
++   file008/80124ED0.c). */
++#define D_801BBCDC (gGameWork + 0xEC)
++#endif
+ extern u8 D_801CFDF0[];
+ extern u16 D_801CE604[][5];
+ 
+diff --git a/src/main/80000460.c b/src/main/80000460.c
+index 0161f834d..6a2751097 100644
+--- a/src/main/80000460.c
++++ b/src/main/80000460.c
+@@ -150,10 +150,19 @@ typedef struct mainFaultPrintData_StructSub {
+     s32 unk10C;
+ } mainFaultPrintData_StructSub;
+ typedef struct mainFaultPrintData_Struct {
++#ifdef TARGET_WII
++    /* pad2's size is negative; IDO wrapped it around 32 bits, which puts
++       unk120 at 0x120, inside sub. The same layout without the wrap. */
++    union {
++        struct { u8 pad[0x20]; mainFaultPrintData_StructSub sub; };
++        struct { u8 pad2[0x120]; s32 unk120; };
++    };
++#else
+     u8 pad[0x20];
+     mainFaultPrintData_StructSub sub;
+     u8 pad2[0x120 - 0x20 - sizeof(mainFaultPrintData_StructSub)];
+     s32 unk120;
++#endif
+ } mainFaultPrintData_Struct;
+ void mainFaultPrintData(mainFaultPrintData_Struct *arg0);
+ extern void osRecvMesg(void *a0, void *a1, s32 a2);
+@@ -770,10 +779,19 @@ typedef struct mainFaultPrintData_StructSub {
+ } mainFaultPrintData_StructSub;
+ 
+ typedef struct mainFaultPrintData_Struct {
++#ifdef TARGET_WII
++    /* pad2's size is negative; IDO wrapped it around 32 bits, which puts
++       unk120 at 0x120, inside sub. The same layout without the wrap. */
++    union {
++        struct { u8 pad[0x20]; mainFaultPrintData_StructSub sub; };
++        struct { u8 pad2[0x120]; s32 unk120; };
++    };
++#else
+     u8 pad[0x20];
+     mainFaultPrintData_StructSub sub;
+     u8 pad2[0x120 - 0x20 - sizeof(mainFaultPrintData_StructSub)];
+     s32 unk120;
++#endif
+ } mainFaultPrintData_Struct;
+ 
+ void mainFaultPrintData(mainFaultPrintData_Struct *arg0) {
+diff --git a/src/main/800036D0.c b/src/main/800036D0.c
+index df217a2ca..e7c726e00 100644
+--- a/src/main/800036D0.c
++++ b/src/main/800036D0.c
+@@ -294,6 +294,12 @@ typedef struct romDecodeStep_Struct {
+ extern romDecodeStep_Struct gMainWork;
+ extern s8 D_8008D59C;
+ extern u8 *D_8008D5A8;
++#ifdef TARGET_WII
++/* gMainWork.unk42EC and .unk42F8 under other names: one name each, as GCC
++   takes different variables never to overlap (see 80124ED0.c). */
++#define D_8008D59C (*(s8 *)&gMainWork.unk42EC)
++#define D_8008D5A8 gMainWork.unk42F8
++#endif
+ 
+ u8 *romDecodeStep(u32 arg0, u8 *arg1, s32 arg2) {
+     u8 *result;
+diff --git a/src/main/80004310.c b/src/main/80004310.c
+index 8285ed9b5..2cc526d7f 100644
+--- a/src/main/80004310.c
++++ b/src/main/80004310.c
+@@ -1,4 +1,7 @@
+ #include "common.h"
++#ifdef TARGET_WII
++void hh_overlay_loaded(s32 file, u8 *ram, u8 *end);
++#endif
+ 
+ 
+ typedef struct fileQueueLoadList_Struct {
+@@ -289,6 +292,10 @@ s32 fileLoad(s32 file, s32 arg1) {
+     while (p < end) {
+         *p++ = 0;
+     }
++#ifdef TARGET_WII
++    /* A code overlay: its function addresses to the Wii's (hh_stubs.c). */
++    hh_overlay_loaded(file, ram, end);
++#endif
+     return (s32)end;
+ }
+ #undef D_80038FE0
+@@ -430,6 +437,9 @@ s32 fileLoadStep(s32 file, s32 arg1) {
+     while (i--) {
+     }
+     BUSY = 0;
++#ifdef TARGET_WII
++    hh_overlay_loaded(file, RAM, end);
++#endif
+     return (s32)end;
+ }
+ #undef DPRINT
+diff --git a/src/main/8001A490.c b/src/main/8001A490.c
+index e73bc450e..3202a90ba 100644
+--- a/src/main/8001A490.c
++++ b/src/main/8001A490.c
+@@ -253,14 +253,26 @@ void winUpdate(s32 arg0, winUpdate_StructObj **a1) {
+ #undef winUpdate_StructOut
+ #define winUpdate winUpdate__decl
+ 
++#ifdef TARGET_WII
++#define va_arg(ap, type) __builtin_va_arg(ap, type)
++#else
+ #define va_arg(ap, type) (*(type *)((ap = (u8 *)(((u32)ap + 3) & ~3) + 4) - 4))
++#endif
+ 
+ void winSet(u8 arg0, u8 *arg1, ...) {
++#ifdef TARGET_WII
++    __builtin_va_list ap; /* the extra arguments come in registers */
++#else
+     u8 *ap;
++#endif
+     s32 i;
+     u8 c;
+ 
++#ifdef TARGET_WII
++    __builtin_va_start(ap, arg1);
++#else
+     ap = (u8 *)(&arg1 + 1);
++#endif
+     D_8008EEA0[arg0].flag = 1;
+     c = *arg1;
+     if (c != 0) {
+@@ -821,7 +833,11 @@ extern msgPrintf_Ent D_8008EF70__e[];
+ #define ENT D_8008EF70__e
+ 
+ 
++#ifdef TARGET_WII
++#define GETARG(T) __builtin_va_arg(ap, T)
++#else
+ #define GETARG(T) (*(T *)((ap = (u8 *)(((u32)ap + 3) & ~3) + 4) - 4))
++#endif
+ #define CHLOOP(CASEEXTRA, SRCINC) \
+     while (c != 0 && x < 0x101) { \
+         if (c >= 0x20 && c < 0x80) { \
+@@ -853,7 +869,11 @@ s32 msgPrintf(u8 arg0, s16 arg1, s16 arg2, u8 *arg3, ...) {
+     msgPrintf_Ent *e;
+     u16 sp12A;
+     u8 sp129;
++#ifdef TARGET_WII
++    __builtin_va_list ap; /* the extra arguments come in registers */
++#else
+     u8 *ap;
++#endif
+     msgPrintf_Tbl tbl = D_80044548;
+     msgPrintf_S10 s58 = D_80044608;
+     msgPrintf_S8 s50 = D_80044614;
+@@ -869,7 +889,11 @@ s32 msgPrintf(u8 arg0, s16 arg1, s16 arg2, u8 *arg3, ...) {
+     D_80090E4F = 0;
+     sp12A = 0;
+     sp129 = 0;
++#ifdef TARGET_WII
++    __builtin_va_start(ap, arg3);
++#else
+     ap = (u8 *)(&arg3 + 1);
++#endif
+     x = 0;
+     r = 0;
+     if (*arg3 == 0) {
+@@ -1933,10 +1957,18 @@ void dbgTextUpdate(s32 arg0, dbgTextUpdate_StructObject **arg1) {
+ #define D_8004481C D_8004481C__dbgPrintf
+ #define fmtDecimal fmtDecimal__dbgPrintf
+ #define fmtHex fmtHex__dbgPrintf
++#ifdef TARGET_WII
++#define va_arg(ap, type) __builtin_va_arg(ap, type)
++#else
+ #define va_arg(ap, type) (*(type *)((ap = (u8 *)(((u32)ap + 3) & ~3) + 4) - 4))
++#endif
+ void fmtDecimal(s32 arg0, u8 arg1, s8 *arg2);
+ void fmtHex(s32 arg0, u8 arg1, s8 *arg2);
++#ifdef TARGET_WII
++#define va_arg(ap, type) __builtin_va_arg(ap, type)
++#else
+ #define va_arg(ap, type) (*(type *)((ap = (u8 *)(((u32)ap + 3) & ~3) + 4) - 4))
++#endif
+ 
+ 
+ typedef struct dbgPrintf_StructTable {
+@@ -1960,7 +1992,11 @@ void dbgPrintf(u8 arg0, s16 arg1, s16 arg2, u8 *arg3, ...)
+     u8 low;
+     const u8 *src;
+     u8 buf[16];
++#ifdef TARGET_WII
++    __builtin_va_list ap; /* the extra arguments come in registers */
++#else
+     u8 *ap;
++#endif
+     u8 c;
+     u8 index;
+     u8 out;
+@@ -1977,7 +2013,11 @@ void dbgPrintf(u8 arg0, s16 arg1, s16 arg2, u8 *arg3, ...)
+     RECORDS[arg0].x = arg1;
+     RECORDS[arg0].y = arg2;
+     c = *arg3;
++#ifdef TARGET_WII
++    __builtin_va_start(ap, arg3);
++#else
+     ap = (u8 *)(&arg3 + 1);
++#endif
+     index = 0;
+     out = 0;
+     while (c != 0) {
+@@ -2058,7 +2098,11 @@ void dbgPrintf(u8 arg0, s16 arg1, s16 arg2, u8 *arg3, ...)
+ #undef D_8004481C
+ #undef fmtDecimal
+ #undef fmtHex
++#ifdef TARGET_WII
++#define va_arg(ap, type) __builtin_va_arg(ap, type)
++#else
+ #define va_arg(ap, type) (*(type *)((ap = (u8 *)(((u32)ap + 3) & ~3) + 4) - 4))
++#endif
+ 
+ 
+ typedef struct fadeInit_StructDraw {

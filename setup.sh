@@ -82,6 +82,8 @@ case "$1" in
     fb2a62f1625630d6f0beb5fd00a32e12155d50e8) game=rugrats; title="Rugrats: Scavenger Hunt" ;;
     97777ca06f4e8aff8f1e95033cc8d3833be40f76) game=elmola; title="Sesame Street: Elmo's Letter Adventure" ;;
     7195ea96d9fe5de065af61f70d55c92c8ee905e6) game=elmonj; title="Sesame Street: Elmo's Number Journey" ;;
+    94913a07e49005ffd43dfdfa16ff5862bdb93748) game=hwtr; title="Hot Wheels Turbo Racing" ;;
+    16dbc21620b52deab5c5abf8a309ac60adfbee85) game=hh; title="Hybrid Heaven" ;;
     a86af6c2ac9f6d837181f07c0a27f7ee59e7df68)
         why="Turok 2 Rev 1: the port needs the first release (US 1.0, sha1 fb0400f21e3f043939ab56500c7b12a3231006f1)"
         return 1 ;;
@@ -579,6 +581,47 @@ elmonj)
     # Not built: the Wii build compiles its sources and takes the game's data
     # from your ROM at start, at its N64 addresses (wii/elmonj/NOTES.md).
     export ROM="$rom"
+    ;;
+hwtr)
+    d="$root/hwtr-decomp"
+    if [ ! -d "$d/.git" ]; then
+        say "Cloning the decompilation"
+        git clone https://github.com/orymizak/hwtr-decomp.git "$d"
+        git -C "$d" checkout -q -b wii-port e0a474042aaf9e7fbf3fc53fbf45c24f10e5f3dd
+        [ ! -f "$root/wii/hwtr/decomp-wii.patch" ] || git -C "$d" apply "$root/wii/hwtr/decomp-wii.patch"
+    fi
+    if [ ! -f "$d/build/hotwheelsturbo.elf" ]; then
+        say "Building the decompilation from your ROM (a few minutes)"
+        cp "$rom" "$d/baserom.z64"
+        [ -d "$d/.venv" ] || { python3 -m venv "$d/.venv" && "$d/.venv/bin/python" -m pip install -q -r "$d/requirements.txt"; }
+        # Its toolchain target fetches the original compiler (KMC GCC 2.7.2)
+        # and libultra's headers; the build prints OK when the rebuilt ROM
+        # matches yours. The Wii build reads the names and addresses from
+        # the ELF it leaves (wii/hwtr/NOTES.md).
+        (cd "$d" && make toolchain && PYTHON="$d/.venv/bin/python" make split &&
+            PYTHON="$d/.venv/bin/python" make -j"$(nproc)")
+    fi
+    ;;
+hh)
+    d="$root/hh-decomp"
+    if [ ! -d "$d/.git" ]; then
+        say "Cloning the decompilation"
+        git clone https://github.com/southcitycapture/hybridheaven-decomp.git "$d"
+        git -C "$d" checkout -q -b wii-port 5538c992a9d516f720e166720b9c81d93b74d231
+        # The patch also adds src/asm_sdk/rspboot.s, which the decomp's
+        # libultra list names but its repository lacks (wii/hh/NOTES.md).
+        [ ! -f "$root/wii/hh/decomp-wii.patch" ] || git -C "$d" apply "$root/wii/hh/decomp-wii.patch"
+    fi
+    if [ ! -f "$d/build/hybridheaven.elf" ]; then
+        say "Building the decompilation from your ROM (a few minutes)"
+        mkdir -p "$d/baserom"
+        cp "$rom" "$d/baserom/baserom.us.z64"
+        # Its setup fetches the original compilers (IDO, recompiled) and
+        # libultra's source; the build prints OK when the rebuilt ROM
+        # matches yours. The Wii build reads the names and addresses from
+        # the ELF it leaves (wii/hh/NOTES.md).
+        (cd "$d" && tools/setup.sh && . ./env.sh && make setup && make -j"$(nproc)")
+    fi
     ;;
 esac
 
