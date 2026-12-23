@@ -264,6 +264,60 @@ index 8285ed9b5..2cc526d7f 100644
      return (s32)end;
  }
  #undef DPRINT
+diff --git a/src/main/80007BD0.c b/src/main/80007BD0.c
+index ec2b1b741..b798bae51 100644
+--- a/src/main/80007BD0.c
++++ b/src/main/80007BD0.c
+@@ -475,13 +475,23 @@ extern dobjCamScreenDraw_StructGfx *gDisplayListHead;
+ #define GFX2(pkt, a, b) { dobjCamScreenDraw_StructGfx *_g = (dobjCamScreenDraw_StructGfx *)(pkt); _g->w0 = (a); _g->w1 = (u32)(b); }
+ extern s32 gmtxAlloc(void);
+ extern void func_8002A2C8(s32, f32, f32, f32, f32, f32, f32, f32, f32, f32);
++#ifdef TARGET_WII
++/* guOrtho: the N64 passes these three floats as their bits in integer
++   registers; the Wii needs them declared as floats. */
++extern void func_80031F84(s32, f32, f32, f32, f32, f32, f32, f32);
++#else
+ extern void func_80031F84(s32, s32, s32, s32, f32, f32, f32, f32);
++#endif
+ 
+ 
+ typedef struct dobjCamFrustumLookAtDraw_StructIn {
+     s16 a, b, c, d;
+     u8 unk8[0x10];
++#ifdef TARGET_WII
++    f32 v18, v1c, v20;
++#else
+     s32 v18, v1c, v20;
++#endif
+     f32 f24, f28, f2c, f30;
+     f32 f34, f38, f3c, f40, f44, f48, f4c, f50, f54;
+ } dobjCamFrustumLookAtDraw_StructIn;
+@@ -618,7 +628,11 @@ extern dobjCamScreenDraw_StructGfx *gDisplayListHead;
+ 
+ typedef struct {
+     u8 pad[0x18];
++#ifdef TARGET_WII
++    f32 a, b, c;
++#else
+     s32 a, b, c;
++#endif
+     f32 f24, f28, f2c, f30, f34, f38, f3c;
+     s16 s40, s42, s44;
+ } dobjCamFrustumAnglesDraw_Inner;
+@@ -630,7 +644,13 @@ typedef struct {
+ } dobjCamFrustumAnglesDraw_Struct;
+ extern s32 gmtxAlloc();
+ extern void mathMtxRotXYZTrans(s32, f32, f32, f32, s32, s32, s32);
++#ifdef TARGET_WII
++/* guOrtho: the N64 passes these three floats as their bits in integer
++   registers; the Wii needs them declared as floats. */
++extern void func_80031F84(s32, f32, f32, f32, f32, f32, f32, f32);
++#else
+ extern void func_80031F84(s32, s32, s32, s32, f32, f32, f32, f32);
++#endif
+ extern u8 D_800433E0[];
+ 
+ void dobjCamFrustumAnglesDraw(dobjCamFrustumAnglesDraw_Struct *arg0) {
 diff --git a/src/main/8001A490.c b/src/main/8001A490.c
 index e73bc450e..3202a90ba 100644
 --- a/src/main/8001A490.c

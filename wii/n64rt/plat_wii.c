@@ -2891,8 +2891,16 @@ int main(int argc, char **argv) {
         /* The game works out "just pressed" afresh at every retrace, and a
            step only sees the presses from the retrace that started it. So the
            controllers are sampled on those retraces only; otherwise a button
-           first seen on an in-between retrace would be missed. */
+           first seen on an in-between retrace would be missed. That is Harvest
+           Moon 64's (NuSystem) way: a libultra game reads the controllers
+           itself when it wants them, and one with 60 steps a second then got
+           each change up to a step late. N64RT_PADS_EVERY_RETRACE samples
+           them at every retrace. */
+#ifdef N64RT_PADS_EVERY_RETRACE
+        {
+#else
         if (!busy) {
+#endif
             scan_pads();
 #ifdef N64RT_SCREENSHOTS
             test_apply_input();

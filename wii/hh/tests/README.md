@@ -59,10 +59,9 @@ booth is an item box of style 2; walking into it starts the save. Before
 `objTurnToPoint2` as `func_801C4908`, declared with integer parameters,
 and the float wrappers matched declarations by name only (NOTES.md).
 
-On every Hybrid Heaven screenshot in play, the gauge at the top left (a
-ring) is filled blue on the original and empty (black) on the port; too
-small for the scores. Its vertices (`gHudGaugeDialVtx0/1`) and eased value
-are the same on both sides (NOTES.md, Next).
+The gauge at the top left in play had no blue ring on the port until
+2026-12-23 (its camera's projection was empty: NOTES.md, `80007BD0.c`). Too
+small for the scores: look at the picture (`newgame`, frame 3420).
 
 `fightdemo` (2026-12-23): 20/20 (30.9/47.2), log clean; it matches to
 frame 4700 (5-7, but 15.7 at 4350 as the fight fades in), then the fight

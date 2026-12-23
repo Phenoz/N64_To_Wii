@@ -58,6 +58,12 @@ static unsigned frame;
    by 1, so script frames are game time on both sides whatever the frame
    rate. prevFrame is the frame before the latest step. */
 static uint32_t stepAddr;
+/* "clockticks": the script advances by as much as the clock value rose, not
+   by one per controller poll that finds it changed. For a game whose clock
+   variable counts its steps and which, when the emulated CPU is busy, polls
+   less than once a step (Elmo's Letter Adventure under water: 566 steps to
+   440 polls). The port counts at every retrace and ignores the line. */
+static int clockTicks;
 /* "stallclock <n> [from]": from script frame <from> on (loads before it
    keep their exact timing), once the clock value has not changed for n
    controller polls (the game is paused: Banjo-Kazooie stops gGlobalTimer), the script
@@ -158,6 +164,10 @@ static void load_script(void) {
              sscanf(line, "break %x %x %u", &breaks[breakCount].pc, &breaks[breakCount].addr, &breaks[breakCount].value) == 3)) {
             breaks[breakCount].poke = strncmp(line, "breakpoke", 9) == 0;
             breakCount++;
+            continue;
+        }
+        if (strncmp(line, "clockticks", 10) == 0) {
+            clockTicks = 1;
             continue;
         }
         if (sscanf(line, "clockstep %x", &stepAddr) == 1) {
@@ -348,9 +358,12 @@ EXPORT void CALL GetKeys(int control, BUTTONS *keys) {
                 advanced = 1;
             }
         } else if (now != lastRand) {
+            int32_t rose = now - lastRand;
             lastRand = now;
             prevFrame = frame;
-            if (stepAddr) {
+            if (clockTicks) {
+                frame += rose >= 1 && rose <= 30 ? rose : 1;
+            } else if (stepAddr) {
                 uint32_t step = *(const uint32_t *)(ram + (stepAddr & 0x7FFFFC));
                 frame += step >= 1 && step <= 30 ? step : 1;
             } else {
@@ -387,7 +400,7 @@ EXPORT void CALL GetKeys(int control, BUTTONS *keys) {
                 int k;
                 for (k = 0; k < peekCount; k++) {
                     unsigned w;
-                    if (stepAddr || syncMs ? (peeks[k].frame <= prevFrame || peeks[k].frame > frame) : peeks[k].frame != frame) continue;
+                    if (stepAddr || syncMs || clockTicks ? (peeks[k].frame <= prevFrame || peeks[k].frame > frame) : peeks[k].frame != frame) continue;
                     if (peeks[k].chunk) {
                         /* "peeksum": one FNV-1a sum of the 32-bit words per chunk. */
                         unsigned c;
@@ -405,7 +418,7 @@ EXPORT void CALL GetKeys(int control, BUTTONS *keys) {
                     fprintf(stderr, "\n");
                 }
                 for (k = 0; k < pokeCount; k++) {
-                    if (stepAddr || syncMs ? (pokes[k].frame <= prevFrame || pokes[k].frame > frame) : pokes[k].frame != frame) continue;
+                    if (stepAddr || syncMs || clockTicks ? (pokes[k].frame <= prevFrame || pokes[k].frame > frame) : pokes[k].frame != frame) continue;
                     if (pokes[k].ptr) {
                         uint32_t obj = *(const uint32_t *)(ram + (pokes[k].addr & 0x7FFFFC));
                         if ((obj & 0xFF800003u) == 0x80000000u) {
@@ -446,7 +459,7 @@ EXPORT void CALL GetKeys(int control, BUTTONS *keys) {
         if (e->port != control) continue;
         /* With clockstep a step can jump over a short press: it counts if
            its window overlaps the step. */
-        if (stepAddr || syncMs ? (frame < e->frame || prevFrame >= e->frame + e->length)
+        if (stepAddr || syncMs || clockTicks ? (frame < e->frame || prevFrame >= e->frame + e->length)
                      : (frame < e->frame || frame >= e->frame + e->length)) continue;
         if (e->stick) {
             keys->X_AXIS = e->x;

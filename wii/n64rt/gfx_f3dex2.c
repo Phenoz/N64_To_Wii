@@ -1208,6 +1208,20 @@ static void update_draw_state(void) {
         d->alpha_test = 1;
         d->alpha_ref = 1;
     }
+#ifdef N64RT_EDGE_BLEND
+    /* Texture-edge modes: the texel's alpha is the pixel's coverage, which
+       the N64 mixes with what is behind it on the way to the screen. Drawn
+       solid, the filtered colour of the see-through texels shows as an
+       outline (Elmo's Number Journey: hedges edged in blue against the
+       sky). */
+    if ((oml & CVG_X_ALPHA) && d->alpha_test) {
+#ifdef N64RT_EDGE_TRACE
+        static int n;
+        if (n++ < 6) plat_log("EDGE oml %08x ref %d blend %d cc %08x %08x", oml, d->alpha_ref, d->blend, combineHi, combineLo);
+#endif
+        d->blend = 1;
+    }
+#endif
 
     update_mvp();
     d->ortho = (g.mvp[0][3] == 0.0f && g.mvp[1][3] == 0.0f && g.mvp[2][3] == 0.0f);

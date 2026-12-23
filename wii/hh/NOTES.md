@@ -166,6 +166,15 @@ the game calls by address whose source is not built (sqrtf, bzero, the
   stream's flags, the ROM decoder's state, a motion flag, the costume
   code's byte) given one name, as GCC takes different variables never to
   overlap (static_checks two-names; Status).
+- `src/main/80007BD0.c`: the two flat cameras (`dobjCamFrustumLookAtDraw`,
+  `dobjCamFrustumAnglesDraw`) call `guOrtho` as `func_80031F84`, declared
+  with integers for left, right and bottom, and keep those three floats in
+  integer fields: declared as floats. Found 2026-12-23 through the gauge at
+  the top left of the screen in play, whose blue ring was missing: a
+  `N64RT_DL_TRACE` showed its camera's projection all zeros. The float
+  wrappers need the function's body among the game's sources, and guOrtho is
+  the library's; gen_float_wrappers.py now stops on such a declaration
+  (`LIBRARY`). These two calls were the only ones.
 - `src/asm_sdk/rspboot.s`: the stand-in above (not under TARGET_WII: the
   N64 build needs it).
 
@@ -252,11 +261,4 @@ ran the plain game, without scripts or logs.
 
 ## Next
 
-1. The gauge at the top left (a ring with a dial): filled blue on the
-   original, empty (black) on the port, in every screenshot in play. Its
-   dial's vertices (`gHudGaugeDialVtx0/1`, file 8 data at 801817a0 and
-   80181900) and `gHudGaugeEased` are the same on both sides at frame
-   3100 of newgame's inputs, so the difference is in how it is drawn or
-   coloured (`hudGaugeSetColor`: palette colours 0x1C, 5, 3 through
-   `dobjSetPaletteColor`), not in the game's numbers.
-2. The Wii (`wii/HARDWARE-TESTS.md`).
+1. The Wii (`wii/HARDWARE-TESTS.md`).

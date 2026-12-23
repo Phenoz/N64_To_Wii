@@ -1,0 +1,61 @@
+# covers: the snow hill on the snowboard, Cookie Monster in the balloon (level 6, loaded in place of the first)
+clockticks
+press 1400 6 START
+press 1700 6 START
+press 2000 6 START
+# The random numbers set and held until the level has laid out its
+# numbers, so both sides get the same; then the first level's number
+# changed just before it loads.
+poke 1900 80108D20 ffffffff
+poke 1900 8009ed10 0
+poke 1900 8009ed14 0
+poke 1900 8009ed18 0
+poke 1900 80075660 3cf2c10c
+poke 1900 80075664 ffb1e00
+poke 1900 80075668 50ab0493
+poke 1900 8007566c 4e766f77
+poke 1900 80075670 33b4fe37
+poke 1900 80075674 44a0cfc9
+poke 1900 80075678 75c358c0
+poke 1900 8007567c 57eb05b1
+poke 1900 80075680 22831a8
+poke 1900 80075684 1a0ca714
+poke 1900 80075688 7e6a05ce
+poke 1900 8007568c 2263133d
+poke 1900 80075690 5a206c07
+poke 1900 80075694 74d305f4
+poke 1900 80075698 66e94ecb
+poke 1900 8007569c 50f76f91
+poke 1900 800756a0 66cc2bb4
+poke 1900 800756a4 61dc1249
+poke 1900 800756a8 19c665ce
+poke 1900 800756ac 596d9b91
+pokeif 1901 800A7F10 eq 0 8009ed18 0
+pokeif 1950 8012F154 eq 1 8012F154 6
+stick 2700 110 0 70
+press 2815 6 A
+stick 2840 110 70 0
+press 2955 6 A
+stick 2980 110 0 70
+press 3095 6 A
+stick 3120 110 -70 30
+press 3235 6 B
+stick 3260 110 0 -70
+press 3375 6 A
+stick 3400 110 70 40
+press 3515 6 A
+stick 3540 110 -70 0
+press 3655 6 A
+stick 3680 110 0 70
+press 3795 6 B
+shot 2450
+shot 2590
+shot 2730
+shot 2870
+shot 3010
+shot 3150
+shot 3290
+shot 3430
+shot 3570
+shot 3710
+shot 3850

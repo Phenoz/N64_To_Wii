@@ -91,16 +91,15 @@ as of December 2026.
   TV.
 - **Tony Hawk's Pro Skater** ([tests](wii/thps/tests/README.md)): the logos,
   the attract demo, the menus, free skating and the start of a stage match
-  the original, in Dolphin and on a Wii. Some glitches as a stage starts
-  are still being looked at.
+  the original, in Dolphin and on a Wii. The floor that flickered on a Wii is
+  fixed (checked on a TV in Career mode).
 - **Turok 2: Seeds of Evil** ([notes](wii/turok2/NOTES.md)): the intros,
   the attract demo, the menus, a new game, later levels, a boss, saving and
   loading, and two-player split screen match the original, in Dolphin and
   on a Wii. Needs the first US release, not Rev 1.
 - **Hybrid Heaven** ([tests](wii/hh/tests/README.md)): the intro, its demo, a
   new game into play, a Battle Mode fight, and saving and loading at a save
-  point match the original, in Dolphin and on a Wii. The small gauge at the
-  top left is drawn empty where the original fills it blue.
+  point match the original, in Dolphin and on a Wii.
 - **Hot Wheels Turbo Racing** ([tests](wii/hwtr/tests/README.md)): the
   menus, Sign In with the profile saved to the Controller Pak, races for
   one and two players, Practice and the Hot Wheels Cup match the original,
@@ -118,7 +117,8 @@ as of December 2026.
 - **Sesame Street: Elmo's Letter Adventure** ([notes](wii/elmola/NOTES.md))
   and **Elmo's Number Journey** ([notes](wii/elmonj/NOTES.md)): boot and
   walk around their first level, matching the original in Dolphin and on a
-  Wii; the rest is not tested yet.
+  Wii; the other levels load and play in Dolphin, not yet tried on a Wii.
+  Not tested: playing a level to its end.
 
 Only the US versions are supported. Each port exists because a
 decompilation project did the hard part: please credit and support them, and

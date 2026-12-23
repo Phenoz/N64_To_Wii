@@ -90,10 +90,10 @@ RT_OBJS  := $(BUILD)/rt/shim_libultra.o $(BUILD)/rt/gfx_f3dex2.o $(BUILD)/rt/aud
             $(BUILD)/rt/elmonj_stubs.o
 WII_OBJS := $(BUILD)/rt$(VARIANT)/plat_wii.o $(BUILD)/rt$(VARIANT)/gfx_gx.o $(BUILD)/rt$(VARIANT)/dolboot.o \
             $(BUILD)/rt$(VARIANT)/sdmount.o
-WII_CFLAGS = -g -O2 -Wall $(WII_EXTRA) -DN64RT_GAME='"elmonj"' $(MACHDEP) -I$(DEVKITPRO)/libogc/include -I$(RT)
+WII_CFLAGS = -g -O2 -Wall $(WII_EXTRA) -DN64RT_GAME='"elmonj"' -DN64RT_PADS_EVERY_RETRACE $(MACHDEP) -I$(DEVKITPRO)/libogc/include -I$(RT)
 # The main loop's step count: the test clock (game.conf).
 TICK_ADDR := 0x80106C7C
-RT_DEFS := -DN64RT_GAME_ENTRY=elmonj_entry -DN64RT_AUDIO_CLASSIC -DN64RT_VI_SIZE -DN64RT_CONT_EVENT_ONLY -DN64RT_TLUT_ANY_FORMAT $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
+RT_DEFS := -DN64RT_GAME_ENTRY=elmonj_entry -DN64RT_AUDIO_CLASSIC -DN64RT_VI_SIZE -DN64RT_CONT_EVENT_ONLY -DN64RT_TLUT_ANY_FORMAT -DN64RT_EDGE_BLEND $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
 
 LDFLAGS := -g $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map -L$(DEVKITPRO)/libogc/lib/wii
 LIBS    := -lwiiuse -lbte -lfat -logc -lm -lc -lm

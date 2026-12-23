@@ -53,6 +53,8 @@ Problems: a photo of the screen and `sd:/n64wii/<game>/n64rt-log.txt`.
 
 ## Hybrid Heaven: float wrappers and saving (2026-12-23)
 
+- [ ] The gauge at the top left in play has its blue ring (missing before
+  the build of 2026-12-23 afternoon; matches the original in Dolphin).
 - [x] 22 more calls convert floats passed as integer bits (calls through
   an address name: the save point's walk-in, effect spawns, a camera
   move, the item icon's screen position), and `savepoint`, `loadsave`,
@@ -481,6 +483,10 @@ Never run on a Wii.
       in Dolphin until a calling-convention fix), music and speech?
       (2026-12-14, third batch: ROM on the card; `boot` and `walk` pass against the
       original, with sound.)
+- [ ] The seven other levels (2026-12-23, Dolphin only so far): `moon`,
+      `space`, `undersea`, `reef`, `cornmaze`, `pogo`, `ringtoss`. Speed,
+      sound, and the edges of hedges and corn against the sky (now blended:
+      no coloured outline).
 
 ## Elmo's Number Journey (`elmonj`), new 2026-12-11
 
@@ -490,6 +496,8 @@ matching the original (NOTES.md). Never run on a Wii.
 - [x] `hw-test.sh net elmonj boot`: needs the ROM on the Wii's card first,
       `sd:/n64wii/elmonj/elmonj.z64` (USA, SHA-1 7195ea96...).
       (2026-12-14, third batch: ROM on the card; `boot` and `walk` pass, with sound.)
+- [ ] The seven other levels (2026-12-23, Dolphin only so far): `jetski`,
+      `snowboard`, `hedgemaze`, `castle`, `park`, `bumpercars`, `machine`.
 
 ## Rugrats: Scavenger Hunt (`rugrats`), new 2026-12-12
 

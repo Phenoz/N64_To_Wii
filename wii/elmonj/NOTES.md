@@ -13,9 +13,14 @@ Boots in Dolphin through the logos and the title, START through the level
 menu into the first level (Sesame Street, Elmo, the Count, the balloons).
 `tests/boot.txt` (Letter Adventure's presses) passes: log clean, median
 difference 3.4; the highest, 18.8 at frame 1000, is a logo fade the port
-runs a little ahead in, as in Letter Adventure. Not tried yet: the number
-games themselves, speech against the original's sound, saving, the real
-Wii.
+runs a little ahead in, as in Letter Adventure. `boot`
+and `walk` pass on the Wii too (2026-12-14).
+
+2026-12-23: the other seven levels tried in Dolphin (tests/README.md): all
+load, draw and play as the original; how, and the two runtime changes that
+came of it: Letter Adventure's NOTES.md. Not tried yet: a level played to
+its end, speech against the original's sound, saving, and those levels on
+the real Wii.
 
 ## How it is built
 

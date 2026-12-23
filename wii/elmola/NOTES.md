@@ -15,8 +15,32 @@ Boots in Dolphin through the logos and the title, START through the level
 menu into the first level (Sesame Street, Elmo, Big Bird, the balloons).
 `tests/boot.txt` passes: log clean, median difference 3.5, every frame of
 the menu and the level under 7. The highest, 18.8 at frame 1000, is a logo
-fade the port runs a little ahead in. Not tried yet: the letter games
-themselves, speech against the original's sound, saving, the real Wii.
+fade the port runs a little ahead in. `boot` and `walk` pass on the Wii
+too (2026-12-14).
+
+2026-12-23: the other seven levels tried in Dolphin (tests/README.md): all
+load, draw and play as the original. With the street (level 2) those are all
+the levels the loader knows. Not tried yet: a level played to its end,
+speech against the original's sound, saving, and those levels on the real
+Wii.
+
+Going straight to a level: the menu sets the level number (`D_8012EFD0`)
+to 2 about six steps before `func_80018A60` loads it, so
+`pokeif 1950 8012EFD0 eq 2 8012EFD0 <level in hex>` swaps in another
+(Number Journey: `D_8012F154`, first level 1, `func_80019470`).
+
+Two runtime changes came of it (both games; build options so far, the
+other games are as they were):
+- `N64RT_PADS_EVERY_RETRACE` (plat_wii.c): the controllers are sampled at
+  every retrace. The runtime did so at every second one, which Harvest Moon
+  64 needs; a game with 60 steps a second got each change up to a step
+  late.
+- `N64RT_EDGE_BLEND` (gfx_f3dex2.c): cut-out textures (`CVG_X_ALPHA`) are
+  mixed with what is behind them by their alpha, as the N64's coverage does.
+  These games use an alpha threshold of 1 there, so every filtered edge
+  texel was drawn solid, and the hedges had a blue outline against the sky.
+  Found by drawing the original with `REF_GFX=angrylion`; the usual
+  reference (Glide64) draws those textures blocky, which the N64 does not.
 
 ## How it is built
 

@@ -32,7 +32,10 @@ N64 build's symbol table, when exactly one function with a body here has
 that address (overlays share addresses). Hybrid Heaven calls many functions
 by their address name, `func_801C4908` for `objTurnToPoint2`: matched by
 name only, the save point's walk-in passed the booth's position as integer
-bits and the hero never reached it (wii/hh/NOTES.md).
+bits and the hero never reached it (wii/hh/NOTES.md). Also stops when such a
+name is one of the library's matrix functions (LIBRARY) declared with other
+float parameters: those have no body here to wrap, and Hybrid Heaven's
+guOrtho, called as func_80031F84, made an empty projection.
 """
 import collections
 import re
@@ -136,6 +139,27 @@ if aliases_file:
     for name, ds in decls.items():
         if any(d[3] for d in ds) and name in sym_addr:
             by_addr[sym_addr[name]].add(name)
+
+# libultra's functions with float parameters (gu.h; "i" also for pointers).
+LIBRARY = {"guOrtho": "ifffffff", "guOrthoF": "ifffffff", "guPerspective": "iifffff", "guPerspectiveF": "iifffff",
+           "guFrustum": "ifffffff", "guFrustumF": "ifffffff", "guLookAt": "ifffffffff", "guLookAtF": "ifffffffff",
+           "guRotate": "iffff", "guRotateF": "iffff", "guScale": "ifff", "guScaleF": "ifff",
+           "guTranslate": "ifff", "guTranslateF": "ifff", "guRotateRPY": "ifff", "guRotateRPYF": "ifff",
+           "guAlign": "iffff", "guAlignF": "iffff", "guPosition": "ifffffff", "guPositionF": "ifffffff",
+           "sinf": "f", "cosf": "f", "sqrtf": "f"}
+if aliases_file:
+    lib_addr = {sym_addr[f]: f for f in LIBRARY if f in sym_addr}
+    wrong = []
+    for fn, ds in decls.items():
+        base = fn.split("__")[0] if renames and not fn.startswith("_") else fn
+        lib = lib_addr.get(sym_addr.get(fn, sym_addr.get(base, -1)))
+        for src, _, params, body, _, _ in ds if lib else []:
+            got = "".join("i" if k == "p" else k for k in params)
+            if params and not body and any(a != b for a, b in zip(got, LIBRARY[lib])):
+                wrong.append(f"  {src}: {base} is {lib}({LIBRARY[lib]}), declared ({got})")
+    if wrong:
+        sys.exit("gen_float_wrappers: library functions declared with other float parameters "
+                 "(correct them under TARGET_WII):\n" + "\n".join(sorted(set(wrong))))
 
 wrappers, mk, n = [], [], 0
 TYPES = {"p": "void *", "i": "s32", "f": "f32", "d": "f64", "v": "void"}
