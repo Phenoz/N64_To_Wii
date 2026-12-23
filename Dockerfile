@@ -15,7 +15,7 @@ COPY --from=devkitpro /opt/devkitpro /opt/devkitpro
 ENV DEVKITPRO=/opt/devkitpro DEVKITPPC=/opt/devkitpro/devkitPPC
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        git make gcc g++ cpp python3 python3-venv python3-pip wget curl \
+        git make patch gcc g++ cpp python3 python3-venv python3-pip wget curl \
         ca-certificates xz-utils bzip2 file binutils-mips-linux-gnu \
         gcc-mips-linux-gnu clang libpcre2-dev pkg-config xxd \
     && rm -rf /var/lib/apt/lists/*

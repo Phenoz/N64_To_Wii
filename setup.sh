@@ -37,7 +37,7 @@
 # it byte for byte, and the Wii build is compiled from that source tree.
 #
 # Needs Ubuntu 24.04 or newer, or Debian 13 (or the Docker image: Dockerfile)
-# with git, make, gcc, g++, python3 (3.12 or newer), python3-venv, wget,
+# with git, make, patch, gcc, g++, python3 (3.12 or newer), python3-venv, wget,
 # curl, xxd; Banjo-Kazooie also Rust (cargo). Snowboard Kids' clang 18, Banjo's
 # MIPS gcc and Diddy Kong Racing's PCRE2 headers are unpacked here when the
 # system has none (with apt download). Everything else is fetched or built

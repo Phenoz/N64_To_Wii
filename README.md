@@ -191,10 +191,15 @@ work, so running it again (after adding a ROM, or to update: `--pull always`
 fetches the newest image first) only builds what changed; `docker volume rm n64towii` deletes it. On a Mac with an Apple chip
 it runs under emulation, more slowly.
 
+Some steps print nothing for several minutes (Hybrid Heaven and Snowboard Kids
+the longest); let it run. If it says it found no ROMs although the folder has
+them, Docker cannot see that folder: Ubuntu's snap version of Docker only sees
+folders inside your home folder, so move the ROMs there.
+
 ### On Linux, without Docker
 
 Ubuntu 24.04 or newer, or Debian 13 (other distributions need small changes
-to `setup.sh`; Docker avoids them). Needs `git`, `make`, `gcc`, `g++`,
+to `setup.sh`; Docker avoids them). Needs `git`, `make`, `patch`, `gcc`, `g++`,
 `python3` (3.12 or newer) with `venv`, `wget`, `curl` and `xxd`; Banjo-Kazooie also
 needs Rust (`cargo`). Everything else (devkitPPC and libogc,
 MIPS binutils, the compilers each decompilation was matched with, Python

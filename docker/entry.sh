@@ -10,6 +10,12 @@
 set -euo pipefail
 
 [ -d /roms ] || { echo 'Mount your ROM folder at /roms:  -v "<folder>":/roms'; exit 1; }
+if [ -z "$(ls -A /roms)" ]; then
+    echo "The ROM folder looks empty from inside Docker. If it is not, Docker cannot"
+    echo "see it: Ubuntu's snap version of Docker only sees folders inside your home"
+    echo "folder, so move the ROMs there and run this again."
+    exit 1
+fi
 
 # This image's scripts and sources over the work copy; the decompilations and
 # builds already in it stay.
