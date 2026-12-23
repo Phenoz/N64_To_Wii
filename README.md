@@ -97,9 +97,10 @@ as of December 2026.
   the attract demo, the menus, a new game, later levels, a boss, saving and
   loading, and two-player split screen match the original, in Dolphin and
   on a Wii. Needs the first US release, not Rev 1.
-- **Hybrid Heaven** ([notes](wii/hh/NOTES.md)): the intro, the demo, a new
-  game into play and a Battle Mode fight match the original, in Dolphin and
-  on a Wii. Saving at a save point is not tested yet.
+- **Hybrid Heaven** ([tests](wii/hh/tests/README.md)): the intro, its demo, a
+  new game into play, a Battle Mode fight, and saving and loading at a save
+  point match the original, in Dolphin and on a Wii. The small gauge at the
+  top left is drawn empty where the original fills it blue.
 - **Hot Wheels Turbo Racing** ([tests](wii/hwtr/tests/README.md)): the
   menus, Sign In with the profile saved to the Controller Pak, races for
   one and two players, Practice and the Hot Wheels Cup match the original,
