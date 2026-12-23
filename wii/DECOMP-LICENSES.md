@@ -20,6 +20,8 @@ than the patch are n64toWii's own, under the MIT licence.
 | Goemon's Great Adventure | [PandaPandel/Goemons-Great-Adventure-Decomp](https://github.com/PandaPandel/Goemons-Great-Adventure-Decomp) | CC0 1.0 | CC0 1.0 |
 | Tony Hawk's Pro Skater | [andrewnakas/thps64](https://github.com/andrewnakas/thps64) | CC0 1.0 | CC0 1.0 |
 | Turok 2: Seeds of Evil | [mgrz18/turok2-decomp](https://github.com/mgrz18/turok2-decomp) | CC0 1.0 | CC0 1.0 |
+| Hybrid Heaven | [southcitycapture/hybridheaven-decomp](https://github.com/southcitycapture/hybridheaven-decomp) | CC0 1.0 | CC0 1.0 |
+| Hot Wheels Turbo Racing | [orymizak/hwtr-decomp](https://github.com/orymizak/hwtr-decomp) | MIT | MIT, notice below |
 | Jeopardy! | [TheGh0stShip/Jeopardy-N64](https://github.com/TheGh0stShip/Jeopardy-N64) | none published | shared with the author's permission (2026-12-10) |
 | Wheel of Fortune | [TheGh0stShip/Wheel-of-Fortune-N64](https://github.com/TheGh0stShip/Wheel-of-Fortune-N64) | none published | shared with the author's permission (2026-12-10) |
 | Rugrats: Scavenger Hunt | [TheGh0stShip/Rugrats-Scavenger-Hunt](https://github.com/TheGh0stShip/Rugrats-Scavenger-Hunt) | none published | shared with the author's permission (2026-12-10) |
@@ -65,6 +67,32 @@ SOFTWARE.
 MIT License
 
 Copyright (c) 2022 Ryan Dwyer
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Hot Wheels Turbo Racing decompilation (wii/hwtr/decomp-wii.patch)
+
+```
+MIT License
+
+Copyright (c) 2026 HWTR-R contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

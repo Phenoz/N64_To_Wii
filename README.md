@@ -30,6 +30,8 @@ More games are in progress and will be added once their decompilations' authors 
 | Perfect Dark | **Playable, with issues** | [n64decomp/perfect_dark](https://github.com/n64decomp/perfect_dark) |
 | Tony Hawk's Pro Skater | **Runs its tests on a Wii** | [andrewnakas/thps64](https://github.com/andrewnakas/thps64) |
 | Turok 2: Seeds of Evil | **Runs its tests on a Wii** | [mgrz18/turok2-decomp](https://github.com/mgrz18/turok2-decomp) |
+| Hybrid Heaven | **Runs its tests on a Wii** | [southcitycapture/hybridheaven-decomp](https://github.com/southcitycapture/hybridheaven-decomp) |
+| Hot Wheels Turbo Racing | **Runs its tests on a Wii** | [orymizak/hwtr-decomp](https://github.com/orymizak/hwtr-decomp) |
 | Jeopardy! | **Runs its tests on a Wii** | [TheGh0stShip/Jeopardy-N64](https://github.com/TheGh0stShip/Jeopardy-N64) |
 | Wheel of Fortune | **Runs its tests on a Wii** | [TheGh0stShip/Wheel-of-Fortune-N64](https://github.com/TheGh0stShip/Wheel-of-Fortune-N64) |
 | Rugrats: Scavenger Hunt | **Runs its tests on a Wii** | [TheGh0stShip/Rugrats-Scavenger-Hunt](https://github.com/TheGh0stShip/Rugrats-Scavenger-Hunt) |
@@ -92,11 +94,20 @@ as of December 2026.
   the original, in Dolphin and on a Wii. Some glitches as a stage starts
   are still being looked at.
 - **Turok 2: Seeds of Evil** ([notes](wii/turok2/NOTES.md)): the intros,
-  the attract demo, the menus and the start of a new game match the
-  original, in Dolphin and on a Wii. Needs the first US release, not Rev 1.
+  the attract demo, the menus, a new game, later levels, a boss, saving and
+  loading, and two-player split screen match the original, in Dolphin and
+  on a Wii. Needs the first US release, not Rev 1.
+- **Hybrid Heaven** ([notes](wii/hh/NOTES.md)): the intro, the demo, a new
+  game into play and a Battle Mode fight match the original, in Dolphin and
+  on a Wii. Saving at a save point is not tested yet.
+- **Hot Wheels Turbo Racing** ([tests](wii/hwtr/tests/README.md)): the
+  menus, Sign In with the profile saved to the Controller Pak, races for
+  one and two players, Practice and the Hot Wheels Cup match the original,
+  in Dolphin and on a Wii. After the first bumps, a race's other cars go
+  their own way.
 - **Jeopardy!** ([tests](wii/jeopardy/tests/README.md)): a whole show (the
   rounds, Daily Doubles, Final Jeopardy! and the champion) matches the
-  original, in Dolphin and on a Wii. Two human players are not tested yet.
+  original, in Dolphin and on a Wii, with two and three human players too.
 - **Wheel of Fortune** ([tests](wii/wof/tests/README.md)): from the logos to
   the credits (rounds, the bonus round, two players, the options) matches
   the original, in Dolphin and on a Wii.
@@ -134,6 +145,8 @@ To build a game you supply your own dump of the cartridge as a big-endian
 | Goemon's Great Adventure (USA) | `9f9e860816f9e2a68bb5f4f56086e0c7450c64d7` |
 | Tony Hawk's Pro Skater (USA, Rev 1) | `4900b6c92fb8df1765e91e891dccc525bb102fe1` |
 | Turok 2: Seeds of Evil (USA) | `fb0400f21e3f043939ab56500c7b12a3231006f1` |
+| Hybrid Heaven (USA) | `16dbc21620b52deab5c5abf8a309ac60adfbee85` |
+| Hot Wheels Turbo Racing (USA) | `94913a07e49005ffd43dfdfa16ff5862bdb93748` |
 | Jeopardy! (USA) | `c5bcf3eff6bcdd9e7846ce5fd5db3095db9c58ed` |
 | Wheel of Fortune (USA) | `b51b28660699bf029f862f51c319a5962fe9de9b` |
 | Rugrats: Scavenger Hunt (USA) | `fb2a62f1625630d6f0beb5fd00a32e12155d50e8` |
@@ -208,8 +221,8 @@ make -C wii/launcher package
 ```
 
 The game folders are `hm64`, `sk1`, `sk2`, `pw64`, `dkr`, `pd`, `bk`, `bt1`,
-`bt2`, `gga`, `thps`, `turok2`, `jeopardy`, `wof`, `rugrats`, `elmola` and
-`elmonj`.
+`bt2`, `gga`, `thps`, `turok2`, `hh`, `hwtr`, `jeopardy`, `wof`, `rugrats`,
+`elmola` and `elmonj`.
 
 ## Installing on a Wii
 
