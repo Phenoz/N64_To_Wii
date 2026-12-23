@@ -179,6 +179,15 @@ N64 address).
 - param-type (72 → 1): float/integer mismatches are wrapped by
   gen_float_wrappers.py `--renames` (103 wrappers, also under the renamed
   names `f__caller`); the one left passes -1 to an s16, harmless.
+  2026-12-23: 22 more, found by `--aliases` (the N64 build's symbol table):
+  calls through an address name (`func_801C4908`, `D_80130E34`,
+  `D_801CE1C8`) whose definition has another name (`objTurnToPoint2`,
+  `camProjectScreen`, `efSpawn`). Matched by name only, they had no
+  wrapper, and neither the check nor the generator saw them. The save
+  point's walk-in turned the hero toward the booth with its position
+  passed as integer bits: he stopped in the doorway and the save never
+  came (tests/README.md). Now 125 wrappers. static_checks.py's param-type
+  still matches by name (or `__asm__` label) only.
 - no-return (51): harmless. No caller reads these; the two used through
   tables are mid-routines, which are `void` (`GObjProc`).
 - arg-count (166): calls that pass fewer arguments than the function takes,
@@ -202,17 +211,52 @@ N64 address).
   `-fno-aggressive-loop-optimizations`, which covers loops), placement (3,
   `__osPfsInodeCache*`).
 
+## Save points (2026-12-23, tests `savepoint` and `loadsave`)
+
+The game saves only in a save point's booth: an item box of style 2,
+which the hero walks into (`playerCheckNearItem`, then `savePoint*` in
+file 56). A box's style is the high half of its room placement's word
+0x18 (`itemObjSpawnBox`'s last argument; word 0x14 holds its id and
+item). The first save point is in room 10 (id 0x8002), then rooms 15, 17,
+40, 46, 50 and on; a new game starts in room 0. The current room is the
+u16 at gGameWork+0x2E (`D_801BBC1E`), written once a room has loaded; a
+change is requested with `roomRequestChange` (gGameWork+4, the room to
+go to). Cutscenes exit to `gDemoExitRooms[demo]`.
+
+## The crash in the title's fight demo (2026-12-23, test `fightdemo`)
+
+Left alone, the title plays the intro movie, comes back, and plays a
+recorded fight; the game crashed as that fight began (DSI, PC 0x81610010,
+on the Wii and in Dolphin alike). battleCreateCpuObjects (80228C20.c)
+gives each enemy's AI descriptors by address; for enemy 0x29 the decomp
+writes them `obj049WaitCueCamLine208 + 0xDC`: file 15's function that
+starts nearby, while in a fight file 12 is loaded there and has the
+descriptors. The Wii added the offset to its own copy of the function, and
+an object got PowerPC instructions as its routines.
+
+- hh_fix.py turns "a function's name declared as data, plus an offset"
+  into the N64 address. Also `fxPoolType20Step + 0x30/0x50/0x60`
+  (8021D8D0.c: file 57's motions at a fight's end) and eight in the
+  cutscene files 35, 36 and 39 (already right through the linker).
+- Enemy 0xF5's start routine is called `demoSoundInitHook`, a cutscene
+  function at the same address: the Makefile gives that call its address
+  name, as the other enemies' have. No test has this enemy.
+- How they were found: relocations against functions with an offset
+  (`readelf -r`), and names one overlay uses from another that is never
+  loaded with it (file 11 from 15, 56 and 100).
+
+The release and the test build now have a link directory each
+(build/link, build/link-test): with one for both, a test build made right
+after the release was the release again, and a card's batch of 2026-12-23
+ran the plain game, without scripts or logs.
+
 ## Next
 
-1. A save from the game and loading it (`pak from newgame`-style: a test
-   that saves, then one that starts from its pak). The game saves only at
-   save points (file 56's `savePoint*`, an item box of style 2); a walk
-   from the corridor (2026-12-22) reached the room with the ladder, and
-   where the first save point is is not known yet. 2026-12-22: walking
-   straight ahead (stick up) from the corridor ends at a ladder (the
-   hero at x -300, z -466); held up there, he climbs partway and comes
-   back down again and again (the camera swaps as he climbs). The only
-   item box spawned on the way is style 1 (an item, not a save point).
-   Room objects place boxes with `obj042SpawnItemBox` (file 8,
-   80138F60.c: position in tenths, style in the low half of word 0x14).
+1. The gauge at the top left (a ring with a dial): filled blue on the
+   original, empty (black) on the port, in every screenshot in play. Its
+   dial's vertices (`gHudGaugeDialVtx0/1`, file 8 data at 801817a0 and
+   80181900) and `gHudGaugeEased` are the same on both sides at frame
+   3100 of newgame's inputs, so the difference is in how it is drawn or
+   coloured (`hudGaugeSetColor`: palette colours 0x1C, 5, 3 through
+   `dobjSetPaletteColor`), not in the game's numbers.
 2. The Wii (`wii/HARDWARE-TESTS.md`).

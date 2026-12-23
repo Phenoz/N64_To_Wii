@@ -1,0 +1,26 @@
+# covers: loading a save from the title menu: start-up with the pak savepoint ends with (its save in room 10, AREA 2-1), the title, CONTINUE (the stick down), DATA LOAD, the location, Load this play data? Yes, Load completed, the Rumble Pak notice, the game back at the save point (room 10)
+# The title menu takes the stick (not the D-pad). Frames are game frames
+# (30 a second). Run savepoint first (its pak).
+pak from savepoint
+press 1800 6 START
+stick 1880 8 0 -80
+press 1950 6 A
+press 2100 6 A
+press 2250 6 A
+press 2400 6 A
+press 2650 6 A
+press 2900 6 A
+shot 1850
+shot 1900
+shot 1960
+shot 2150
+shot 2300
+shot 2450
+shot 2700
+shot 2850
+shot 2950
+shot 3100
+shot 3300
+shot 3500
+shot 3700
+peek 3700 801bbc1c 1

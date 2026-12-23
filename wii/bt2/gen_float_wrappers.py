@@ -25,6 +25,14 @@ a declaration of `<f>` (Hybrid Heaven's decomp renames each function's
 callees, `#define f f__caller`, and its linker script ties the names to one
 address). The wrapper replaces only the renamed name. Also takes
 `<word>_<Capital...>` for a type (its struct names, `<function>_Struct`).
+
+--aliases <readelf -s output>: a declared name with no definition (after
+--renames) is a declaration of the function defined at its address in the
+N64 build's symbol table, when exactly one function with a body here has
+that address (overlays share addresses). Hybrid Heaven calls many functions
+by their address name, `func_801C4908` for `objTurnToPoint2`: matched by
+name only, the save point's walk-in passed the booth's position as integer
+bits and the hero never reached it (wii/hh/NOTES.md).
 """
 import collections
 import re
@@ -33,7 +41,12 @@ import sys
 
 argv = sys.argv[1:]
 extra = renames = False
-while argv[:1] in (["--extra"], ["--renames"]):
+aliases_file = None
+while argv[:1] in (["--extra"], ["--renames"], ["--aliases"]):
+    if argv[0] == "--aliases":
+        aliases_file = argv[1]
+        argv = argv[2:]
+        continue
     extra |= argv[0] == "--extra"
     renames |= argv[0] == "--renames"
     argv = argv[1:]
@@ -112,6 +125,18 @@ for src in sources:
         decls[fn].append((src, kind(ret) if ret.strip() != "void" else "v", [kind(p) for p in ps], end == "{",
                           ret.strip(), name))
 
+# --aliases: each function or untyped symbol's address in the N64 build.
+sym_addr = {}
+if aliases_file:
+    for line in open(aliases_file):
+        f = line.split()
+        if len(f) >= 8 and f[3] in ("FUNC", "NOTYPE") and re.fullmatch(r"[0-9a-fA-F]{8}", f[1]):
+            sym_addr.setdefault(f[7], int(f[1], 16))
+    by_addr = collections.defaultdict(set)  # address -> functions defined (with a body) here
+    for name, ds in decls.items():
+        if any(d[3] for d in ds) and name in sym_addr:
+            by_addr[sym_addr[name]].add(name)
+
 wrappers, mk, n = [], [], 0
 TYPES = {"p": "void *", "i": "s32", "f": "f32", "d": "f64", "v": "void"}
 for fn, ds in sorted(decls.items()):
@@ -121,6 +146,12 @@ for fn, ds in sorted(decls.items()):
         base = fn[:len(fn) - len(fn.lstrip("_"))] + fn.lstrip("_").split("__")[0]
         defs = [d for d in decls.get(base, []) if d[3]]
         renamed = True
+    if not defs and aliases_file:
+        base = fn[:len(fn) - len(fn.lstrip("_"))] + fn.lstrip("_").split("__")[0] if renames else fn
+        owners = by_addr.get(sym_addr.get(fn, sym_addr.get(base, -1)), set())
+        if len(owners) == 1:
+            defs = [d for d in decls[next(iter(owners))] if d[3]]
+            renamed = True
     if len(defs) != 1:
         continue
     dsrc, dret, dparams, _, _, dname = defs[0]

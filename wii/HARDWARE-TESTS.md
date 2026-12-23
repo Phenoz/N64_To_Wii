@@ -51,6 +51,24 @@ Problems: a photo of the screen and `sd:/n64wii/<game>/n64rt-log.txt`.
   (2026-12-22: all pass. Sign In's moving background is a few frames
   further on than in Dolphin, 33 against 12 at its worst: timing.)
 
+## Hybrid Heaven: float wrappers and saving (2026-12-23)
+
+- [x] 22 more calls convert floats passed as integer bits (calls through
+  an address name: the save point's walk-in, effect spawns, a camera
+  move, the item icon's screen position), and `savepoint`, `loadsave`,
+  `newgame`, `battle`, `fightdemo` on the Wii. (2026-12-23, second card:
+  all five run to the end, logs clean; saving and loading match the
+  original at every screenshot. In `battle` the punch at 3350 does 5
+  damage, 3 in Dolphin: another random number. The first card had the
+  release as its test program, so nothing ran; `prepare` now checks.)
+- [ ] By hand: walk into a save booth (the first is in Dr. Bross's lab,
+  area 2), save, power off, Continue and load it.
+- [x] The title left alone crashed as the recorded fight after the intro
+  movie began (seen on the Wii twice, 2026-12-23; fixed): `fightdemo`
+  plays that fight on the Wii as in Dolphin, to its last screenshot.
+- [ ] By hand: leave it on the title for 15 minutes (movie, title, fight,
+  title), and see that it goes on.
+
 ## Tony Hawk's two players (2026-12-19)
 
 - [x] `wii/tools/hw-test.sh net thps twoplayer`: split screen in the

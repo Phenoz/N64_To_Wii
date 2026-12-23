@@ -23,6 +23,11 @@ VARIANT := -test
 WII_EXTRA += -DN64RT_SCREENSHOTS
 endif
 TARGET  := hh-wii$(VARIANT)$(if $(STACKCHECK),-stackcheck)
+# What is made from the list of linked objects, which differ between the
+# release and the test build: with one directory for both, whichever was
+# built second linked the first one's objects (a card's "test" programs
+# were the release, 2026-12-23).
+LNK     := $(BUILD)/link$(VARIANT)
 
 SHELL   := /bin/bash
 .DEFAULT_GOAL := all
@@ -84,9 +89,9 @@ $(BUILD)/cast_index.tsv: ../tools/cast_calls.py $(addprefix $(DECOMP)/,$(GAME_SR
 	@cd $(DECOMP) && python3 $(CURDIR)/../tools/cast_calls.py index $(CURDIR)/$@ $(GAME_SRCS)
 -include $(BUILD)/wrappers.mk
 $(shell sed -n 's/: WRAPDEFS.*//p' $(BUILD)/wrappers.mk 2>/dev/null | LC_ALL=C sort -u): $(BUILD)/wrappers.mk
-$(BUILD)/wrappers.mk $(BUILD)/wrappers.c &: ../bt2/gen_float_wrappers.py $(addprefix $(DECOMP)/,$(GAME_SRCS))
+$(BUILD)/wrappers.mk $(BUILD)/wrappers.c &: ../bt2/gen_float_wrappers.py $(addprefix $(DECOMP)/,$(GAME_SRCS)) $(BUILD)/n64_readelf.txt
 	@mkdir -p $(BUILD)
-	cd $(DECOMP) && python3 $(CURDIR)/../bt2/gen_float_wrappers.py --extra --renames $(DECOMP) $(CURDIR)/$(BUILD)/wrappers.c \
+	cd $(DECOMP) && python3 $(CURDIR)/../bt2/gen_float_wrappers.py --extra --renames --aliases $(CURDIR)/$(BUILD)/n64_readelf.txt $(DECOMP) $(CURDIR)/$(BUILD)/wrappers.c \
 	  $(CURDIR)/$(BUILD)/wrappers.mk $(BUILD) $(CC) -w $(SDK_INCS) $(N64_DEFS) -- $(GAME_SRCS)
 $(BUILD)/wrappers.o: $(BUILD)/wrappers.c
 	@$(CC) $(MACHDEP) -O2 -c $< -o $@
@@ -136,23 +141,24 @@ $(BUILD)/n64_readelf.txt $(BUILD)/n64_sections.txt &: $(N64_ELF)
 # The objects as linked: each overlay's copy of a name other overlays in
 # its slot also define, renamed (hh_ovl_objs.py).
 # And their statics, set to their first values at each load of the overlay.
-$(BUILD)/link_objs.txt $(BUILD)/ovl_defs.txt $(BUILD)/ovl_statics.c &: $(OBJS) hh_ovl_objs.py $(BUILD)/n64_sections.txt
-	python3 hh_ovl_objs.py $(BUILD)/n64_sections.txt $(BUILD)/ren $(BUILD)/link_objs.txt $(BUILD)/ovl_defs.txt \
-	  $(BUILD)/ovl_statics.c $(OBJS)
-$(BUILD)/ovl_statics.o: $(BUILD)/ovl_statics.c
+$(LNK)/link_objs.txt $(LNK)/ovl_defs.txt $(LNK)/ovl_statics.c &: $(OBJS) hh_ovl_objs.py $(BUILD)/n64_sections.txt
+	@mkdir -p $(LNK)
+	python3 hh_ovl_objs.py $(BUILD)/n64_sections.txt $(LNK)/ren $(LNK)/link_objs.txt $(LNK)/ovl_defs.txt \
+	  $(LNK)/ovl_statics.c $(OBJS)
+$(LNK)/ovl_statics.o: $(LNK)/ovl_statics.c
 	@$(CC) $(MACHDEP) -O2 -c $< -o $@
 
-$(TARGET).elf: $(BUILD)/link_objs.txt $(BUILD)/syms.ld $(BUILD)/layout.ld $(BUILD)/layout.o $(BUILD)/tramp.o $(BUILD)/ovl_statics.o
-	$(CC) $(LDFLAGS) @$(BUILD)/link_objs.txt $(BUILD)/layout.o $(BUILD)/tramp.o $(BUILD)/ovl_statics.o $(BUILD)/syms.ld \
+$(TARGET).elf: $(LNK)/link_objs.txt $(LNK)/syms.ld $(BUILD)/layout.ld $(BUILD)/layout.o $(LNK)/tramp.o $(LNK)/ovl_statics.o
+	$(CC) $(LDFLAGS) @$(LNK)/link_objs.txt $(BUILD)/layout.o $(LNK)/tramp.o $(LNK)/ovl_statics.o $(LNK)/syms.ld \
 	  -specs=$(BUILD)/layout.specs \
 	  $(LIBS) -o $@
 	elf2dol $@ $(TARGET).dol
 
-$(BUILD)/syms.ld $(BUILD)/tramp.c &: $(BUILD)/link_objs.txt gen_syms.py $(BUILD)/n64_readelf.txt $(BUILD)/n64_sections.txt
-	$(NM) -u $$(cat $(BUILD)/link_objs.txt) | awk 'NF==2{print $$2}' | LC_ALL=C sort -u > $(BUILD)/undefined.txt
-	$(NM) -g --defined-only $$(cat $(BUILD)/link_objs.txt) | awk 'NF==3{print $$3}' | LC_ALL=C sort -u > $(BUILD)/defined.txt
-	python3 gen_syms.py $(BUILD)/n64_readelf.txt $(BUILD)/n64_sections.txt $(BUILD)/undefined.txt $(BUILD)/defined.txt \
-	  $(BUILD)/ovl_defs.txt $(BUILD)/syms.ld $(BUILD)/tramp.c
+$(LNK)/syms.ld $(LNK)/tramp.c &: $(LNK)/link_objs.txt gen_syms.py $(BUILD)/n64_readelf.txt $(BUILD)/n64_sections.txt
+	$(NM) -u $$(cat $(LNK)/link_objs.txt) | awk 'NF==2{print $$2}' | LC_ALL=C sort -u > $(LNK)/undefined.txt
+	$(NM) -g --defined-only $$(cat $(LNK)/link_objs.txt) | awk 'NF==3{print $$3}' | LC_ALL=C sort -u > $(LNK)/defined.txt
+	python3 gen_syms.py $(BUILD)/n64_readelf.txt $(BUILD)/n64_sections.txt $(LNK)/undefined.txt $(LNK)/defined.txt \
+	  $(LNK)/ovl_defs.txt $(LNK)/syms.ld $(LNK)/tramp.c
 
 $(BUILD)/layout.ld $(BUILD)/layout.c &: $(GAME_OBJS) $(RT)/gen_layout.py $(BUILD)/n64_readelf.txt
 	python3 $(RT)/gen_layout.py $(BUILD)/n64_readelf.txt $(BUILD)/layout.ld $(BUILD)/layout.c $(N64_FIXED_RANGES) \
@@ -161,16 +167,16 @@ $(BUILD)/layout.ld $(BUILD)/layout.c &: $(GAME_OBJS) $(RT)/gen_layout.py $(BUILD
 
 $(BUILD)/layout.o: $(BUILD)/layout.c
 	@$(CC) $(MACHDEP) -O2 -c $< -o $@
-$(BUILD)/tramp.o: $(BUILD)/tramp.c
+$(LNK)/tramp.o: $(LNK)/tramp.c
 	@$(CC) $(MACHDEP) -O2 -c $< -o $@
 
 # Each file goes through hh_fix.py (GCC's reading of some IDO C), then
 # unpin.py (MIPS register pins and empty asm
 # barriers). The game's main is hh_main (the Wii program has a main).
-$(BUILD)/game/%.o: $(DECOMP)/%.c hh_fix.py argfix.txt ../tools/unpin.py ../tools/cast_calls.py $(BUILD)/cast_index.tsv ../tools/sp_frame.py
+$(BUILD)/game/%.o: $(DECOMP)/%.c hh_fix.py argfix.txt $(BUILD)/n64_readelf.txt ../tools/unpin.py ../tools/cast_calls.py $(BUILD)/cast_index.tsv ../tools/sp_frame.py
 	@mkdir -p $(dir $@)
 	@echo CC $*.c
-	@python3 hh_fix.py $< $(BUILD)/game/$*.fixed.c
+	@python3 hh_fix.py $< $(BUILD)/game/$*.fixed.c $(BUILD)/n64_readelf.txt
 	@python3 ../tools/unpin.py $(BUILD)/game/$*.fixed.c $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/cast_calls.py rewrite $(BUILD)/cast_index.tsv $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/sp_frame.py $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
@@ -181,6 +187,12 @@ $(BUILD)/rt/shim_libultra.o $(BUILD)/rt/gfx_f3dex2.o $(BUILD)/rt/audio_naudio.o 
 	@mkdir -p $(dir $@)
 	@echo CC $*.c
 	@$(CC) $(RT_CFLAGS) $(RT_EXTRA) -Wall $(RT_DEFS) -I$(RT) -c $< -o $@
+
+# Enemy 0xF5's start routine, called by its address as the other enemies'
+# are (func_8038XXXX, whichever enemy file is loaded there). The decomp names
+# this one after a cutscene function at the same address (file 100), which
+# the link would take.
+$(BUILD)/game/src/file011/80228C20.o: SDK_INCS += -DdemoSoundInitHook=func_8038D7D4
 
 $(BUILD)/ultra/gu/%.o: $(ULTRALIB)/src/gu/%.c
 	@mkdir -p $(dir $@)

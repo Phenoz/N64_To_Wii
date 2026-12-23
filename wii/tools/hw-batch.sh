@@ -80,6 +80,10 @@ prepare)
         fi
         make -C "$wii/$g" SHOTS=1 -j"$(nproc)" >/dev/null
         elf="$(sed -n 's/^test_elf=//p' "$conf")"
+        # The release under the test's name ran the plain game on the Wii, no
+        # script and no log (Hybrid Heaven, 2026-12-23): only the test build
+        # has the screenshot code.
+        grep -aq IMGEND "$wii/$g/${elf%.elf}.dol" || { echo "$g: ${elf%.elf}.dol is not a test build"; exit 1; }
         mkdir -p "$sd/n64wii/$g-test"
         cp "$wii/$g/${elf%.elf}.dol" "$sd/n64wii/$g-test/boot.dol"
         for t in "${tests[@]}"; do

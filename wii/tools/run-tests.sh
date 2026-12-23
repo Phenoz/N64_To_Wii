@@ -205,6 +205,16 @@ for t in "${tests[@]}"; do
               [ -z "$pakfrom" ] || echo "# pak: $(md5sum <"$src/ref/pak.mpk" 2>/dev/null | cut -c1-32)")"
     # (and when a test with a pak has no stored pak: one cached from before
     # the runner stored them)
+    # The same run made for another results directory (wii/out/<game>/ for a
+    # Wii batch or a strict pass): copied, script.txt (written last) last.
+    other="$wii/out/$game/$t/ref"
+    if [ $portonly = 0 ] && [ "$other" != "$t_out/ref" ] &&
+        [ "$refkey" != "$(cat "$t_out/ref/script.txt" 2>/dev/null)" ] &&
+        [ "$refkey" = "$(cat "$other/script.txt" 2>/dev/null)" ]; then
+        rm -rf "$t_out/ref"
+        mkdir -p "$t_out/ref"
+        cp -p "$other"/* "$t_out/ref/" && rm -f "$t_out/ref/script.txt" && cp -p "$other/script.txt" "$t_out/ref/"
+    fi
     if [ $portonly = 0 ] && { [ "$refkey" != "$(cat "$t_out/ref/script.txt" 2>/dev/null)" ] ||
                                { grep -q '^pak' "$script" && [ ! -f "$t_out/ref/pak.mpk" ]; }; }; then
         rm -f "$t_out"/ref/ref-*.png "$t_out/ref/script.txt"

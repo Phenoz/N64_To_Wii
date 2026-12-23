@@ -1,0 +1,45 @@
+# covers: a save at a save point: New Game as in newgame, the opening cutscene's exit room set to room 10 (the first with a save point), walking into the booth, its doors, the close-up, Save play data? Yes, the Controller Pak notice, the location (the first), Saving current play data here? Yes, Save completed (AREA 2-1), the Rumble Pak notice, back to play
+# The title menu takes the stick (not the D-pad). Frames are game frames
+# (30 a second). The game starts in room 0, ten rooms short of the first
+# save point: the opening cutscene (demo 0) exits to the room in
+# gDemoExitRooms[0], set to 10 here (demo 1 exits there in the game) on both
+# sides before START skips it. The booth (an item box of style 2, id 0x8002)
+# is ahead and to the right of where the hero comes in; walking into it
+# starts the save. The port loads the booth's files faster, so it runs a
+# few frames ahead from there (the presses land while each screen is up on
+# both sides).
+pak
+press 1800 6 START
+press 1900 6 A
+press 2000 6 A
+press 2100 6 A
+press 2250 6 A
+press 2400 6 A
+press 2550 6 A
+press 2750 6 START
+poke 2900 gDemoExitRooms 0000000a
+press 2950 6 START
+press 3150 6 START
+press 3350 6 START
+stick 3450 100 6 80
+press 3900 6 A
+press 4500 6 A
+press 4900 6 A
+press 5300 6 A
+press 5700 6 A
+press 6200 6 A
+shot 1850
+shot 2050
+shot 2500
+shot 3000
+shot 3500
+shot 3800
+shot 3950
+shot 4100
+shot 4550
+shot 4850
+shot 5100
+shot 5350
+shot 5650
+shot 6100
+shot 6900

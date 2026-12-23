@@ -13,7 +13,14 @@ shared rewrites (../tools/unpin.py, cast_calls.py, sp_frame.py).
   float then arrives as a double in the same float register, which a float
   parameter reads the same.
 
-Usage: hh_fix.py <in.c> <out.c>
+- A function's name declared as data and used with an offset
+  (`extern u8 obj049WaitCueCamLine208[]; ... obj049WaitCueCamLine208 + 0xDC`):
+  the decomp's way to write an address of whatever overlay is loaded there
+  (here enemy data of file 12), named after a function another overlay has
+  nearby. The Wii has that function elsewhere, and the offset led into its
+  code: the N64 address itself.
+
+Usage: hh_fix.py <in.c> <out.c> <readelf -s of the decomp's ELF>
 """
 import glob
 import os
@@ -21,7 +28,7 @@ import os
 import re
 import sys
 
-src, dst = sys.argv[1:3]
+src, dst, syms = sys.argv[1:4]
 text = open(src, encoding="utf-8", errors="surrogateescape").read()
 
 text = re.sub(r"\b(0[xX][0-9A-Fa-f]*[eE])([+-])(?=\s*(?:0[xX])?[0-9])", r"\1 \2", text)
@@ -325,6 +332,20 @@ if hoist:
     inc = list(re.finditer(r"(?m)^[ \t]*#[ \t]*include[^\n]*\n", text))
     at = inc[-1].end() if inc else 0
     text = text[:at] + "\n".join(hoist) + "\n" + text[at:]
+
+as_data = {m[1] for m in re.finditer(r"(?m)^[ \t]*extern[ \t]+(?:const[ \t]+)?[us]8[ \t]+([A-Za-z_]\w*)[ \t]*\[[ \t]*\][ \t]*;", text)}
+as_data = {n for n in as_data if re.search(r"(?<![\w.>&])" + n + r"[ \t]*\+[ \t]*(?:0[xX][0-9A-Fa-f]+|[0-9]+)\b", text)}
+if as_data:
+    func = {}
+    for l in open(syms):
+        q = l.split()
+        if len(q) >= 8 and q[3] == "FUNC" and q[7] in as_data:
+            func[q[7]] = int(q[1], 16)
+    for n, a in sorted(func.items()):
+        def at(m):
+            return f"((u8 *)0x{a + int(m[1], 0):08X} /* {n} + {m[1]} */)"
+        text, k = re.subn(r"(?<![\w.>&])" + n + r"[ \t]*\+[ \t]*(0[xX][0-9A-Fa-f]+|[0-9]+)\b", at, text)
+        sys.stderr.write(f"hh_fix: {src}: {k} addresses given as {n} + an offset\n")
 open(dst, "w", encoding="utf-8", errors="surrogateescape").write(text)
 if changed:
     sys.stderr.write(f"hh_fix: {src}: {changed} calls with another argument count than their prototype\n")

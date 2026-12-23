@@ -7,6 +7,9 @@
 | demofine | the demo's opening static, every 5 frames (2360-2460) |
 | newgame | New Game, Game Start, the game note created on the Controller Pak, the Rumble Pak notice, the opening cutscene skipped with START, play, the pause menu |
 | battle | Battle Mode, Creature Battle, 5 Matches without a pak (default data), the first match: walking up to the creature, the fight, the move menu |
+| savepoint | a save at the first save point: New Game, the opening cutscene sent on to room 10 (its exit room poked on both sides), walking into the booth, Save play data? Yes, the location, Save completed (AREA 2-1), the Rumble Pak notice, back to play |
+| loadsave | the pak `savepoint` ends with: CONTINUE on the title, DATA LOAD, Load this play data? Yes, Load completed, the area's title card, the hero stepping out of the booth in room 10 |
+| fightdemo | the recorded fight the title plays after the intro movie (skipped with START): the attack menu, combos, a throw, steps, in room 0xDA; crashed at its start until 2026-12-23 |
 
 The reference runs use mupen64plus's interpreter, the Expansion Pak off,
 one count per instruction and angrylion-rdp-plus (game.conf `ref_set`,
@@ -46,4 +49,26 @@ pitch and level (per band within a few points); the windows' match is
 0.25-0.99, lowest where the presses' sounds fall at slightly different
 moments.
 
-Not covered yet: a save made in the game and loading it.
+`savepoint` and `loadsave` (2026-12-23): 15/15 (3.4/6.1) and 13/13
+(3.1/6.1), logs clean, matching at every screenshot. The first save point
+is in room 10 and the game starts in room 0; the opening cutscene (demo 0)
+exits to the room in `gDemoExitRooms[0]`, which `savepoint` sets to 10 on
+both sides while it plays (demo 1 exits to room 10 in the game). The
+booth is an item box of style 2; walking into it starts the save. Before
+2026-12-23 the hero stopped in its doorway on the port: the walk-in calls
+`objTurnToPoint2` as `func_801C4908`, declared with integer parameters,
+and the float wrappers matched declarations by name only (NOTES.md).
+
+On every Hybrid Heaven screenshot in play, the gauge at the top left (a
+ring) is filled blue on the original and empty (black) on the port; too
+small for the scores. Its vertices (`gHudGaugeDialVtx0/1`) and eased value
+are the same on both sides (NOTES.md, Next).
+
+`fightdemo` (2026-12-23): 20/20 (30.9/47.2), log clean; it matches to
+frame 4700 (5-7, but 15.7 at 4350 as the fight fades in), then the fight
+goes another way. The random seed (`gGameWork` + 0x2A, randInt) is 0 on
+both as the fight loads and gives the same numbers, about one a frame, but
+the port is two draws ahead from the start (it begins drawing two frames
+sooner), and the first result that differs, around 4740, sends the
+recorded presses into another fight. From there only that it plays on is
+checked. Enemy 0xF5, whose start routine was also wrong, is in no test.
