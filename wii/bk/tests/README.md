@@ -24,7 +24,10 @@ main loops. Every run starts without save data.
 | Saves | loading a saved game back | | not yet |
 
 The pause menu stops `gGlobalTimer`, so `save` counts the frames it spends
-there by retraces (`stallclock`, PORTING.md step 4). Shots stop before the
+there by retraces (`stallclock`, PORTING.md step 4). It stays
+there for over ten seconds: until 2026-12-24 the runtime's freeze detector
+watched only that clock and stopped a game left paused for ten seconds
+("The game stopped responding"); now new frames count as well. Shots stop before the
 attract demo after SAVE AND QUIT, which resets the clock (demo.c).
 
 Known differences: the port runs at a different number of main loops per

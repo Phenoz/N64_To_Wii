@@ -122,10 +122,12 @@ $(BUILD)/tramp.o: $(BUILD)/tramp.c
 # MIPS register pinning (`register s32 i __asm__("$3")`, there to match the
 # original allocation) is stripped; NOTES.md lists the files where two
 # variables share a register.
-$(BUILD)/game/%.o: $(DECOMP)/%.c
+# (shift_count.py: shift counts past 31, as MIPS reads them)
+$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/shift_count.py
 	@mkdir -p $(dir $@)
 	@echo CC $*.c
 	@sed -E 's/__asm__ ?\("\$$[a-z0-9]+"\)//g' $< | \
+	  python3 $(abspath ../tools/shift_count.py) - - | \
 	  $(CC) $(N64_CFLAGS) $(if $(STACKCHECK),-fstack-protector-all) -I$(dir $<) -fdata-sections -mno-sdata \
 	  -x c -c - -o $(abspath $@)
 

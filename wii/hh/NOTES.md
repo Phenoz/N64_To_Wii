@@ -266,8 +266,9 @@ Battle Mode's Creature Battle: `1 << (id + 0x18)` and the like into six bytes,
 counts from 32. MIPS reads those as 0 up; the PowerPC gave 0, so only
 creatures 0-7 were ever recorded. `wii/tools/shift_count.py`, last in the
 compile rule, masks all counts. Checked by running the compiled function's
-code for ids 0-47 (before: 0-7; now: all but 38, which the game leaves out);
-no test wins a story fight yet. A save made before keeps its gaps: a creature
+code for ids 0-47 (before: 0-7; now: all but 38, which the game leaves out)
+and in the game: test `winfight` makes the title's recorded fight one of the
+story's and wins it against creature 11; both sides set the same bit. A save made before keeps its gaps: a creature
 beaten again is recorded.
 
 ## Next

@@ -144,13 +144,15 @@ $(BUILD)/tramp.o: $(BUILD)/tramp.c
 # (guScaleF in guScale's unit): renamed in that unit.
 game_incs = $(if $(filter src/lib%,$(1)),$(SDK_INCS),$(if $(call below_lib,$(1)),$(SDK_INCS) -DGAME_SDK,-I$(DECOMP)/include))
 below_lib = $(shell a=$(1); a=$${a##*func_}; a=$${a%.c}; [[ "$$a" < "8004C500" ]] && echo y)
-$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/unpin.py static_gu.py ../tools/cast_calls.py $(BUILD)/cast_index.tsv ../tools/sp_frame.py
+# (shift_count.py: shift counts past 31, as MIPS reads them)
+$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/unpin.py static_gu.py ../tools/cast_calls.py $(BUILD)/cast_index.tsv ../tools/sp_frame.py ../tools/shift_count.py
 	@mkdir -p $(dir $@)
 	@echo CC $*.c
 	@python3 ../tools/unpin.py $< $(BUILD)/game/$*.unpinned.c
 	@python3 static_gu.py $< $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/cast_calls.py rewrite $(BUILD)/cast_index.tsv $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/sp_frame.py $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
+	@python3 ../tools/shift_count.py $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@$(CC) $(N64_BASE) $(call game_incs,$*.c) $(N64_DEFS) $(WRAPDEFS) $(if $(STACKCHECK),-fstack-protector-all) -I$(dir $<) \
 	  -fdata-sections -mno-sdata -c $(BUILD)/game/$*.unpinned.c -o $(abspath $@)
 

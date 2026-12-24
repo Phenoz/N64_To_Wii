@@ -81,3 +81,10 @@ Reported from a real Wii:
   input. The menu now has its own display buffer and the retrace never waits
   for a copy in progress. Not reproducible in Dolphin (it shows the menu
   either way); to be confirmed on the Wii.
+
+The race in `race-1p` depends on the length of the loading before it: a
+build whose unpacking code is a few instructions slower starts the race a
+frame or so apart, so the script's fixed presses steer the rider elsewhere
+(the scores of 2026-12-24, 9.4 / 28.1 to 12.0 / 49.0, came with the shift
+masks; the same build without them and with 8 no-ops in the unpacking loop
+moved as much). Judge it by the menus and the start, not by the race's score.

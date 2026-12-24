@@ -120,10 +120,12 @@ $(BUILD)/rom_fixups.o: $(BUILD)/rom_fixups.c $(RT)/romfix.h
 	@echo CC rom_fixups.c
 	@$(CC) $(N64_CFLAGS) -I$(RT) -c $< -o $@
 
-$(BUILD)/game/%.o: $(DECOMP)/%.c
+# (shift_count.py: shift counts past 31, as MIPS reads them)
+$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/shift_count.py
 	@mkdir -p $(dir $@)
 	@echo CC $*.c
-	@cd $(DECOMP) && $(CC) $(N64_CFLAGS) -c $*.c -o $(abspath $@)
+	@cd $(DECOMP) && { echo '#line 1 "$*.c"'; python3 $(abspath ../tools/shift_count.py) $*.c -; } | \
+	  $(CC) $(N64_CFLAGS) -I$(dir $*) -x c -c - -o $(abspath $@)
 
 $(BUILD)/gu/%.o: $(DECOMP)/lib/libultra/src/gu/%.c
 	@mkdir -p $(dir $@)

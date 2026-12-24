@@ -138,12 +138,14 @@ $(BUILD)/tramp.o: $(BUILD)/tramp.c
 
 # Each game file goes through unpin.py first (MIPS register pins and empty
 # asm barriers), then the call and stack-frame rewrites above.
-$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/unpin.py ../tools/cast_calls.py $(BUILD)/cast_index.tsv ../tools/sp_frame.py
+# (shift_count.py: shift counts past 31, as MIPS reads them)
+$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/unpin.py ../tools/cast_calls.py $(BUILD)/cast_index.tsv ../tools/sp_frame.py ../tools/shift_count.py
 	@mkdir -p $(dir $@)
 	@echo CC $*.c
 	@python3 ../tools/unpin.py $< $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/cast_calls.py rewrite $(BUILD)/cast_index.tsv $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/sp_frame.py $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
+	@python3 ../tools/shift_count.py $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@$(CC) $(N64_BASE) $(N64_DEFS) $(WRAPDEFS) $(if $(STACKCHECK),-fstack-protector-all) -I$(dir $<) \
 	  -fdata-sections -mno-sdata -c $(BUILD)/game/$*.unpinned.c -o $(abspath $@)
 

@@ -380,6 +380,7 @@ static OSMesg viMsg;
 static u32 viRetraceCount = 1, viCounter;
 static void *viCurrent, *viNext;
 static volatile int viSwapPending;
+unsigned int n64rt_frames_shown; /* for the freeze detector (plat_wii.c) */
 static unsigned int statRetraces, statGfxTasks, statSwaps, statRomReads, statRomBytes;
 
 /* Weak: a game that builds libultra's own table (vitbl.c, for
@@ -501,6 +502,7 @@ static int copy_swapped_frame(int wait) {
         plat_unlock(lock);
         n64rt_gfx_swap(wait);
         statSwaps++;
+        n64rt_frames_shown++;
         lock = plat_lock();
         swapCopy = 0;
         plat_waitq_wake_all(swapCopyQueue);

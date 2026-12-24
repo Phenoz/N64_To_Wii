@@ -10,6 +10,7 @@
 | savepoint | a save at the first save point: New Game, the opening cutscene sent on to room 10 (its exit room poked on both sides), walking into the booth, Save play data? Yes, the location, Save completed (AREA 2-1), the Rumble Pak notice, back to play |
 | loadsave | the pak `savepoint` ends with: CONTINUE on the title, DATA LOAD, Load this play data? Yes, Load completed, the area's title card, the hero stepping out of the booth in room 10 |
 | fightdemo | the recorded fight the title plays after the intro movie (skipped with START): the attack menu, combos, a throw, steps, in room 0xDA; crashed at its start until 2026-12-23 |
+| winfight | the same fight as one of the story's, won against creature 11 (health poked to 0): the creature recorded for Battle Mode, on both sides (peeks) |
 
 The reference runs use mupen64plus's interpreter, the Expansion Pak off,
 one count per instruction and angrylion-rdp-plus (game.conf `ref_set`,

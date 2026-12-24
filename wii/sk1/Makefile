@@ -120,11 +120,13 @@ $(BUILD)/n64_syms.ld: $(OBJS) gen_n64_syms.py $(DECOMP)/build/snowboardkids.elf
 # game's character set). After preprocessing, the decomp's explicit ".bss" and
 # ".data" section markers are stripped so that -fdata-sections gives every variable a
 # section of its own for gen_layout.py to place at its N64 address.
-$(BUILD)/game/%.o: $(DECOMP)/%.c
+# (shift_count.py: shift counts past 31, as MIPS reads them)
+$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/shift_count.py
 	@mkdir -p $(dir $@)
 	@echo CC $*.c
 	@cd $(DECOMP) && $(PYTHON) tools/textconv.py tools/charmap.txt $*.c /dev/stdout \
 	    --small-charmap tools/charmap.small.txt --version us | \
+	  python3 $(abspath ../tools/shift_count.py) - - | \
 	  $(CC) $(N64_CFLAGS) -Dmain=sk1_main -I$(dir $*) -E -x c - | \
 	  sed -E 's/__asm__ ?\("\$$?[a-z0-9]+"\)//g; s/__asm__ volatile ?\("" *: *: *: *[^)]*\)/(void)0/g; s/__attribute__ ?\(\(section ?\("\.(bss|data)"\)\)\)//g; s/section ?\("\.(bss|data)"\) *, *//g; s/ *, *section ?\("\.(bss|data)"\)//g' | \
 	  $(CC) $(N64_CFLAGS) -fdata-sections -mno-sdata -x cpp-output -c - -o $(abspath $@)

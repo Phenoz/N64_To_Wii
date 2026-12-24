@@ -157,10 +157,12 @@ $(GAME_SRCS:%.c=$(BUILD)/game/%.o): tlb_vars.py tlb_vars.txt ovl_sections.py
 # Explicit section markers are stripped after preprocessing, so that
 # -fdata-sections gives every variable a section of its own for
 # gen_layout.py.
-$(BUILD)/game/%.o: $(DECOMP)/%.c
+# (shift_count.py: shift counts past 31, as MIPS reads them)
+$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/shift_count.py
 	@mkdir -p $(dir $@)
 	@echo CC $*.c
-	@cd $(DECOMP) && $(CC) $(N64_CFLAGS) $(GAME_DEBUG) -Dmain=gga_main -I$(dir $*) -E $*.c | \
+	@cd $(DECOMP) && { echo '#line 1 "$*.c"'; python3 $(abspath ../tools/shift_count.py) $*.c -; } | \
+	  $(CC) $(N64_CFLAGS) $(GAME_DEBUG) -Dmain=gga_main -I$(dir $*) -E -x c - | \
 	  sed -E 's/__asm__ ?\("\$$?[a-z0-9]+"\)//g; s/__attribute__ ?\(\(section ?\("\.(bss|data)"\)\)\)//g' | \
 	  python3 $(abspath tlb_vars.py) $(abspath tlb_vars.txt) | \
 	  $(CC) $(N64_CFLAGS) -fdata-sections -mno-sdata -x cpp-output -c - -o $(abspath $@)

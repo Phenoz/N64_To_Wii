@@ -134,12 +134,14 @@ $(BUILD)/rt/code_table.o: $(BUILD)/code_table.c
 # empty asm barriers and the VM text section dropped). Explicit section
 # markers are stripped after preprocessing, so that -fdata-sections gives
 # every variable a section of its own for gen_layout.py.
-$(BUILD)/game/%.o: $(DECOMP)/%.c
+# (shift_count.py: shift counts past 31, as MIPS reads them)
+$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/shift_count.py
 	@mkdir -p $(dir $@) $(dir $(BUILD)/host/$*)
 	@echo CC $*.c
 	@python3 $(DECOMP)/port/tools/hostify.py $< $(BUILD)/host/$*.c
-	@cd $(DECOMP) && $(CC) $(N64_CFLAGS) $(GAME_DEBUG) -I$(dir $*) -MMD -MF $(abspath $(BUILD))/game/$*.d -MT $(abspath $@) \
-	  -E $(abspath $(BUILD))/host/$*.c | \
+	@cd $(DECOMP) && { echo '#line 1 "$(abspath $(BUILD))/host/$*.c"'; python3 $(abspath ../tools/shift_count.py) $(abspath $(BUILD))/host/$*.c -; } | \
+	  $(CC) $(N64_CFLAGS) $(GAME_DEBUG) -I$(dir $*) -MMD -MF $(abspath $(BUILD))/game/$*.d -MT $(abspath $@) \
+	  -E -x c - | \
 	  sed -E 's/__attribute__ ?\(\(section ?\("\.[a-z_.]+"\)\)\)//g' | \
 	  $(CC) $(N64_CFLAGS) -fdata-sections -mno-sdata -x cpp-output -c - -o $(abspath $@)
 

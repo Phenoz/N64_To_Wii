@@ -14,7 +14,7 @@ Problems: a photo of the screen and `sd:/n64wii/<game>/n64rt-log.txt`.
 - [ ] Diddy Kong Racing: with enough balloons Taj offers his challenge once,
   and his menu has it afterwards; a world key's scene plays once.
 - [ ] Hybrid Heaven: a creature beaten in the story appears in Battle Mode's
-  Creature Battle after saving (new kinds; no test wins a fight).
+  Creature Battle after saving (new kinds; `winfight` checks the record).
 
 ## Perfect Dark's light glare (2026-12-23)
 
@@ -700,6 +700,9 @@ with clean logs (`wii/bk/tests/README.md`); saving is untested.
 - [ ] A new game: the opening cutscenes, Banjo's house, Spiral Mountain.
       Are Banjo, Kazooie and the other characters drawn (they once went
       missing in Dolphin)? Do the music and voices play?
+- [ ] The pause menu left open for more than ten seconds: builds before
+      2026-12-24 stopped there with "The game stopped responding" (the `save`
+      test covers it in Dolphin).
 - [ ] Walking and jumping: does Banjo control normally, at a steady speed?
 - [ ] (Build of 2026-12-01 11:20.) Pause with Start: is the scene still
       visible behind the menu (it was black before this build)? Is the

@@ -140,10 +140,12 @@ $(BUILD)/tramp.o: $(BUILD)/tramp.c
 
 # Each file goes through unpin.py first (MIPS register pins, empty asm
 # barriers and .set directives mean nothing on the Wii).
-$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/unpin.py
+# (shift_count.py: shift counts past 31, as MIPS reads them)
+$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/unpin.py ../tools/shift_count.py
 	@mkdir -p $(dir $@)
 	@echo CC $*.c
 	@python3 ../tools/unpin.py $< $(BUILD)/game/$*.unpinned.c
+	@python3 ../tools/shift_count.py $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@$(if $(filter $*.c,$(CXX_SRCS)),$(CXX) $(N64_CXXFLAGS) -x c++,$(CC) $(N64_CFLAGS) $(WRAPDEFS)) $(if $(STACKCHECK),-fstack-protector-all) \
 	  -I$(dir $<) -fdata-sections -mno-sdata -c $(BUILD)/game/$*.unpinned.c -o $@
 

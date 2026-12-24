@@ -2399,15 +2399,21 @@ static void run_menu(void) {
 
 /* The game calls its random number generator at least once per logic step,
    so if that state stops changing while retraces keep coming, the game
-   thread is stuck. Report what is known and show it. */
+   thread is stuck. Report what is known and show it.
+   A new frame on the screen counts too: Banjo-Kazooie's clock stands still
+   in its pause menu, which took a game left paused for 10 s for a frozen
+   one (found 2026-12-24). */
 extern unsigned int plat_gfx_hang_count(void);
+extern unsigned int n64rt_frames_shown;
 static int lastRandState;
+static unsigned int lastFramesShown;
 
 static void stall_watchdog(void) {
     int i;
     totalRetraces++;
-    if (n64rt_rand_state != lastRandState) {
+    if (n64rt_rand_state != lastRandState || n64rt_frames_shown != lastFramesShown) {
         lastRandState = n64rt_rand_state;
+        lastFramesShown = n64rt_frames_shown;
         stallRetraces = 0;
         return;
     }

@@ -152,12 +152,14 @@ $(BUILD)/tramp.o: $(BUILD)/tramp.c
 # (`extern u8 gKeyboardText`) and used as a 20-byte buffer; GCC took
 # strlen(&gKeyboardText) to be 0, so each letter typed replaced the name
 # (Register_PressKey: "AB" came out "B").
-$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/unpin.py ../tools/cast_calls.py $(BUILD)/cast_index.tsv ../tools/sp_frame.py
+# (shift_count.py: shift counts past 31, as MIPS reads them)
+$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/unpin.py ../tools/cast_calls.py $(BUILD)/cast_index.tsv ../tools/sp_frame.py ../tools/shift_count.py
 	@mkdir -p $(dir $@)
 	@echo CC $*.c
 	@python3 ../tools/unpin.py $< $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/cast_calls.py rewrite $(BUILD)/cast_index.tsv $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/sp_frame.py $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
+	@python3 ../tools/shift_count.py $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@$(CC) $(N64_BASE) $(SDK_INCS) $(N64_DEFS) $(WRAPDEFS) $(if $(filter src/boot,$*),-Dmain=hwtr_main) \
 	  $(if $(STACKCHECK),-fstack-protector-all) -fno-builtin-strlen -I$(dir $<) -fdata-sections -mno-sdata -c $(BUILD)/game/$*.unpinned.c -o $(abspath $@)
 

@@ -1,0 +1,82 @@
+# covers: a creature fight won, and the creature recorded for Battle Mode (battleSaveResults): the title's recorded fight, made one of the story's (gGameWork+0x2C, 0xF there), its creature number set to 11 and its health to 0; gBattleModeRecord logged on both sides
+# The last byte of the word at 8017dd7c is creatures 8-15: 08 after the
+# win. The port left it 0 until 2026-12-24 (1 << (id + 0x18), counts from 32:
+# wii/tools/shift_count.py). Health at 0 before the fight has fully started
+# stops the original.
+press 2700 6 START
+pokeb 4395 801bc76d 0b
+pokeb 4396 801bbc1d 00
+pokeb 4900 801bc3da 00
+pokeb 4900 801bc3db 00
+pokeb 4910 801bc3da 00
+pokeb 4910 801bc3db 00
+pokeb 4920 801bc3da 00
+pokeb 4920 801bc3db 00
+pokeb 4930 801bc3da 00
+pokeb 4930 801bc3db 00
+pokeb 4940 801bc3da 00
+pokeb 4940 801bc3db 00
+pokeb 4950 801bc3da 00
+pokeb 4950 801bc3db 00
+pokeb 4960 801bc3da 00
+pokeb 4960 801bc3db 00
+pokeb 4970 801bc3da 00
+pokeb 4970 801bc3db 00
+pokeb 4980 801bc3da 00
+pokeb 4980 801bc3db 00
+pokeb 4990 801bc3da 00
+pokeb 4990 801bc3db 00
+pokeb 5000 801bc3da 00
+pokeb 5000 801bc3db 00
+pokeb 5010 801bc3da 00
+pokeb 5010 801bc3db 00
+pokeb 5020 801bc3da 00
+pokeb 5020 801bc3db 00
+pokeb 5030 801bc3da 00
+pokeb 5030 801bc3db 00
+pokeb 5040 801bc3da 00
+pokeb 5040 801bc3db 00
+pokeb 5050 801bc3da 00
+pokeb 5050 801bc3db 00
+pokeb 5060 801bc3da 00
+pokeb 5060 801bc3db 00
+pokeb 5070 801bc3da 00
+pokeb 5070 801bc3db 00
+pokeb 5080 801bc3da 00
+pokeb 5080 801bc3db 00
+pokeb 5090 801bc3da 00
+pokeb 5090 801bc3db 00
+pokeb 5100 801bc3da 00
+pokeb 5100 801bc3db 00
+pokeb 5110 801bc3da 00
+pokeb 5110 801bc3db 00
+pokeb 5120 801bc3da 00
+pokeb 5120 801bc3db 00
+pokeb 5130 801bc3da 00
+pokeb 5130 801bc3db 00
+pokeb 5140 801bc3da 00
+pokeb 5140 801bc3db 00
+pokeb 5150 801bc3da 00
+pokeb 5150 801bc3db 00
+pokeb 5160 801bc3da 00
+pokeb 5160 801bc3db 00
+pokeb 5170 801bc3da 00
+pokeb 5170 801bc3db 00
+pokeb 5180 801bc3da 00
+pokeb 5180 801bc3db 00
+pokeb 5190 801bc3da 00
+pokeb 5190 801bc3db 00
+pokeb 5200 801bc3da 00
+pokeb 5200 801bc3db 00
+shot 4880
+shot 5000
+shot 5100
+shot 5200
+shot 5300
+shot 5500
+peek 4880 8017dd7c 2
+peek 4880 801bcc20 1
+peek 5200 8017dd7c 2
+peek 5200 801bcc20 1
+peek 5500 8017dd7c 2
+peek 5500 801bcc20 1

@@ -82,6 +82,18 @@ if [ "${N64RT_GPU:-}" = sw ]; then
     for _ in 1 2 3 4 5 6 7 8 9 10; do [ -e "/tmp/.X11-unix/X$disp" ] && break; sleep 0.5; done
     export DISPLAY=":$disp"
 fi
+# Dolphin, when it ends by itself (a program that quits, or stops on the fatal
+# error screen), writes its SD card back into WiiSDSync: it renames the folder
+# to WiiSDSync.xxx, unpacks a new one, then deletes the old. Killed in the
+# middle, it leaves half the games (2026-12-24): the old folder is the good one.
+restore_sd() {
+    local load="$here/dolphin-user/Load"
+    [ -d "$load/WiiSDSync.xxx/n64wii" ] || return 0
+    rm -rf "${load:?}/WiiSDSync"
+    mv "$load/WiiSDSync.xxx" "$load/WiiSDSync"
+    echo "(the test SD card folder was left half written: put back)"
+}
+restore_sd
 timeout -s KILL "$secs" flatpak run --filesystem="$root" \
     --command=dolphin-emu-nogui org.DolphinEmu.dolphin-emu \
     -p "$platform" -v "$backend" -u "$here/dolphin-user" \
@@ -90,6 +102,7 @@ timeout -s KILL "$secs" flatpak run --filesystem="$root" \
     -C Dolphin.Core.SIDevice0=6 -C Dolphin.DSP.DumpAudio=True \
     -C Dolphin.Core.WiiSDCard=True -C Dolphin.Core.WiiSDCardEnableFolderSync=True "${strict[@]}" "${extra[@]}" \
     -e "$elf" >"$log" 2>&1
+restore_sd
 [ -n "${watcher:-}" ] && kill "$watcher" 2>/dev/null
 kill "$sizeguard" 2>/dev/null
 [ -n "$xvfb_pid" ] && kill "$xvfb_pid" 2>/dev/null

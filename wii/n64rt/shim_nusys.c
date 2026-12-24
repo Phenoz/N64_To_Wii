@@ -54,6 +54,7 @@ static volatile u32 statRetraces;
 static volatile u32 statGfxTasks;
 static volatile u32 statGfxCmds;
 static volatile u32 statSwaps;
+unsigned int n64rt_frames_shown; /* for the freeze detector (plat_wii.c) */
 static volatile u32 statRomReads;
 static volatile u32 statRomBytes;
 
@@ -161,6 +162,7 @@ void nuGfxSetCfb(u16 **framebuf, u32 framebufnum) {
 void nuGfxSwapCfb(void *task) {
     (void)task;
     statSwaps++;
+    n64rt_frames_shown++;
 }
 
 void nuGfxTaskStart(Gfx *gfxList_ptr, u32 gfxListSize, u32 ucode, u32 flag) {

@@ -118,10 +118,12 @@ $(foreach o,$(OVERLAYS),$(filter $(BUILD)/game/src/$(o)/%,$(GAME_OBJS))): ovl_se
 # MIPS register pinning and explicit section markers are stripped after
 # preprocessing, so that -fdata-sections gives every variable a section of
 # its own for gen_layout.py.
-$(BUILD)/game/%.o: $(DECOMP)/%.c
+# (shift_count.py: shift counts past 31, as MIPS reads them)
+$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/shift_count.py
 	@mkdir -p $(dir $@)
 	@echo CC $*.c
-	@cd $(DECOMP) && $(CC) $(N64_CFLAGS) -I$(dir $*) -E $*.c | \
+	@cd $(DECOMP) && { echo '#line 1 "$*.c"'; python3 $(abspath ../tools/shift_count.py) $*.c -; } | \
+	  $(CC) $(N64_CFLAGS) -I$(dir $*) -E -x c - | \
 	  sed -E 's/__asm__ ?\("\$$?[a-z0-9]+"\)//g; s/__attribute__ ?\(\(section ?\("\.(bss|data)"\)\)\)//g' | \
 	  python3 $(abspath ido_fixes.py) | \
 	  $(CC) $(N64_CFLAGS) $(if $(STACKCHECK),-fstack-protector-all) -fdata-sections -mno-sdata -x cpp-output -c - \

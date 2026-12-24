@@ -62,3 +62,7 @@ press 10820 3 A
 shot 10860
 shot 10950
 shot 11050
+# The question left standing for over ten seconds: the freeze detector must not take the stopped clock for a frozen game.
+shot 11300
+shot 11700
+shot 11900
