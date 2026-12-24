@@ -7,6 +7,30 @@ that Dolphin cannot give.
 
 Problems: a photo of the screen and `sd:/n64wii/<game>/n64rt-log.txt`.
 
+## Flags that were never recorded (2026-12-24)
+
+- [x] `dkr taj` on the Wii (2026-12-24): the flag goes to 1, then 3, as in
+  the original.
+- [ ] Diddy Kong Racing: with enough balloons Taj offers his challenge once,
+  and his menu has it afterwards; a world key's scene plays once.
+- [ ] Hybrid Heaven: a creature beaten in the story appears in Battle Mode's
+  Creature Battle after saving (new kinds; no test wins a fight).
+
+## Perfect Dark's light glare (2026-12-23)
+
+- [x] `pd mission1` and `defection` on the Wii (2026-12-24): the skylight's
+  glare is there (7.1 / 8.3 against the original), 30 frames a second as in
+  the batch before the change.
+- [ ] `pd combat-sim-2p` again: on 2026-12-24 it went into Solo Missions. Its
+  one long push of the stick moved the menu one entry, not two (real time;
+  the Wii drew the menu at 45 frames a second). Two taps now, in all three
+  Combat Simulator tests; the two-player arena itself ran on 2026-12-09.
+- [ ] Lights glare again (gone since 2026-12-11 through a runtime change for
+  another game). On the TV: the skylight of the Carrington Institute, right
+  after choosing a player, has a bright glow with rays; walking with the gun
+  drawn stays as fast as before (the CPU now waits for the GPU in mid-frame
+  to read the lights' depths).
+
 ## Runtime of 2026-12-19: clock from start-up, per-pixel noise (all games but HM64, SK1, SK2)
 
 - [x] osGetTime now counts from the start of `main` instead of from the
@@ -483,9 +507,10 @@ Never run on a Wii.
       in Dolphin until a calling-convention fix), music and speech?
       (2026-12-14, third batch: ROM on the card; `boot` and `walk` pass against the
       original, with sound.)
-- [ ] The seven other levels (2026-12-23, Dolphin only so far): `moon`,
-      `space`, `undersea`, `reef`, `cornmaze`, `pogo`, `ringtoss`. Speed,
-      sound, and the edges of hedges and corn against the sky (now blended:
+- [x] The seven other levels: `moon`, `space`, `undersea`, `reef`,
+      `cornmaze`, `pogo`, `ringtoss` (2026-12-24: all run on the Wii at 60
+      frames a second with sound; frames differ from Dolphin's by timing).
+- [ ] On the TV: the edges of hedges and corn against the sky (now blended:
       no coloured outline).
 
 ## Elmo's Number Journey (`elmonj`), new 2026-12-11
@@ -496,8 +521,9 @@ matching the original (NOTES.md). Never run on a Wii.
 - [x] `hw-test.sh net elmonj boot`: needs the ROM on the Wii's card first,
       `sd:/n64wii/elmonj/elmonj.z64` (USA, SHA-1 7195ea96...).
       (2026-12-14, third batch: ROM on the card; `boot` and `walk` pass, with sound.)
-- [ ] The seven other levels (2026-12-23, Dolphin only so far): `jetski`,
-      `snowboard`, `hedgemaze`, `castle`, `park`, `bumpercars`, `machine`.
+- [x] The seven other levels: `jetski`, `snowboard`, `hedgemaze`, `castle`,
+      `park`, `bumpercars`, `machine` (2026-12-24: all run on the Wii at 60
+      frames a second with sound).
 
 ## Rugrats: Scavenger Hunt (`rugrats`), new 2026-12-12
 

@@ -1670,6 +1670,15 @@ void plat_gfx_end_frame(int wait) {
     }
 }
 
+int plat_gfx_keep_frame(void) {
+    if (lastReal == NULL) return 0;
+    note_shot(lastReal);
+#ifdef N64RT_SCREENSHOTS
+    if (shotLabel) shotToken = lastToken; /* copied already */
+#endif
+    return 1;
+}
+
 /* The display buffer holding the game's latest frame. */
 void *plat_gfx_last_xfb(void) { return lastReal ? lastReal : wii_xfb[0]; }
 

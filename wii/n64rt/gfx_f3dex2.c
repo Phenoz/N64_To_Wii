@@ -475,9 +475,20 @@ static int offscreenDrawn;
    frame (see fill_rect). */
 static int depthWritten;
 
+#ifdef N64RT_KEEP_EMPTY
+/* A frame in which the game draws nothing leaves its frame buffer as it was
+   on the N64: a game that copies its last picture into both buffers and then
+   sends empty lists while it loads keeps that picture on screen. The port
+   clears after each frame, and showed black. */
+static int frameDrew;
+#endif
+
 static void out_draw(const PlatDrawState *st, const PlatVtx *v, const float *const *prev, int n) {
     plat_gfx_draw(st, v, n);
     if (st->z_write && n > 0) depthWritten = 1;
+#ifdef N64RT_KEEP_EMPTY
+    if (n > 0) frameDrew = 1;
+#endif
     if (ip.on && n > 0) {
         IpRec *r;
         int i;
@@ -1199,6 +1210,10 @@ static void update_draw_state(void) {
         if (!(oml & ALPHA_CVG_SEL) || (oml & CVG_X_ALPHA)) {
             d->alpha_test = 1;
             d->alpha_ref = g.blend[3];
+            /* A threshold of 0 passes every pixel, but where coverage comes
+               from alpha the see-through ones have none and are not drawn
+               (a title's logo came out in a purple box). */
+            if (d->alpha_ref == 0 && (oml & CVG_X_ALPHA)) d->alpha_ref = d->blend ? 8 : 128;
         }
     } else if (oml & CVG_X_ALPHA) {
         /* Texture-edge modes: coverage comes from alpha. */
@@ -1548,6 +1563,100 @@ static int past_near(const LoadedVtx *v) {
     return d < -0.001f * aw || v->w <= 0.0f;
 }
 
+#ifdef N64RT_SMALL_TARGETS
+/* Drawing into a small image in the game's own memory (64 pixels wide or
+   less, not a frame buffer), done by the CPU in the N64's own formats: a game
+   may draw a vehicle's shadow into a 32 x 32 8-bit texture, or a building
+   from above to a 64 x 64 depth buffer, which it then reads as the height of
+   the roof and walls (collisions). One flat colour
+   (the primitive one), no texture. */
+static int small_target(void) {
+    return g.cimgAddr != 0 && g.cimgWidth <= 64 && shownFb[1] != 0 && !is_shown_fb(g.cimgAddr);
+}
+
+/* A depth of 18 bits as the RDP stores it: 3 bits of exponent (how many
+   ones it starts with), 11 of mantissa, 2 of slope (left 0). */
+static unsigned short small_depth(float z) {
+    unsigned int v = z <= 0.0f ? 0 : z >= 262143.0f ? 0x3FFFF : (unsigned int)z, e = 0;
+    while (e < 7 && (v & (0x20000u >> e))) e++;
+    return (unsigned short)((e << 13) | (((v >> (e < 6 ? 6 - e : 0)) & 0x7FF) << 2));
+}
+
+static void small_fill(int x0, int y0, int x1, int y1) {
+    int x, y;
+    if (x0 < gameScissor[0]) x0 = gameScissor[0];
+    if (y0 < gameScissor[1]) y0 = gameScissor[1];
+    if (x1 >= gameScissor[2]) x1 = gameScissor[2] - 1;
+    if (y1 >= gameScissor[3]) y1 = gameScissor[3] - 1;
+    if (x1 >= (int)g.cimgWidth) x1 = (int)g.cimgWidth - 1;
+    for (y = y0; y <= y1; y++)
+        for (x = x0; x <= x1; x++) {
+            unsigned int at = (unsigned int)y * g.cimgWidth + (unsigned int)x;
+            if (g.cimgSiz == G_IM_SIZ_16b)
+                ((unsigned short *)(0x80000000u | g.cimgAddr))[at] =
+                    (unsigned short)(g.fillColor >> ((at & 1) ? 0 : 16));
+            else if (g.cimgSiz == G_IM_SIZ_8b)
+                ((unsigned char *)(0x80000000u | g.cimgAddr))[at] = (unsigned char)(g.fillColor >> (24 - (at & 3) * 8));
+        }
+}
+
+static void small_triangle(const LoadedVtx *a, const LoadedVtx *b, const LoadedVtx *c) {
+    /* The RDP's eight coverage samples in a pixel: any of them inside draws it. */
+    static const float sub[8][2] = { { 0, 0 },    { .5f, 0 },    { .25f, .25f }, { .75f, .25f },
+                                     { 0, .5f },  { .5f, .5f },  { .25f, .75f }, { .75f, .75f } };
+    const LoadedVtx *v[3];
+    float x[3], y[3], z[3], area, minX, maxX, minY, maxY;
+    int depth = (g.geometryMode & G_ZBUFFER) && (g.otherModeL & (Z_CMP | Z_UPD)) && g.zimgAddr != 0;
+    int i, k, px, py, x0, y0, x1, y1;
+    v[0] = a, v[1] = b, v[2] = c;
+    for (i = 0; i < 3; i++) {
+        if (v[i]->w <= 0.0f) return;
+        x[i] = v[i]->x / v[i]->w * g.vpScale[0] + g.vpTrans[0];
+        y[i] = g.vpTrans[1] - v[i]->y / v[i]->w * g.vpScale[1];
+        /* vpScale and vpTrans hold a quarter of the viewport's numbers; its
+           depth runs to 1023, 32 times that is 15 bits, 8 times that 18. */
+        z[i] = (v[i]->z / v[i]->w * g.vpScale[2] + g.vpTrans[2]) * 4.0f * 32.0f * 8.0f;
+    }
+    area = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0]);
+    if (area == 0.0f) return;
+    minX = maxX = x[0];
+    minY = maxY = y[0];
+    for (i = 1; i < 3; i++) {
+        if (x[i] < minX) minX = x[i];
+        if (x[i] > maxX) maxX = x[i];
+        if (y[i] < minY) minY = y[i];
+        if (y[i] > maxY) maxY = y[i];
+    }
+    if (maxX < 0.0f || maxY < 0.0f || minX > 64.0f || minY > 4096.0f) return;
+    x0 = minX > (float)gameScissor[0] ? (int)minX : gameScissor[0];
+    y0 = minY > (float)gameScissor[1] ? (int)minY : gameScissor[1];
+    x1 = maxX < (float)gameScissor[2] ? (int)maxX : gameScissor[2] - 1;
+    y1 = maxY < (float)gameScissor[3] ? (int)maxY : gameScissor[3] - 1;
+    if (x1 >= (int)g.cimgWidth) x1 = (int)g.cimgWidth - 1;
+    if (x1 >= gameScissor[2]) x1 = gameScissor[2] - 1;
+    if (y1 >= gameScissor[3]) y1 = gameScissor[3] - 1;
+    for (py = y0; py <= y1; py++)
+        for (px = x0; px <= x1; px++) {
+            unsigned int at = (unsigned int)py * g.cimgWidth + (unsigned int)px;
+            float w1 = 0.0f, w2 = 0.0f;
+            for (k = 0; k < 8; k++) {
+                float sx = px + sub[k][0] - x[0], sy = py + sub[k][1] - y[0];
+                w1 = (sx * (y[2] - y[0]) - (x[2] - x[0]) * sy) / area;
+                w2 = ((x[1] - x[0]) * sy - sx * (y[1] - y[0])) / area;
+                if (w1 >= 0.0f && w2 >= 0.0f && w1 + w2 <= 1.0f) break;
+            }
+            if (k == 8) continue;
+            if (depth) {
+                unsigned short *zb = (unsigned short *)(0x80000000u | g.zimgAddr) + at;
+                unsigned short nz = small_depth(z[0] + (z[1] - z[0]) * w1 + (z[2] - z[0]) * w2);
+                if ((g.otherModeL & Z_CMP) && nz > (*zb & 0xFFFC)) continue;
+                if (g.otherModeL & Z_UPD) *zb = nz;
+            }
+            if (g.cimgSiz == G_IM_SIZ_8b) ((unsigned char *)(0x80000000u | g.cimgAddr))[at] = g.prim[0];
+        }
+}
+#endif
+
 /* Test script line "noflatcut" (plat_wii.c): triangles reaching past the
    near plane under F3DEX2.NoN drawn all flat and uncut, as before
    2026-12-18 (draw_triangle), to compare. */
@@ -1615,6 +1724,12 @@ static void draw_triangle(int i0, int i1, int i2) {
         }
     }
 
+#ifdef N64RT_SMALL_TARGETS
+    if (small_target()) {
+        small_triangle(a, b, c);
+        return;
+    }
+#endif
     if (g.stateDirty) update_draw_state();
     stats.drawn++;
 #ifdef N64RT_BIG_TRI_LOG
@@ -1720,6 +1835,12 @@ static void draw_triangle(int i0, int i1, int i2) {
     emit_vertex(c);
 }
 
+/* A game that reads the depth of the drawn picture (plat_gfx_peek_depth) and
+   also clears it within a frame reads the rectangle here, before it goes:
+   Perfect Dark clears it before drawing the gun, and its lights lost their
+   glare when all their depths were read at the end of the task. */
+extern void n64rt_gfx_depth_clearing(int ulx, int uly, int lrx, int lry) __attribute__((weak));
+
 /* A rectangle of the depth buffer set to the farthest (fill_rect). */
 static void depth_clear(int ulx, int uly, int lrx, int lry) {
     PlatDrawState st;
@@ -1733,6 +1854,7 @@ static void depth_clear(int ulx, int uly, int lrx, int lry) {
         static int logged;
         if (!logged++) plat_log("n64rt gfx: depth cleared in the middle of a frame");
     }
+    if (n64rt_gfx_depth_clearing) n64rt_gfx_depth_clearing(ulx, uly, lrx, lry);
     px[0] = px[3] = ulx * (2.0f / SCREEN_W) - 1.0f;
     px[1] = px[2] = lrx * (2.0f / SCREEN_W) - 1.0f;
     py[0] = py[1] = 1.0f - uly * (2.0f / SCREEN_H);
@@ -1769,6 +1891,12 @@ static void fill_rect(int ulx, int uly, int lrx, int lry) {
        something wrote depth in this frame is drawn (depth only): Rugrats
        clears it before drawing its spinner with a second camera, which was
        hidden behind the board's walls. */
+#ifdef N64RT_SMALL_TARGETS
+    if (small_target()) {
+        if ((g.otherModeH & (3 << G_MDSFT_CYCLETYPE)) == G_CYC_FILL) small_fill(ulx, uly, lrx, lry);
+        return;
+    }
+#endif
     if (g.cimgAddr == g.zimgAddr) {
         if (depthWritten && (g.fillColor >> 16) == 0xfffc &&
             (g.otherModeH & (3 << G_MDSFT_CYCLETYPE)) == G_CYC_FILL)
@@ -2767,6 +2895,70 @@ static void read_back_if_offscreen(void) {
     }
 }
 
+#ifdef N64RT_LINE_UCODE
+/* L3DEX's lines (gSPLine3D, gSPLineW3D), from when a list loads that
+   microcode until its end; F3DEX itself has none. N64RT_LINE_UCODE is the
+   physical address of the game's L3DEX text. A line is a strip of constant
+   width on the screen: 1.5 pixels and half a pixel for each unit of wd. */
+static int lineUcode;
+
+static void draw_line(int i0, int i1, int wd) {
+    /* The last four places of the vertex buffer: F3DEX 1.x has 32. */
+    enum { T = MAX_VERTS - 4 };
+    LoadedVtx e[2];
+    unsigned int mode = g.geometryMode;
+    float half = (1.5f + 0.5f * (float)wd) * 0.5f, d0, d1, dx, dy, len, sx = g.vpScale[0], sy = g.vpScale[1];
+    int i;
+    if (i0 >= T || i1 >= T || sx == 0.0f || sy == 0.0f) return;
+    e[0] = g.verts[i0];
+    e[1] = g.verts[i1];
+    /* Cut at the near plane, so that both ends have a place on the screen. */
+    d0 = e[0].z + e[0].w;
+    d1 = e[1].z + e[1].w;
+    if ((d0 <= 0.0f || e[0].w <= 0.0f) && (d1 <= 0.0f || e[1].w <= 0.0f)) return;
+    if (d0 <= 0.0f || d1 <= 0.0f) {
+        LoadedVtx *out = d0 <= 0.0f ? &e[0] : &e[1];
+        const LoadedVtx *in = d0 <= 0.0f ? &e[1] : &e[0];
+        float dOut = d0 <= 0.0f ? d0 : d1, dIn = d0 <= 0.0f ? d1 : d0;
+        float t = dIn / (dIn - dOut) * 0.999f;
+        out->x = in->x + (out->x - in->x) * t;
+        out->y = in->y + (out->y - in->y) * t;
+        out->z = in->z + (out->z - in->z) * t;
+        out->w = in->w + (out->w - in->w) * t;
+        out->s = in->s + (out->s - in->s) * t;
+        out->t = in->t + (out->t - in->t) * t;
+        out->r = (unsigned char)(in->r + (out->r - in->r) * t);
+        out->g = (unsigned char)(in->g + (out->g - in->g) * t);
+        out->b = (unsigned char)(in->b + (out->b - in->b) * t);
+        out->a = (unsigned char)(in->a + (out->a - in->a) * t);
+    }
+    if (e[0].w <= 0.0f || e[1].w <= 0.0f) return;
+    dx = (e[1].x / e[1].w - e[0].x / e[0].w) * sx;
+    dy = (e[1].y / e[1].w - e[0].y / e[0].w) * sy;
+    len = sqrtf(dx * dx + dy * dy);
+    if (len > 0.0f) {
+        float t = dx;
+        dx = -dy / len * half / sx;
+        dy = t / len * half / sy;
+    } else {
+        dx = half / sx;
+        dy = 0.0f;
+    }
+    for (i = 0; i < 4; i++) {
+        LoadedVtx *v = &g.verts[T + i];
+        float side = (i & 1) ? 1.0f : -1.0f;
+        *v = e[i >> 1];
+        v->x += dx * side * v->w;
+        v->y += dy * side * v->w;
+        v->prev = NULL;
+    }
+    g.geometryMode &= ~G_CULL_BOTH; /* a line has no back */
+    draw_triangle(T, T + 1, T + 2);
+    draw_triangle(T + 1, T + 3, T + 2);
+    g.geometryMode = mode;
+}
+#endif
+
 void n64rt_gfx_run(Gfx *list) {
     static int initialised;
     const Gfx *stack[DL_STACK];
@@ -2807,6 +2999,9 @@ void n64rt_gfx_run(Gfx *list) {
     g.mvTop = 0;
     g.zMarked = g.zMasked = 0;
     left[0] = -1;
+#ifdef N64RT_LINE_UCODE
+    lineUcode = 0;
+#endif
 #ifdef N64RT_DL_TRACE
     /* Debug: log every command (and matrix) of the display lists that start
        on the first test-script frame at or after N64RT_DL_TRACE (the frame
@@ -2902,7 +3097,15 @@ void n64rt_gfx_run(Gfx *list) {
             continue;
         }
         if (g.f3dex1) {
-            int op2 = f3dex1_translate(&w0, &w1);
+            int op2;
+#ifdef N64RT_LINE_UCODE
+            if (op == F3DEX1_LOAD_UCODE) lineUcode = (w1 & 0x00FFFFFF) == N64RT_LINE_UCODE;
+            if (op == F3DEX1_LINE3D && lineUcode) {
+                draw_line(((w1 >> 16) & 0xFF) / 2, ((w1 >> 8) & 0xFF) / 2, w1 & 0xFF);
+                continue;
+            }
+#endif
+            op2 = f3dex1_translate(&w0, &w1);
             if (op2 < 0) {
                 stats.f3dex1Skipped++;
                 continue;
@@ -3181,6 +3384,10 @@ void n64rt_gfx_run(Gfx *list) {
 
 void n64rt_gfx_swap(int wait) {
     flush_batch();
+#ifdef N64RT_KEEP_EMPTY
+    if (!frameDrew && plat_gfx_keep_frame()) return;
+    frameDrew = 0;
+#endif
     if (n64rt_opt_interp && ip.ready == 0) ip_setup();
     if (ip.ready > 0 && (n64rt_opt_interp || ip.on)) {
         /* How many retraces the game takes per frame, over the last four:

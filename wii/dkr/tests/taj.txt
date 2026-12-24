@@ -1,0 +1,78 @@
+# covers: Taj calling the player to his first challenge: a new game started with ten balloons (poked), Taj arriving on the hub island; the flag that he has (Settings.tajFlags, bit 0) logged on both sides
+# gSettingsPtr (80123a90) + 0x21c are the balloon counts: total, then Dino
+# Domain's. A new game clears them, so the poke is repeated until the island
+# has loaded. The settings are at 801fd1c0 in the original and 801f7eb0 in the
+# port; the sixth word's high half is tajFlags. It stayed 0 in the port until
+# 2026-12-24: 1 << (j + 31), wii/tools/shift_count.py.
+press 350 3 START
+press 550 3 A
+press 750 3 A
+press 950 3 A
+press 1150 3 A
+press 1250 3 A
+press 1450 3 A
+press 1650 3 A
+press 1850 3 A
+press 2050 3 A
+press 2250 3 START
+press 2450 3 START
+press 2650 3 A
+press 3700 700 A
+pokep 2300 80123a90 21c 000a0000
+pokep 2320 80123a90 21c 000a0000
+pokep 2340 80123a90 21c 000a0000
+pokep 2360 80123a90 21c 000a0000
+pokep 2380 80123a90 21c 000a0000
+pokep 2400 80123a90 21c 000a0000
+pokep 2420 80123a90 21c 000a0000
+pokep 2440 80123a90 21c 000a0000
+pokep 2460 80123a90 21c 000a0000
+pokep 2480 80123a90 21c 000a0000
+pokep 2500 80123a90 21c 000a0000
+pokep 2520 80123a90 21c 000a0000
+pokep 2540 80123a90 21c 000a0000
+pokep 2560 80123a90 21c 000a0000
+pokep 2580 80123a90 21c 000a0000
+pokep 2600 80123a90 21c 000a0000
+pokep 2620 80123a90 21c 000a0000
+pokep 2640 80123a90 21c 000a0000
+pokep 2660 80123a90 21c 000a0000
+pokep 2680 80123a90 21c 000a0000
+pokep 2700 80123a90 21c 000a0000
+pokep 2720 80123a90 21c 000a0000
+pokep 2740 80123a90 21c 000a0000
+pokep 2760 80123a90 21c 000a0000
+pokep 2780 80123a90 21c 000a0000
+pokep 2800 80123a90 21c 000a0000
+pokep 2820 80123a90 21c 000a0000
+pokep 2840 80123a90 21c 000a0000
+pokep 2860 80123a90 21c 000a0000
+pokep 2880 80123a90 21c 000a0000
+pokep 2900 80123a90 21c 000a0000
+pokep 2920 80123a90 21c 000a0000
+pokep 2940 80123a90 21c 000a0000
+pokep 2960 80123a90 21c 000a0000
+pokep 2980 80123a90 21c 000a0000
+pokep 3000 80123a90 21c 000a0000
+shot 2600
+shot 2800
+shot 3000
+shot 3200
+shot 3400
+shot 3600
+shot 3800
+shot 4000
+shot 4200
+shot 4400
+shot 4600
+shot 4800
+shot 5000
+peek 2600 801fd1c0 6
+peek 2600 801f7eb0 6
+peek 3000 801fd1c0 6
+peek 3000 801f7eb0 6
+peek 4000 801fd1c0 6
+peek 4000 801f7eb0 6
+peek 5000 801fd1c0 6
+peek 5000 801f7eb0 6
+peek 5000 80123a90 1

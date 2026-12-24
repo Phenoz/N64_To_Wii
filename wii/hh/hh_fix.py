@@ -20,7 +20,7 @@ shared rewrites (../tools/unpin.py, cast_calls.py, sp_frame.py).
   nearby. The Wii has that function elsewhere, and the offset led into its
   code: the N64 address itself.
 
-Usage: hh_fix.py <in.c> <out.c> <readelf -s of the decomp's ELF>
+Usage: hh_fix.py <in.c> <out.c> <readelf -s of the decomp's ELF> [<argfix.txt>]
 """
 import glob
 import os
@@ -29,6 +29,8 @@ import re
 import sys
 
 src, dst, syms = sys.argv[1:4]
+# Another game's argfix.txt (its own build uses this script too).
+argfix = sys.argv[4] if len(sys.argv) > 4 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "argfix.txt")
 text = open(src, encoding="utf-8", errors="surrogateescape").read()
 
 text = re.sub(r"\b(0[xX][0-9A-Fa-f]*[eE])([+-])(?=\s*(?:0[xX])?[0-9])", r"\1 \2", text)
@@ -65,7 +67,7 @@ def apply_argfix():
     global text
     rel = src[src.index("/src/") + 1:] if "/src/" in src else src
     fixes = []
-    for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "argfix.txt")):
+    for l in open(argfix):
         m = re.match(r"(\S+):(\d+)\s+(\w+(?:\(\))?):\s*(.*?)\s*(?:#.*)?$", l)
         if m and m[1] == rel:
             fixes.append((int(m[2]), m[3], m[4]))

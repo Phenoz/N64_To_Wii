@@ -259,6 +259,17 @@ The release and the test build now have a link directory each
 after the release was the release again, and a card's batch of 2026-12-23
 ran the plain game, without scripts or logs.
 
+## Creatures beaten, for Battle Mode (2026-12-24)
+
+`battleSaveResults` marks the creature of each fight won, which opens it in
+Battle Mode's Creature Battle: `1 << (id + 0x18)` and the like into six bytes,
+counts from 32. MIPS reads those as 0 up; the PowerPC gave 0, so only
+creatures 0-7 were ever recorded. `wii/tools/shift_count.py`, last in the
+compile rule, masks all counts. Checked by running the compiled function's
+code for ids 0-47 (before: 0-7; now: all but 38, which the game leaves out);
+no test wins a story fight yet. A save made before keeps its gaps: a creature
+beaten again is recorded.
+
 ## Next
 
 1. The Wii (`wii/HARDWARE-TESTS.md`).

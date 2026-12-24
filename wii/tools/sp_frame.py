@@ -45,6 +45,10 @@ def body_end(text, i):
                 i += 2 if text[i] == "\\" else 1
         elif text.startswith("/*", i):
             i = text.find("*/", i) + 1
+        elif text.startswith("//", i):  # an apostrophe in it is no quote
+            i = text.find("\n", i)
+            if i < 0:
+                return -1
         i += 1
     return -1
 

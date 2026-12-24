@@ -8,7 +8,10 @@ stick 1920 10 80 0
 press 2000 3 A
 press 2200 3 A
 press 2400 3 A
-stick 2550 10 0 -80
+# Two taps, not one long push: the menu repeats by real time, and the Wii draws
+# it at 45 frames a second (one entry down instead of two, 2026-12-24).
+stick 2550 3 0 -80
+stick 2575 3 0 -80
 press 2600 3 A
 press 2800 3 START 2
 press 3000 3 A 2

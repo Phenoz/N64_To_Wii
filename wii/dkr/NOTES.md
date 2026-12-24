@@ -52,6 +52,14 @@ handles it, and an F3D-family decoder is needed for Perfect Dark anyway.
 - [x] Adventure: new file, initials, the opening flyover and Taj's
       introduction on the hub island match the original (`adventure`); it
       then diverges by timing (Taj's talk ends later per drawn frame).
+- [x] Flags never recorded (2026-12-24): the game writes them with counts
+      from 32 (`1 << (j + 31)`), which MIPS reads as 0 up and the PowerPC
+      turns into 0. Taj's three challenge unlocks (he came and asked again at
+      every visit, and his menu never offered them), the scenes a world key
+      opens and each world's boss scenes. `wii/tools/shift_count.py` in the
+      compile rule masks all counts; test `taj` logs the flag on both sides
+      (1, then 3). The key and boss scenes go through the same fix, not
+      played through.
 - [x] Static checks: nothing left (one finding, fixed in the patch).
 - [x] Rare's audio additions: the effects switch (alFxReverbSet) and the
       stereo/mono/headphones pan modes go to the runtime's synthesizer. Its

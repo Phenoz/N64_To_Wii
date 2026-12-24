@@ -244,24 +244,38 @@ static void race_check(void) {
     raceBuf = -1;
 }
 
-void n64rt_gfx_task_done(void) {
+/* Lights read before the depth was cleared for the gun, this task. */
+static u8 lightRead[MAX_ARTIFACTS];
+
+/* The depths of the lights in a rectangle of the screen. */
+static void read_lights(s32 ulx, s32 uly, s32 lrx, s32 lry) {
     struct artifact *a = sched_get_pending_artifacts();
-    race_check();
     s32 w = vi_get_width(), h = vi_get_height(), i;
     if (g_ZbufPtr1 == NULL || w <= 0 || h <= 0) return;
     for (i = 0; i < MAX_ARTIFACTS; i++) {
         s32 idx, x, y;
         f32 d;
         u16 v;
-        if (a[i].type == ARTIFACTTYPE_FREE || a[i].zbufptr == NULL) continue;
+        if (lightRead[i] || a[i].type == ARTIFACTTYPE_FREE || a[i].zbufptr == NULL) continue;
         idx = a[i].zbufptr - g_ZbufPtr1;
         if (idx < 0 || idx >= w * h) continue;
         x = idx % w;
         y = idx / w;
+        if (x < ulx || x >= lrx || y < uly || y >= lry) continue;
+        lightRead[i] = 1;
         d = plat_gfx_peek_depth(x, y);
         v = d >= 0.5f ? 0xfffc : (artifacts_calculate_unk04(d * 4.0f * 511.0f * 32.0f) & 0xfffc);
         *a[i].zbufptr = v;
         if (g_SchedArtifactsWithDualBuffers[g_SchedPendingArtifactsIndex] && a[i].depthptr != NULL)
             *a[i].depthptr = v;
     }
+}
+
+/* gfx_f3dex2.c: the game clears this part of the depth in mid-frame. */
+void n64rt_gfx_depth_clearing(int ulx, int uly, int lrx, int lry) { read_lights(ulx, uly, lrx, lry); }
+
+void n64rt_gfx_task_done(void) {
+    race_check();
+    read_lights(0, 0, 0x7FFF, 0x7FFF);
+    bzero(lightRead, sizeof(lightRead));
 }

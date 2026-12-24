@@ -92,6 +92,10 @@ the Wii, which is big-endian and 32-bit like the N64.
       N64's depth encoding (`artifacts_calculate_unk04`) and writes it to
       those pixels. `mission1` matches the original on every frame (median
       7.8). Not yet seen: a light hidden behind something (should not glare).
+      Lost from 2026-12-11 to 2026-12-23: the runtime had begun to clear the
+      depth in mid-frame when a game asks (Rugrats needs it), and this game
+      does so before drawing the gun. The lights are now read just before
+      that clear (`n64rt_gfx_depth_clearing`); `mission1` median 4.1.
 - [x] A Solo mission (`defection`): dataDyne Central: Defection, Agent: the
       briefing, the intro and the rooftop match until the walk (timing).
 - [x] Combat Simulator (`combat-sim`): the menus and an arena load. The

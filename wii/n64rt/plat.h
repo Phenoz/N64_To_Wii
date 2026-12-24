@@ -141,6 +141,9 @@ unsigned int plat_gfx_tex_mip(const unsigned int *ids, int n);
 void plat_gfx_draw(const PlatDrawState *state, const PlatVtx *verts, int nverts);
 /* Present the frame and clear colour + depth for the next one. */
 void plat_gfx_end_frame(int wait);
+/* A frame with nothing drawn in it: the last one stays on screen. Returns 0
+   if there is none yet. */
+int plat_gfx_keep_frame(void);
 /* Reads the picture drawn so far (N64 screen coordinates 0..w-1, 0..h-1)
    back into memory as N64 16-bit RGBA (5551, big-endian), `stride` pixels
    per row. Waits for the GPU. */

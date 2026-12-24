@@ -432,6 +432,99 @@ static float reverb_tick(float in) {
     return out;
 }
 
+#ifdef N64RT_GAME_FX
+/* The game's own reverb (AL_FX_CUSTOM), as libultra's alFxPull runs it: one
+   delay line of 16-bit samples with taps, each section a pair of them with
+   feedback, feed-forward, an output gain and a one-pole low-pass. A long
+   bass note comes out several times louder or softer depending on the
+   delays, so the plain reverb above does not do for a game whose music
+   leans on its own. No chorus (rate and depth): set up only without it. */
+#define FX_SECTIONS 8
+#define FX_MAXLEN 16384
+#define FX_CHUNK 160 /* libultra's; no two taps of a section are closer */
+static struct {
+    s32 in, out, fb, ff, gain, fc, fgain, y;
+} fxSec[FX_SECTIONS];
+static int fxCount, fxLen, fxPos;
+static s16 fxLine[FX_MAXLEN];
+
+static void game_fx_init(const s32 *p) {
+    int i, n = p[0], len = p[1];
+    fxCount = 0;
+    if (n < 1 || n > FX_SECTIONS || len > FX_MAXLEN) {
+        plat_report("n64rt audio: the game's reverb (%d sections, %d samples) is not one played here: the usual one", n, len);
+        return;
+    }
+    for (i = 0, p += 2; i < n; i++, p += 8) {
+        if (p[5] != 0 || p[6] != 0 || p[1] - p[0] < FX_CHUNK || p[1] > len) {
+            plat_report("n64rt audio: the game's reverb, section %d is not one played here: the usual one", i);
+            return;
+        }
+        fxSec[i].in = p[0];
+        fxSec[i].out = p[1];
+        fxSec[i].fb = (s16)p[2];
+        fxSec[i].ff = (s16)p[3];
+        fxSec[i].gain = (s16)p[4];
+        fxSec[i].fc = (s16)p[7] >> 1; /* _init_lpfilter: Q14 */
+        fxSec[i].fgain = 16384 - fxSec[i].fc;
+        fxSec[i].y = 0;
+    }
+    bzero(fxLine, sizeof(fxLine));
+    fxLen = len;
+    fxPos = 0;
+    fxCount = n;
+}
+
+/* n samples of the delay line, `back` samples behind the input. */
+static void fx_get(s16 *b, int back, int n) {
+    int i, p = fxPos - back;
+    if (p < 0) p += fxLen;
+    for (i = 0; i < n; i++) {
+        b[i] = fxLine[p];
+        if (++p == fxLen) p = 0;
+    }
+}
+static void fx_put(const s16 *b, int back, int n) {
+    int i, p = fxPos - back;
+    if (p < 0) p += fxLen;
+    for (i = 0; i < n; i++) {
+        fxLine[p] = b[i];
+        if (++p == fxLen) p = 0;
+    }
+}
+
+/* wet: the voices' effect sends, (left + right) / 2; replaced by the
+   reverb's output, the same for both sides. */
+static void game_fx(s32 *wet, int n) {
+    static s16 a[FX_CHUNK], b[FX_CHUNK];
+    int i, k;
+    for (i = 0; i < n; i++) a[i] = clamp16((wet[i] * 23170) >> 14); /* .707 L + .707 R */
+    fx_put(a, 0, n);
+    for (i = 0; i < n; i++) wet[i] = 0;
+    for (k = 0; k < fxCount; k++) {
+        s32 ff = fxSec[k].ff, fb = fxSec[k].fb, gain = fxSec[k].gain;
+        fx_get(a, fxSec[k].in, n);
+        fx_get(b, fxSec[k].out, n);
+        if (ff)
+            for (i = 0; i < n; i++) b[i] = clamp16(b[i] + ((a[i] * ff) >> 15));
+        if (fb) {
+            for (i = 0; i < n; i++) a[i] = clamp16(a[i] + ((b[i] * fb) >> 15));
+            fx_put(a, fxSec[k].in, n);
+        }
+        if (fxSec[k].fc) {
+            s32 y = fxSec[k].y, fc = fxSec[k].fc, fg = fxSec[k].fgain;
+            for (i = 0; i < n; i++) b[i] = y = clamp16((b[i] * fg + y * fc) >> 14);
+            fxSec[k].y = y;
+        }
+        fx_put(b, fxSec[k].out, n);
+        if (gain)
+            for (i = 0; i < n; i++) wet[i] = clamp16(wet[i] + ((b[i] * gain) >> 15));
+    }
+    fxPos += n;
+    if (fxPos >= fxLen) fxPos -= fxLen;
+}
+#endif
+
 /* ------------------------------------------------------------------ */
 /* Mixing                                                               */
 /* ------------------------------------------------------------------ */
@@ -496,6 +589,16 @@ static void mix_chunk(s16 *out, int n) {
             mix_voice(v, n);
         }
     }
+#ifdef N64RT_GAME_FX
+    if (fxCount) {
+        for (i = 0; i < n; i += FX_CHUNK) game_fx(mixWet + i, n - i < FX_CHUNK ? n - i : FX_CHUNK);
+        for (i = 0; i < n; i++) {
+            out[i * 2] = clamp16(mixL[i] + mixWet[i]);
+            out[i * 2 + 1] = clamp16(mixR[i] + mixWet[i]);
+        }
+        return;
+    }
+#endif
     for (i = 0; i < n; i++) {
         s32 rv = (s32)reverb_tick((float)mixWet[i]);
         out[i * 2] = clamp16(mixL[i] + rv);
@@ -730,6 +833,9 @@ void alInit(ALGlobals *g, ALSynConfig *c) {
     g->drvr.outputRate = c->outputRate;
     g->drvr.heap = c->heap;
     synthRate = c->outputRate;
+#ifdef N64RT_GAME_FX
+    if (c->fxType == AL_FX_CUSTOM && c->params != NULL) game_fx_init(c->params);
+#endif
 }
 void alClose(ALGlobals *g) { (void)g; }
 #endif
