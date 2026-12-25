@@ -1,0 +1,183 @@
+# covers: the animals: a cow, a calf and a sheep in the barn, a hen and a chick in the coop, the horse on the farm (put into the game's own tables), brush, milker and clippers used on them
+press 700 3 START
+press 950 3 START
+press 1010 3 START
+press 1150 3 A
+press 1350 3 A
+stick 1480 12 0 80
+stick 1500 12 -80 0
+press 1530 3 A
+press 1560 3 A
+press 1590 3 A
+press 1620 3 A
+press 1660 3 START
+press 1700 3 A
+press 1740 3 A
+press 1780 3 A
+press 1820 3 A
+press 1860 3 A
+press 1900 3 A
+stick 1960 12 0 80
+stick 1980 12 -80 0
+press 2010 3 A
+press 2040 3 A
+press 2070 3 A
+press 2100 3 A
+press 2140 3 START
+press 2180 3 A
+press 2220 3 A
+press 2260 3 A
+press 2300 3 A
+press 2340 3 A
+press 2380 3 A
+stick 2440 12 0 80
+stick 2460 12 -80 0
+press 2490 3 A
+press 2520 3 A
+press 2550 3 A
+press 2580 3 A
+press 2620 3 START
+press 2660 3 A
+press 2700 3 A
+press 2740 3 A
+press 2780 3 A
+press 2820 3 A
+press 2860 3 A
+stick 2920 12 0 80
+stick 2940 12 -80 0
+press 2970 3 A
+press 3000 3 A
+press 3030 3 A
+press 3060 3 A
+press 3100 3 START
+press 3140 3 A
+press 3180 3 A
+press 3220 3 A
+press 3260 3 A
+press 3300 3 A
+press 3340 3 A
+stick 3400 12 0 80
+stick 3420 12 -80 0
+press 3450 3 A
+press 3480 3 A
+press 3510 3 A
+press 3540 3 A
+press 3580 3 START
+press 3620 3 A
+press 3660 3 A
+press 3700 3 A
+press 3740 3 A
+press 3780 3 A
+press 3820 3 A
+stick 3880 12 0 80
+stick 3900 12 -80 0
+press 3930 3 A
+press 3960 3 A
+press 3990 3 A
+press 4020 3 A
+press 4060 3 START
+press 4100 3 A
+press 4140 3 A
+press 4180 3 A
+press 4220 3 A
+press 4260 3 A
+press 4300 3 A
+poke 4500 lifeEventBits+4 40000000
+pokeb 4500 lifeEventBits+3 20
+poke 4500 gFarmAnimals+0 50000102
+poke 4500 gFarmAnimals+4 03040500
+poke 4500 gFarmAnimals+8 c2200000
+poke 4500 gFarmAnimals+12 00000000
+poke 4500 gFarmAnimals+16 42200000
+pokeb 4500 gFarmAnimals+26 58
+pokeb 4500 gFarmAnimals+31 02
+pokeb 4500 gFarmAnimals+43 ff
+poke 4500 gFarmAnimals+44 00010000
+poke 4500 gFarmAnimals+48 50000102
+poke 4500 gFarmAnimals+52 03040500
+poke 4500 gFarmAnimals+56 42200000
+poke 4500 gFarmAnimals+60 00000000
+poke 4500 gFarmAnimals+64 c2200000
+pokeb 4500 gFarmAnimals+74 58
+pokeb 4500 gFarmAnimals+79 01
+pokeb 4500 gFarmAnimals+91 ff
+poke 4500 gFarmAnimals+92 00010000
+poke 4500 gFarmAnimals+96 50000102
+poke 4500 gFarmAnimals+100 03040500
+poke 4500 gFarmAnimals+104 42200000
+poke 4500 gFarmAnimals+108 00000000
+poke 4500 gFarmAnimals+112 42700000
+pokeb 4500 gFarmAnimals+122 58
+pokeb 4500 gFarmAnimals+127 05
+pokeb 4500 gFarmAnimals+139 ff
+poke 4500 gFarmAnimals+140 00010000
+poke 4500 gChickens+8 00000000
+poke 4500 gChickens+16 41a00000
+pokeb 4500 gChickens+22 59
+pokeb 4500 gChickens+28 02
+poke 4500 gChickens+32 00010000
+poke 4500 gChickens+44 41f00000
+poke 4500 gChickens+52 c1200000
+pokeb 4500 gChickens+58 59
+pokeb 4500 gChickens+64 01
+poke 4500 gChickens+68 00010000
+poke 4500 horseInfo+8 c3700000
+poke 4500 horseInfo+16 c3c00000
+pokeb 4500 horseInfo+22 52
+pokeb 4500 horseInfo+28 01
+poke 4500 horseInfo+32 00010000
+pokeb 4502 gForecast 01
+pokeb 4502 gWeather 01
+pokeb 4502 gSeason 01
+pokeb 4502 gDayOfMonth 05
+pokeb 4502 gHour 0a
+pokeb 4502 gSpawnPointIndex 11
+pokeb 4504 mainLoopCallbackCurrentIndex+1 02
+shot 4680
+stick 4680 30 0 80
+shot 4740
+pokeb 4760 gPlayer+29 08
+press 4770 3 B
+shot 4790
+shot 4860
+press 4865 3 A
+shot 4930
+press 4935 3 A
+pokeb 4980 gPlayer+29 06
+press 4990 3 B
+shot 5010
+shot 5080
+press 5085 3 A
+shot 5150
+press 5155 3 A
+pokeb 5200 gPlayer+29 09
+press 5210 3 B
+shot 5230
+shot 5300
+press 5305 3 A
+shot 5370
+press 5375 3 A
+pokeb 5420 gForecast 01
+pokeb 5420 gWeather 01
+pokeb 5420 gSeason 01
+pokeb 5420 gDayOfMonth 05
+pokeb 5420 gHour 0b
+pokeb 5420 gSpawnPointIndex 12
+pokeb 5422 mainLoopCallbackCurrentIndex+1 02
+shot 5600
+stick 5600 30 0 80
+shot 5660
+press 5670 3 A
+shot 5740
+pokeb 5780 gForecast 01
+pokeb 5780 gWeather 01
+pokeb 5780 gSeason 01
+pokeb 5780 gDayOfMonth 05
+pokeb 5780 gHour 0c
+pokeb 5780 gSpawnPointIndex 00
+pokeb 5782 mainLoopCallbackCurrentIndex+1 02
+shot 5960
+stick 5960 40 -80 0
+shot 6040
+stick 6050 40 0 -80
+shot 6140

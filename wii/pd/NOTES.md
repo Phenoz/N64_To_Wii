@@ -77,6 +77,15 @@ the Wii, which is big-endian and 32-bit like the N64.
       at 2550 has a dark band at the bottom of the blur, `combat-sim-4p` a
       redder one. The menus themselves match. Not from the near-plane
       cutting (the same with `N64RT_NO_NEAR_CLIP`).
+- [x] Full-screen effects (2026-12-24): the blur when hit or dazed (Escape's
+      start), night vision, the infrared and X-ray scanners, the CamSpy's
+      lens, the film effect of Infiltration's intro. The game copies the
+      frame buffer over itself a row at a time; the port showed an old
+      picture or black. `gadgets`, `film` and `camspy` cover them.
+- [x] Guns, people and objects take the light of the place (2026-12-24):
+      fog by the fog colour's own alpha. They shone in the dark.
+- [x] Near clipping (2026-12-24): the game's microcode has none; walls the
+      player stands against had holes (`-DN64RT_UCODE_NON`).
 - [ ] Combat Simulator arena: once showed large black triangles near the
       camera; not seen again in a second run (positions differ by timing).
 - [x] Saving: a new agent file on the Game Pak (16 kbit EEPROM,

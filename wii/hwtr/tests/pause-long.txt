@@ -1,0 +1,17 @@
+# covers: START after the race test, paused for 900 frames, then START again: the game must not be taken for stopped
+# port-only
+press 150 6 A
+press 300 6 DD
+press 360 6 A
+press 900 6 START
+press 1300 6 A
+pokeif 1690 gRacePhase eq 0 __rand_seed 12345678
+pokeif 1690 gRacePhase eq 0 gAiRandSeed 1234567
+press 1700 6 A
+press 1900 1600 A
+stallclock 20 3410
+press 3410 4 START
+shot 3470
+shot 4290
+press 4310 4 START
+shot 4390

@@ -95,6 +95,9 @@ typedef struct {
     unsigned int tex1_id;
     int wrap1_s, wrap1_t;
     float tex1_scale[2], tex1_offset[2];
+    /* tex_id is the picture drawn so far (plat_gfx_screen_tex); 2 = drawn on
+       since it was last copied: copy it again before this draw. */
+    int tex_screen;
 
     /* Raw N64 colour combiner words (G_SETCOMBINE w0 & 0xFFFFFF, w1). */
     unsigned int combine_hi, combine_lo;
@@ -114,13 +117,18 @@ typedef struct {
        through the ground. PLAT_ZFAR sets the depth where drawn to the
        farthest and draws nothing: a depth clear in the middle of a frame. */
     int zmark;
-    int fog; /* 1 = mix fog_color in by vertex alpha after the combiner */
-    unsigned char fog_color[3];
+    /* 1 = mix fog_color in by vertex alpha after the combiner, 2 = by its own
+       alpha (fog_color[3], 0 otherwise). */
+    int fog;
+    unsigned char fog_color[4];
 
     /* 1 = every vertex has the same w: draw with an orthographic projection.
        0 = perspective, with N64 clip z = persp_a * w + persp_b. */
     int ortho;
     float persp_a, persp_b;
+    /* 1 = the part of a surface nearer than the near plane, under a microcode
+       that does not clip there: perspective, its depth all at the plane. */
+    int at_near;
 } PlatDrawState;
 
 void plat_gfx_init(void);
@@ -137,6 +145,13 @@ void plat_gfx_tex_destroy(unsigned int id);
    the largest, n levels), 0 if it cannot be made. Kept while all its levels
    are: destroying one destroys it. */
 unsigned int plat_gfx_tex_mip(const unsigned int *ids, int n);
+/* The texture that a draw with tex_screen reads the picture drawn so far
+   from, 0 if there is no memory for it; with last, the last frame's picture
+   (black until the frame after the first call). It spans *w x *h N64 pixels,
+   its first texel at N64 pixel (-*x0, -*y0). */
+unsigned int plat_gfx_screen_tex(int last, float *w, float *h, float *x0, float *y0);
+/* Ask for the last frame's picture; 1 if the texture holds it already. */
+int plat_gfx_last_ready(void);
 /* Draw nverts/3 triangles. */
 void plat_gfx_draw(const PlatDrawState *state, const PlatVtx *verts, int nverts);
 /* Present the frame and clear colour + depth for the next one. */
@@ -154,6 +169,8 @@ float plat_gfx_peek_depth(int x, int y);
 int plat_thread_where(void *plat, unsigned int *pc, unsigned int *lr);
 /* The frame on screen as RGBA5551, w x h, for games that read it; see gfx_gx.c. */
 void plat_gfx_read_shown(unsigned short *dst, int w, int h, int stride);
+/* Only its row y of h, into dst (w pixels). */
+void plat_gfx_read_shown_row(unsigned short *dst, int w, int h, int y);
 /* The same, followed by `mids` in-between pictures drawn by draw_mid(k, mids
    + 1) for k = 1..mids, shown on the retraces before the frame itself. */
 void plat_gfx_end_frame_interp(int wait, int mids, void (*draw_mid)(int k, int of));

@@ -542,6 +542,78 @@ unsigned int plat_gfx_tex_create(const unsigned char *rgba, int w, int h) {
     return id;
 }
 
+/* The picture drawn so far (0) and the last frame's (1) as textures, copied
+   by the GPU itself: for games that draw their frame buffer back over itself
+   (Goemon's shimmer under water, its Impact battles' ripple, the staff
+   roll's shrinking picture) or the last one behind the new (its intro's
+   afterimage). */
+static struct {
+    unsigned int id;
+    int w, h;
+} screenTex[2];
+static unsigned int lastWanted; /* the frame that last asked for the last picture, + 1 */
+static unsigned int lastKept;   /* the frame whose picture it holds, + 1 */
+
+unsigned int plat_gfx_screen_tex(int last, float *w, float *h, float *x0, float *y0) {
+    int fw = wii_rmode->fbWidth, fh = wii_rmode->efbHeight, id;
+    last = last != 0;
+    if (last) lastWanted = frameCount + 1;
+    if (screenTex[last].id != 0 && (screenTex[last].w != fw || screenTex[last].h != fh)) {
+        /* the video mode changed */
+        plat_gfx_tex_destroy(screenTex[last].id);
+        screenTex[last].id = 0;
+    }
+    if (screenTex[last].id == 0) {
+        unsigned int size = GX_GetTexBufferSize((u16)fw, (u16)fh, GX_TF_RGB565, GX_FALSE, 0);
+        for (id = 1; id < MAX_TEXTURES && textures[id].data != NULL; id++) {}
+        if (id == MAX_TEXTURES) return 0;
+        textures[id].data = memalign(32, size);
+        if (textures[id].data == NULL) return 0;
+        memset(textures[id].data, 0, size);
+        DCFlushRange(textures[id].data, size);
+        textures[id].gen = ++texGen;
+        GX_InitTexObj(&textures[id].obj, textures[id].data, (u16)fw, (u16)fh, GX_TF_RGB565, GX_CLAMP, GX_CLAMP,
+                      GX_FALSE);
+        screenTex[last].id = (unsigned int)id;
+        screenTex[last].w = fw;
+        screenTex[last].h = fh;
+        plat_log("n64rt gfx: the %s is read as a texture (%d x %d)", last ? "last frame's picture" : "picture drawn so far",
+                 fw, fh);
+    }
+    *w = fw / scaleX;
+    *h = fh / scaleY;
+    *x0 = offX / scaleX;
+    *y0 = offY / scaleY;
+    return screenTex[last].id;
+}
+
+int plat_gfx_last_ready(void) {
+    float f;
+    return plat_gfx_screen_tex(1, &f, &f, &f, &f) != 0 && lastKept != 0 && frameCount + 1 - lastKept <= 1;
+}
+
+static void copy_screen_tex(int last) {
+    GXRModeObj *rm = wii_rmode;
+    if (screenTex[last].id == 0) return;
+    if (last) lastKept = frameCount + 1;
+    gpuSent++;
+    /* Without the display copy's vertical filter, which would blur the
+       picture a little more with every pass. */
+    GX_SetCopyFilter(GX_FALSE, rm->sample_pattern, GX_FALSE, rm->vfilter);
+    GX_SetTexCopySrc(0, 0, (u16)screenTex[last].w, (u16)screenTex[last].h);
+    GX_SetTexCopyDst((u16)screenTex[last].w, (u16)screenTex[last].h, GX_TF_RGB565, GX_FALSE);
+    GX_CopyTex(textures[screenTex[last].id].data, GX_FALSE);
+    GX_PixModeSync();
+    GX_InvalidateTexAll();
+    GX_SetCopyFilter(rm->aa, rm->sample_pattern, GX_TRUE, rm->vfilter);
+}
+
+/* Before the game's own frame is copied out (and cleared): kept as the last
+   picture while the game keeps asking for it. */
+static void keep_picture(void) {
+    if (lastWanted != 0 && frameCount + 1 - lastWanted < 4) copy_screen_tex(1);
+}
+
 static int is_pow2(int v);
 
 unsigned int plat_gfx_tex_mip(const unsigned int *ids, int n) {
@@ -820,7 +892,7 @@ static void setup_tev(const PlatDrawState *st) {
        data, so no GX_LoadTexObj, one texture coordinate generated) is
        accepted by Dolphin but can hang the real GPU. */
     int textured = st->tex_id != 0 && st->tex_id < MAX_TEXTURES && textures[st->tex_id].data != NULL;
-    int tex1 = textured && st->tex1_id != 0 && !st->fog && /* fog needs register 0 */
+    int tex1 = textured && st->tex1_id != 0 &&
                st->tex1_id < MAX_TEXTURES && textures[st->tex1_id].data != NULL;
     int cycles = st->two_cycle ? 2 : 1;
     int cyc, stage = 0;
@@ -907,16 +979,37 @@ static void setup_tev(const PlatDrawState *st) {
             (void)konst;
         }
     }
-    if (st->fog && stage < 8) {
-        /* Blender cycle 1 with fog: colour = mix(combined, fog, shade alpha). */
+    /* Blender cycle 1 with fog: colour = mix(combined, fog, alpha), the
+       shade's alpha or a fixed one. The fog colour goes through a constant
+       register: the others are the second texture's, prim and env. */
+    if (st->fog == 1 && stage < 16) {
         u8 stg = GX_TEVSTAGE0 + stage++;
         GXColor fog = { st->fog_color[0], st->fog_color[1], st->fog_color[2], 255 };
-        GX_SetTevColor(GX_TEVREG0, fog);
+        GX_SetTevKColor(GX_KCOLOR0, fog);
+        GX_SetTevKColorSel(stg, GX_TEV_KCSEL_K0);
         GX_SetTevOrder(stg, GX_TEXCOORD0, textured ? GX_TEXMAP0 : GX_TEXMAP_NULL, GX_COLOR0A0);
-        GX_SetTevColorIn(stg, GX_CC_CPREV, GX_CC_C0, GX_CC_RASA, GX_CC_ZERO);
+        GX_SetTevColorIn(stg, GX_CC_CPREV, GX_CC_KONST, GX_CC_RASA, GX_CC_ZERO);
         GX_SetTevColorOp(stg, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
         GX_SetTevAlphaIn(stg, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_APREV);
         GX_SetTevAlphaOp(stg, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    } else if (st->fog == 2 && stage < 15) {
+        /* colour * (1 - a), then + fog * a */
+        int a = st->fog_color[3], i;
+        GXColor fog = { (st->fog_color[0] * a + 127) / 255, (st->fog_color[1] * a + 127) / 255,
+                        (st->fog_color[2] * a + 127) / 255, 255 };
+        GXColor keep = { 255 - a, 255 - a, 255 - a, 255 };
+        GX_SetTevKColor(GX_KCOLOR0, fog);
+        GX_SetTevKColor(GX_KCOLOR1, keep);
+        for (i = 0; i < 2; i++) {
+            u8 stg = GX_TEVSTAGE0 + stage++;
+            GX_SetTevKColorSel(stg, i ? GX_TEV_KCSEL_K0 : GX_TEV_KCSEL_K1);
+            GX_SetTevOrder(stg, GX_TEXCOORD0, textured ? GX_TEXMAP0 : GX_TEXMAP_NULL, GX_COLOR0A0);
+            if (i) GX_SetTevColorIn(stg, GX_CC_KONST, GX_CC_ZERO, GX_CC_ZERO, GX_CC_CPREV);
+            else GX_SetTevColorIn(stg, GX_CC_ZERO, GX_CC_CPREV, GX_CC_KONST, GX_CC_ZERO);
+            GX_SetTevColorOp(stg, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+            GX_SetTevAlphaIn(stg, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_APREV);
+            GX_SetTevAlphaOp(stg, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+        }
     }
     GX_SetNumTevStages(stage);
 }
@@ -976,7 +1069,7 @@ static void emit_vertices(const PlatDrawState *st, const PlatVtx *v, int n) {
         GXTexObj *obj = &textures[st->tex_id].obj;
         moveS = tc_movable(st->wrap_s, GX_GetTexObjWidth(obj));
         moveT = tc_movable(st->wrap_t, GX_GetTexObjHeight(obj));
-        if (st->tex1_id != 0 && !st->fog && st->tex1_id < MAX_TEXTURES && textures[st->tex1_id].data != NULL) {
+        if (st->tex1_id != 0 && st->tex1_id < MAX_TEXTURES && textures[st->tex1_id].data != NULL) {
             GXTexObj *o1 = &textures[st->tex1_id].obj;
             tex1 = 1;
             if (!tc_movable(st->wrap1_s, GX_GetTexObjWidth(o1))) moveS = 0;
@@ -1057,6 +1150,7 @@ void plat_gfx_draw(const PlatDrawState *st, const PlatVtx *v, int n) {
         if (st->zmark == PLAT_ZMARK) efbAlphaWanted = 1;
         return;
     }
+    if (st->tex_screen == 2) copy_screen_tex(0);
 
     memset(proj, 0, sizeof(proj));
     proj[0][0] = 1.0f;
@@ -1092,6 +1186,11 @@ void plat_gfx_draw(const PlatDrawState *st, const PlatVtx *v, int n) {
 #endif
         proj[2][2] = 1.0f - span * 0.5f * (1.0f + st->persp_a) + (st->z_decal ? 0.002f * span : 0.0f) - NEAR_EPS;
         proj[2][3] = span * 0.5f * st->persp_b;
+        if (st->at_near) {
+            /* Depth over w the same everywhere, a hair past the plane. */
+            proj[2][2] = 1.0f - NEAR_EPS;
+            proj[2][3] = 0.0f;
+        }
         proj[3][2] = -1.0f;
         GX_LoadProjectionMtx(proj, GX_PERSPECTIVE);
     }
@@ -1106,7 +1205,7 @@ void plat_gfx_draw(const PlatDrawState *st, const PlatVtx *v, int n) {
         GX_InitTexObjFilterMode(obj, minFilt, filt);
         GX_LoadTexObj(obj, GX_TEXMAP0);
     }
-    if (st->tex_id != 0 && st->tex1_id != 0 && !st->fog && st->tex1_id < MAX_TEXTURES &&
+    if (st->tex_id != 0 && st->tex1_id != 0 && st->tex1_id < MAX_TEXTURES &&
         textures[st->tex1_id].data != NULL) {
         GXTexObj *obj = &textures[st->tex1_id].obj;
         u8 filt = st->tex_linear ? GX_LINEAR : GX_NEAR;
@@ -1577,6 +1676,7 @@ void plat_gfx_end_frame_interp(int wait, int mids, void (*draw_mid)(int k, int o
     /* The game's own frame, already drawn. */
     pics[n] = pool_take(busy, nBusy);
     busy[nBusy++] = pics[n];
+    keep_picture();
     copy_efb(pics[n]);
     lastReal = pics[n];
     n++;
@@ -1651,6 +1751,7 @@ void plat_gfx_end_frame(int wait) {
 
     {
         void *fb = free_xfb();
+        keep_picture();
         copy_efb(fb);
         note_shot(fb);
         lastReal = fb;
@@ -1688,12 +1789,12 @@ void *plat_gfx_last_xfb(void) { return lastReal ? lastReal : wii_xfb[0]; }
    Dark's menu background blurs it); the port never writes its frames to
    N64 memory. Read from the display buffer (YUV), which keeps the frame
    after the GPU's own buffer is cleared. */
-void plat_gfx_read_shown(unsigned short *dst, int w, int h, int stride) {
+static void read_shown(unsigned short *dst, int w, int h, int stride, int y0, int y1) {
     const unsigned char *xfb = plat_gfx_last_xfb();
     int fbw = wii_rmode->fbWidth, efbh = wii_rmode->efbHeight, xfbh = wii_rmode->xfbHeight;
     float sx = N64_W * scaleX / w, sy = N64_H * scaleY / h;
     int x, y;
-    if (xfb == NULL || w <= 0 || h <= 0) return;
+    if (xfb == NULL || w <= 0 || h <= 0 || y0 < 0 || y1 > h) return;
     /* Its copy may still be queued behind drawing (see show_when_copied):
        wait for it to be shown. Only wait: this runs on a game thread
        (Perfect Dark's menu background, Banjo-Kazooie's pause), and a GPU
@@ -1703,7 +1804,7 @@ void plat_gfx_read_shown(unsigned short *dst, int w, int h, int stride) {
         int us;
         for (us = 0; us < 1000000 && pendValid; us += 250) usleep(250);
     }
-    for (y = 0; y < h; y++) {
+    for (y = y0; y < y1; y++, dst += stride) {
         int ey = (int)(offY + (y + 0.5f) * sy);
         const unsigned char *row;
         if (ey < 0) ey = 0;
@@ -1724,10 +1825,18 @@ void plat_gfx_read_shown(unsigned short *dst, int w, int h, int stride) {
             r = r < 0 ? 0 : (r > 255 ? 255 : r);
             g = g < 0 ? 0 : (g > 255 ? 255 : g);
             b = b < 0 ? 0 : (b > 255 ? 255 : b);
-            dst[y * stride + x] = (unsigned short)(((r >> 3) << 11) | ((g >> 3) << 6) | ((b >> 3) << 1) | 1);
+            dst[x] = (unsigned short)(((r >> 3) << 11) | ((g >> 3) << 6) | ((b >> 3) << 1) | 1);
         }
+        DCFlushRange(dst, (unsigned int)w * 2);
     }
-    DCFlushRange(dst, (unsigned int)(h * stride * 2));
+}
+
+void plat_gfx_read_shown(unsigned short *dst, int w, int h, int stride) {
+    read_shown(dst, w, h, stride, 0, h);
+}
+
+void plat_gfx_read_shown_row(unsigned short *dst, int w, int h, int y) {
+    read_shown(dst, w, h, w, y, y + 1);
 }
 
 /* Memory set aside for good from MEM2 (32-byte aligned), or NULL. */

@@ -1,0 +1,35 @@
+# covers: the gadgets that redraw the picture row by row: night vision (from 4320), the infrared scanner (4420), the X-ray scanner and its zoom blur (4520), off again (4640); switched on by poking currentplayer->devicesactive on Defection's rooftop
+press 1300 3 START
+press 1500 3 A
+press 1650 3 A
+stick 1800 10 80 0
+stick 1860 10 80 0
+stick 1920 10 80 0
+press 2000 3 A
+press 2200 3 A
+press 2400 3 A
+stick 2550 3 0 -80
+press 2600 3 A
+press 2800 3 A
+press 3000 3 A
+press 3200 3 A
+press 3400 3 A
+press 3700 3 START
+press 4000 3 START
+pokep 4320 g_Vars+0x284 c4 00000001
+pokep 4420 g_Vars+0x284 c4 00000008
+pokep 4520 g_Vars+0x284 c4 00000002
+pokep 4640 g_Vars+0x284 c4 00000000
+shot 4300
+shot 4324
+shot 4360
+shot 4400
+shot 4424
+shot 4460
+shot 4500
+shot 4524
+shot 4530
+shot 4560
+shot 4600
+shot 4644
+shot 4700

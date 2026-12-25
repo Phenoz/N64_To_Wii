@@ -321,6 +321,15 @@ How they reach their scenes:
   elsewhere. Holding the seeds through the menu does not change it: the
   extra draws are inside the load. Open, and could be a port difference.
 
+## Holes in walls seen from very close (fixed 2026-12-24)
+
+The game's microcode does not clip at the near plane: what lies between the
+eye and that plane is still drawn, at the nearest depth. The runtime cut it
+off, which left holes in walls seen from very close. Built with
+`-DN64RT_UCODE_NON` it draws that part too (`at_near` in gfx_f3dex2.c and
+gfx_gx.c). `newgame`, `river`, `hive`, `lair` and `boss`
+pass with it.
+
 ## Next
 
 1. The two-player spawn (2026-12-22, open): player 1 starts at

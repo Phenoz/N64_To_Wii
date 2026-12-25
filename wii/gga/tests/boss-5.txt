@@ -1,0 +1,24 @@
+# covers: the last boss of area 5, Dochuki: his entrance and the start of the fight
+pak
+press 800 3 START
+press 1100 3 A
+press 1300 3 A
+press 1500 3 A
+press 1650 3 A
+press 1800 3 A
+pokeb 2000 gGameWork+0x1c 0
+pokeb 2000 gGameWork+0x11 0
+pokeb 2000 gGameWork+0x12 0
+poke 2000 gGameWork+0x98 8b
+pokeb 2000 gGameState+0x22 2
+poke 2000 gGameWork+0x80 00030009
+poke 2000 gGameWork+0x8c &Stage
+shot 2060
+shot 2160
+shot 2260
+shot 2360
+shot 2460
+shot 2560
+shot 2660
+shot 2760
+shot 2860

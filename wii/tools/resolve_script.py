@@ -32,8 +32,11 @@ def resolve(ref, line):
 
 for line in open(script):
     p = line.split()
-    if len(p) >= 4 and p[0] in ("poke", "pokeb", "peek") and not re.fullmatch(r"[0-9a-fA-F]+", p[2]):
+    if len(p) >= 4 and p[0] in ("poke", "pokeb", "pokep", "peek") and not re.fullmatch(r"[0-9a-fA-F]+", p[2]):
         p[2] = resolve(p[2], line)
+        line = " ".join(p) + "\n"
+    if len(p) >= 4 and p[0] in ("poke", "pokep") and p[-1].startswith("&"):
+        p[-1] = resolve(p[-1][1:], line)
         line = " ".join(p) + "\n"
     elif len(p) == 7 and p[0] == "pokeif":
         for k in (2, 5):

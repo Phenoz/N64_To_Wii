@@ -52,7 +52,11 @@ N64_BASE := -g -O2 -std=gnu99 -fsigned-char -fno-strict-aliasing -fno-aggressive
 # romdecode.c defines the calloc and free zlib uses: renamed, so as not to
 # replace the C library's for the rest of the program.
 ZALLOC := -Dcalloc=gga_calloc -Dfree=gga_free
-N64_CFLAGS := $(N64_BASE) $(N64_INCS) $(N64_DEFS) $(ZALLOC)
+# -fno-toplevel-reorder keeps a file's variables in the order they are written:
+# the children pass &kodomoPinkAnims, one of three u32 in a row, as a table of
+# three (tlb_0134.c); GCC laid them out backwards and the pink child's house
+# crashed (tests/stages-houses-3.txt).
+N64_CFLAGS := $(N64_BASE) -fno-toplevel-reorder $(N64_INCS) $(N64_DEFS) $(ZALLOC)
 RT_CFLAGS := $(N64_BASE) -I$(ULTRALIB)/include -I$(ULTRALIB)/include/PR -I$(ULTRALIB)/include/compiler/gcc \
              -D_LANGUAGE_C -D_FINALROM -DNDEBUG -D_MIPS_SZLONG=32 -D_MIPS_SZINT=32 -DBUILD_VERSION=VERSION_I \
              -DF3DEX_GBI_2 -DTARGET_WII
@@ -81,7 +85,7 @@ RT_OBJS  := $(BUILD)/rt/shim_libultra.o $(BUILD)/rt/gfx_f3dex2.o $(BUILD)/rt/aud
 WII_OBJS := $(BUILD)/rt$(VARIANT)/plat_wii.o $(BUILD)/rt$(VARIANT)/gfx_gx.o $(BUILD)/rt$(VARIANT)/dolboot.o \
             $(BUILD)/rt$(VARIANT)/sdmount.o
 WII_CFLAGS = -g -O2 -Wall $(WII_EXTRA) -DN64RT_GAME='"gga"' $(MACHDEP) -I$(DEVKITPRO)/libogc/include -I$(RT)
-RT_DEFS := -DN64RT_GAME_ENTRY=gga_entry -DN64RT_AUDIO_CLASSIC -DN64RT_RAM_SIZE=0x400000 \
+RT_DEFS := -DN64RT_GAME_ENTRY=gga_entry -DN64RT_AUDIO_CLASSIC -DN64RT_RAM_SIZE=0x400000 -DN64RT_LAST_PICTURE \
            $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
 
 LDFLAGS := -g $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map -L$(DEVKITPRO)/libogc/lib/wii
@@ -204,5 +208,5 @@ package: $(TARGET).elf
 clean:
 	rm -rf $(BUILD) *.elf *.dol dist
 
-$(OBJS): $(RT_STAMP)
+$(OBJS): $(RT_STAMP) Makefile
 $(RT_OBJS) $(WII_OBJS): Makefile

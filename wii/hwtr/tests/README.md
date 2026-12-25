@@ -11,6 +11,7 @@
 | practice | Practice (three DR on the mode line: the first is not taken), the lone car on Desert against the clock |
 | airtime | Practice Airtime (four DR), the run with its stunt score |
 | modes | the mode line (Exhibition Race, Hot Wheels Cup, Practice, Practice Airtime) cycled with the D-pad; the Hot Wheels Cup's screen (Round 1 of 6) and its first race |
+| track-01 ... -06, -08, -09 | the race of `race` on each of the game's eight tracks (slots 7 and 10-12 of its table are empty, and choosing one crashes the original too), written by `gen_tracks.py` |
 
 The reference runs use mupen64plus's interpreter, the Expansion Pak off and
 one count per instruction (game.conf `ref_set`, `ref_rom_set`; NOTES.md).

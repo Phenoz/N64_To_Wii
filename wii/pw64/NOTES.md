@@ -64,3 +64,11 @@ number (it draws more frames per second); the difference at frames 700-1100
 is that, not drawing.
 
 Next: the game modes (`state=` lines, a test per mode).
+
+## Holes in walls seen from very close (fixed 2026-12-24)
+
+The game's microcode does not clip at the near plane: what lies between the
+eye and that plane is still drawn, at the nearest depth. The runtime cut it
+off, which left holes in walls seen from very close. Built with
+`-DN64RT_UCODE_NON` it draws that part too (`at_near` in gfx_f3dex2.c and
+gfx_gx.c). The four tests pass with it.

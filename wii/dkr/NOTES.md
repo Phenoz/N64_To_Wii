@@ -133,3 +133,17 @@ critical section the game guards that way (libaudio's event lists, the
 scheduler's) could be entered by two threads at once; Goemon lost a
 scheduler client that way and froze on the Wii. They now call `plat_lock`
 and `plat_unlock`, as the runtime's `osSetIntMask` does. race-2p and rumble pass with the same scores (2026-12-07).
+
+## Freeze in the music player (2026-12-24)
+
+Entering Tricky's second race (map 46; `boss-tricky-2`) froze the port in
+`__CSPVoiceHandler`. Levels with an ambient tune (a waterfall, a cave) post
+17 messages an update to the jingle player (`music_jingle_volume_set`,
+`music_jingle_pan_set` for 16 channels); its queue holds 50. Three updates
+without a sound tick in between filled it, libaudio dropped what came next,
+among it the event that keeps the player going, and the emptied queue made the
+handler go round for ever. Now (`TARGET_WII`, `event.c` and `csplayer.c`) a
+full queue gives up a volume or controller message that a later one replaces,
+and a player whose queue is empty starts again. The hold-up itself was seen
+in two of three runs (frames 5421 to 5424), not in the last one, where a timer
+was there to say what caused it: not known.

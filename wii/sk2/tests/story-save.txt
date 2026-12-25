@@ -1,0 +1,108 @@
+# covers: story mode: saving at the phone in Snow Town, quitting to the title, loading the file back (one star, 60000 gold), the town again
+# 800a24a0: gRaceResultCode, 3 = won (quitting from the pause menu then counts as a win); 802590d0: the gold in play
+press 1250 4 START
+press 1350 3 A
+press 1410 3 A
+press 1470 3 A
+press 1530 3 A
+press 1590 3 A
+press 1650 3 A
+press 1710 3 A
+press 1770 3 A
+press 1830 3 A
+press 1890 3 A
+press 1950 3 A
+press 2010 3 A
+press 2150 3 START
+press 2250 3 START
+press 2480 3 START
+stick 2520 6 0 80
+pokeb 2540 800a24a0 03
+press 2560 3 START
+press 2900 3 A
+press 2990 3 A
+press 3080 3 A
+press 3170 3 A
+press 3260 3 A
+press 3350 3 A
+press 3440 3 A
+press 3530 3 A
+press 3620 3 A
+press 3710 3 A
+press 3800 3 A
+press 3890 3 A
+press 3980 3 A
+press 4070 3 A
+press 4160 3 A
+press 4250 3 A
+press 4340 3 A
+press 4430 3 A
+press 4520 3 A
+press 4610 3 A
+press 4700 3 A
+press 4790 3 A
+press 4880 3 A
+press 4970 3 A
+press 5060 3 A
+press 5150 3 A
+press 5240 3 A
+press 5330 3 A
+press 5420 3 A
+press 5510 3 A
+press 5600 3 A
+press 5690 3 A
+press 5780 3 A
+press 5870 3 A
+press 5960 3 A
+press 6050 3 A
+press 6140 3 A
+press 6230 3 A
+press 6320 3 A
+press 6410 3 A
+press 6500 3 A
+press 6590 3 A
+press 6680 3 A
+press 6770 3 A
+press 6860 3 A
+press 6950 3 A
+press 7030 3 A
+press 7120 3 A
+poke 7300 802590d0 0000ea60
+stick 7450 18 80 0
+stick 7510 30 0 80
+press 7550 3 A
+press 7700 3 A
+press 7850 3 A
+press 8000 3 A
+stick 8120 6 0 -80
+stick 8160 6 0 -80
+press 8200 3 A
+press 8330 3 A
+press 8600 3 START
+press 8700 3 A
+press 8850 3 A
+press 9060 3 A
+press 9200 3 A
+press 9340 3 A
+press 9480 3 A
+press 9620 3 A
+press 9800 3 A
+press 9950 3 A
+press 10100 3 A
+shot 7540
+shot 7670
+shot 7800
+shot 8000
+shot 8095
+shot 8190
+shot 8285
+shot 8475
+shot 8665
+shot 8760
+shot 8950
+shot 9140
+shot 9235
+shot 9425
+shot 9615
+shot 9900
+shot 10185

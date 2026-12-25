@@ -1,0 +1,33 @@
+# covers: the Option screen (battle rules: coins, shops, laps), back to the title, then Training from its menu
+press 1250 4 START
+press 1310 3 B
+stick 1350 6 0 -80
+stick 1390 6 0 -80
+shot 1420
+press 1430 3 A
+shot 1480
+shot 1540
+shot 1600
+shot 1660
+stick 1720 6 0 -80
+shot 1760
+stick 1780 6 0 -80
+shot 1820
+stick 1840 6 0 -80
+shot 1880
+stick 1900 6 0 -80
+shot 1940
+stick 1960 6 0 -80
+shot 2000
+stick 2020 6 0 -80
+shot 2060
+press 2080 3 A
+shot 2160
+shot 2240
+stick 2280 6 0 80
+shot 2320
+press 2340 3 A
+shot 2410
+shot 2490
+press 2510 3 B
+shot 2580

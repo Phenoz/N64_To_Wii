@@ -1,0 +1,18 @@
+# covers: START after the hangglider-beginner test, paused for 900 frames, then START again: the game must not be taken for stopped
+# port-only
+press 1200 3 START
+press 1400 3 A
+press 1600 3 A
+press 1800 3 A
+press 2000 3 A
+press 2200 3 A
+press 2400 3 A
+press 2600 3 A
+press 2800 3 A
+press 5200 3 A
+stallclock 20 5510
+press 5510 4 START
+shot 5570
+shot 6390
+press 6410 4 START
+shot 6490

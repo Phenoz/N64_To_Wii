@@ -1,0 +1,33 @@
+# covers: Infiltration's intro uncut, with its blue film-scan effect (each picture row drawn again from the picture so far)
+press 1300 3 START
+press 1500 3 A
+press 1650 3 A
+stick 1800 10 80 0
+stick 1860 10 80 0
+stick 1920 10 80 0
+press 2000 3 A
+press 2200 3 A
+press 2400 3 A
+stick 2550 3 0 -80
+press 2600 3 A
+press 2800 3 A
+press 3000 3 A
+press 3200 3 A
+pokeb 3150 g_MissionConfig+1 2f
+pokeb 3150 g_MissionConfig+2 6
+shot 3350
+shot 3450
+shot 3550
+shot 3650
+shot 3750
+shot 3850
+shot 3950
+shot 4050
+shot 4150
+shot 4250
+shot 4350
+shot 4450
+shot 4550
+shot 4650
+shot 4750
+shot 4850

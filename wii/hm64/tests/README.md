@@ -10,11 +10,11 @@ Every part of the game, and the script that checks it against the original
 | Farm | walking around the farm and to town | `newgame-wander` | covered |
 | How to Play | Mayor's welcome, cow tutorial: barn, silo, feeding | `newgame-barn` | covered up to frame ~9100 (below) |
 | How to Play | other tutorials (crops, chickens, tools) | | not yet (black animals seen once on a real Wii) |
-| Farm work | tools, planting, watering, harvest, shipping | | not yet |
-| Animals | buying, feeding, milking, the horse | | not yet |
+| Farm work | tools, planting, watering, harvest, shipping | `farm` | passes, log clean; every frame matches (diff 3) |
+| Animals | cows and chickens in the barn and coop: feeding, milking, eggs | `animals` | passes, log clean; every frame matches (diff 1-3); buying, the horse not yet |
 | Town | shops, villagers, dialogue | | partly (`newgame-wander`) |
-| Days | sleeping, the next day, weather, seasons | | not yet |
-| Events | festivals, cutscenes with the farm visit bank | | not yet |
+| Days | sleeping, the next day, weather, seasons | `days` | passes, log clean, 25 frames; only one differs (7878, a night visitor) |
+| Events | festivals, cutscenes with the farm visit bank | `festivals-1`, `festivals-2` | pass, logs clean, 56 frames; the dog race ends differently (random) |
 | Saves | save in the diary, reload after a restart | | checked by hand on a real Wii |
 | Wii options | 60 fps (in-between pictures) on the farm (port only; the screenshots are in-between pictures, but of a still scene) | `fps60-newgame-walk` | runs; motion not checked yet |
 
@@ -31,6 +31,9 @@ Script notes:
   the page in one run and finishes the text in the other. To cover the
   tutorial after it, re-time the A presses in dialogues to land well after
   each page has finished (60+ frames apart), then re-time what follows.
+
+- The scripts that set the game's variables (the day, the money, the animals)
+  name them: this game's variables are not at their N64 addresses in the port.
 
 Known differences from the original, accepted for now:
 

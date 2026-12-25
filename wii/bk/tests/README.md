@@ -19,9 +19,11 @@ main loops. Every run starts without save data.
 | Levels | Gruntilda's Lair: the first lobby (0x69, 0x12), the statue room (0x71, 2), Furnace Fun (0x8E, 2: Gruntilda's quiz with her dialogue), as `level-mm` | `lair-lobby`, `lair-statue`, `furnace-fun` | pass, logs clean; match the original (diff 2-8; an animation or the dialogue's typing a letter apart: 18-32) |
 | Transitions | the jiggy window into a world (from Spiral Mountain, as `level-mm`), every few frames | `transition` | passes, log clean; every frame matches the original (diff 2-3) |
 | Transitions | from the lair into a world (as `lair-lobby`, then Mumbo's Mountain): the falling jigsaw pieces, whose faces the game cuts from the framebuffer | `lair-to-world` | passes, log clean, strict clean; the pieces match the original (diff 3-18: the pieces a few frames apart). The frame before the pieces is black, as in the original (the runtime honours osViBlack since 2026-12-05; it differed by 67 before) |
-| Levels | inside the worlds, bosses | | not yet |
+| Levels | 48 rooms inside the worlds, entered one after another through the game's own map change | `rooms-1` to `rooms-4` | pass, logs clean. Underwater (rooms-2 11300, rooms-3 11030 and 11120) the default reference emulator draws no blue tint and the scores are about 40; the accurate one does (see `well`) |
+| Levels | underwater: Banjo in the well | `well` | passes, log clean; scores about 40 for the tint: with `REF_GFX=angrylion` the picture is the same. Solid black until 2026-12-24 |
+| Levels | the fight with Gruntilda | `gruntilda` | passes, log clean (diff 10, timing) |
 | Saves | the pause menu (the frozen scene behind it, copied through the depth buffer's memory), SAVE AND QUIT: the EEPROM is written | `save` | passes, log clean; frames 10700-11050 match the original (diff about 9) |
-| Saves | loading a saved game back | | not yet |
+| Saves | loading a saved game back | `load` | passes, log clean (only the N64 logo's timing differs) |
 
 The pause menu stops `gGlobalTimer`, so `save` counts the frames it spends
 there by retraces (`stallclock`, PORTING.md step 4). It stays

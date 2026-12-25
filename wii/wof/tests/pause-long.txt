@@ -1,0 +1,56 @@
+# covers: START after the round test, paused for 900 frames, then START again: the game must not be taken for stopped
+# port-only
+press 700 6 START
+poke 1090 xseed.0 a6b9acd
+press 1100 6 A
+press 2100 6 A
+poke 2390 xseed.0 5abf8c60
+press 2400 6 A
+press 2750 6 DD
+press 2800 6 DL
+press 2850 6 A
+press 3300 6 DD
+press 3350 6 A
+press 3450 6 DL
+press 3500 6 DL
+press 3550 6 A
+press 4300 6 DD
+press 4350 6 DD
+press 4400 6 A
+press 4500 6 DD
+press 4525 6 DR
+press 4550 6 A
+press 4575 6 DR
+press 4600 6 DR
+press 4625 6 DR
+press 4650 6 DR
+press 4675 6 DR
+press 4700 6 DR
+press 4725 6 A
+press 4750 6 DU
+press 4775 6 DR
+press 4800 6 DR
+press 4825 6 DR
+press 4850 6 A
+press 4875 6 DD
+press 4900 6 DR
+press 4925 6 A
+press 4950 6 DL
+press 4975 6 DL
+press 5000 6 A
+press 5025 6 DU
+press 5050 6 DL
+press 5075 6 DL
+press 5100 6 A
+press 5150 6 A
+peek 2700 800beda8 1
+peek 5650 800b9994 1
+peek 5650 800b9aa8 1
+peek 5650 800b9bbc 1
+poke 5350 xseed.0 1234567
+stallclock 20 7010
+press 7010 4 START
+shot 7070
+shot 7890
+press 7910 4 START
+shot 7990

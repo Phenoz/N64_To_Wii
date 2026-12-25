@@ -1,0 +1,38 @@
+# covers: START after the race-1p test, paused for 900 frames, then START again: the game must not be taken for stopped
+# port-only
+press 1650 4 START
+press 1720 3 A
+press 1780 3 A
+press 1840 3 A
+press 1900 3 A
+press 1960 3 A
+press 2020 3 A
+press 2080 3 A
+press 2120 3 DU
+press 2160 3 A
+press 2220 3 A
+press 2280 3 A
+press 2340 3 A
+press 2400 3 A
+press 2460 3 A
+press 2520 3 A
+press 2580 3 A
+press 2640 3 A
+press 2700 3 A
+press 2760 3 A
+press 2820 3 A
+press 2880 3 A
+press 2940 3 A
+press 3000 3 A
+press 3060 3 A
+press 3120 3 A
+press 3180 3 A
+press 3240 3 A
+press 3300 3 A
+press 3360 3 A
+stallclock 20 3490
+press 3490 4 START
+shot 3550
+shot 4370
+press 4390 4 START
+shot 4470

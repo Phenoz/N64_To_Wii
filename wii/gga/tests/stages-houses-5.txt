@@ -1,0 +1,188 @@
+# covers: 15 stages entered one after another, 5 CHA to 5 IDO2 (written by gen_stages.py)
+pak
+press 800 3 START
+press 1100 3 A
+press 1300 3 A
+press 1500 3 A
+press 1650 3 A
+press 1800 3 A
+# d7: 5 CHA
+pokeb 2000 gGameWork+0x1c 0
+pokeb 2000 gGameWork+0x11 0
+pokeb 2000 gGameWork+0x12 0
+poke 2000 gGameWork+0x98 d7
+pokeb 2000 gGameState+0x22 2
+poke 2000 gGameWork+0x80 00030009
+poke 2000 gGameWork+0x8c &Stage
+shot 2150
+stick 2155 60 80 0
+press 2180 3 A
+shot 2240
+# d8: 5 HONKE
+pokeb 2250 gGameWork+0x1c 0
+pokeb 2250 gGameWork+0x11 0
+pokeb 2250 gGameWork+0x12 0
+poke 2250 gGameWork+0x98 d8
+pokeb 2250 gGameState+0x22 2
+poke 2250 gGameWork+0x80 00030009
+poke 2250 gGameWork+0x8c &Stage
+shot 2400
+stick 2405 60 80 0
+press 2430 3 A
+shot 2490
+# d9: 5 YADO
+pokeb 2500 gGameWork+0x1c 0
+pokeb 2500 gGameWork+0x11 0
+pokeb 2500 gGameWork+0x12 0
+poke 2500 gGameWork+0x98 d9
+pokeb 2500 gGameState+0x22 2
+poke 2500 gGameWork+0x80 00030009
+poke 2500 gGameWork+0x8c &Stage
+shot 2650
+stick 2655 60 80 0
+press 2680 3 A
+shot 2740
+# da: 5 YOROZU
+pokeb 2750 gGameWork+0x1c 0
+pokeb 2750 gGameWork+0x11 0
+pokeb 2750 gGameWork+0x12 0
+poke 2750 gGameWork+0x98 da
+pokeb 2750 gGameState+0x22 2
+poke 2750 gGameWork+0x80 00030009
+poke 2750 gGameWork+0x8c &Stage
+shot 2900
+stick 2905 60 80 0
+press 2930 3 A
+shot 2990
+# db: 5 URANAI
+pokeb 3000 gGameWork+0x1c 0
+pokeb 3000 gGameWork+0x11 0
+pokeb 3000 gGameWork+0x12 0
+poke 3000 gGameWork+0x98 db
+pokeb 3000 gGameState+0x22 2
+poke 3000 gGameWork+0x80 00030009
+poke 3000 gGameWork+0x8c &Stage
+shot 3150
+stick 3155 60 80 0
+press 3180 3 A
+shot 3240
+# dc: 5 ?
+pokeb 3250 gGameWork+0x1c 0
+pokeb 3250 gGameWork+0x11 0
+pokeb 3250 gGameWork+0x12 0
+poke 3250 gGameWork+0x98 dc
+pokeb 3250 gGameState+0x22 2
+poke 3250 gGameWork+0x80 00030009
+poke 3250 gGameWork+0x8c &Stage
+shot 3400
+stick 3405 60 80 0
+press 3430 3 A
+shot 3490
+# dd: 5 MINKA1
+pokeb 3500 gGameWork+0x1c 0
+pokeb 3500 gGameWork+0x11 0
+pokeb 3500 gGameWork+0x12 0
+poke 3500 gGameWork+0x98 dd
+pokeb 3500 gGameState+0x22 2
+poke 3500 gGameWork+0x80 00030009
+poke 3500 gGameWork+0x8c &Stage
+shot 3650
+stick 3655 60 80 0
+press 3680 3 A
+shot 3740
+# de: 5 MINKA2
+pokeb 3750 gGameWork+0x1c 0
+pokeb 3750 gGameWork+0x11 0
+pokeb 3750 gGameWork+0x12 0
+poke 3750 gGameWork+0x98 de
+pokeb 3750 gGameState+0x22 2
+poke 3750 gGameWork+0x80 00030009
+poke 3750 gGameWork+0x8c &Stage
+shot 3900
+stick 3905 60 80 0
+press 3930 3 A
+shot 3990
+# df: 5 MINKA3
+pokeb 4000 gGameWork+0x1c 0
+pokeb 4000 gGameWork+0x11 0
+pokeb 4000 gGameWork+0x12 0
+poke 4000 gGameWork+0x98 df
+pokeb 4000 gGameState+0x22 2
+poke 4000 gGameWork+0x80 00030009
+poke 4000 gGameWork+0x8c &Stage
+shot 4150
+stick 4155 60 80 0
+press 4180 3 A
+shot 4240
+# e0: 5 MINKA4
+pokeb 4250 gGameWork+0x1c 0
+pokeb 4250 gGameWork+0x11 0
+pokeb 4250 gGameWork+0x12 0
+poke 4250 gGameWork+0x98 e0
+pokeb 4250 gGameState+0x22 2
+poke 4250 gGameWork+0x80 00030009
+poke 4250 gGameWork+0x8c &Stage
+shot 4400
+stick 4405 60 80 0
+press 4430 3 A
+shot 4490
+# e1: 5 MINKA5
+pokeb 4500 gGameWork+0x1c 0
+pokeb 4500 gGameWork+0x11 0
+pokeb 4500 gGameWork+0x12 0
+poke 4500 gGameWork+0x98 e1
+pokeb 4500 gGameState+0x22 2
+poke 4500 gGameWork+0x80 00030009
+poke 4500 gGameWork+0x8c &Stage
+shot 4650
+stick 4655 60 80 0
+press 4680 3 A
+shot 4740
+# e2: 5 BANNYA
+pokeb 4750 gGameWork+0x1c 0
+pokeb 4750 gGameWork+0x11 0
+pokeb 4750 gGameWork+0x12 0
+poke 4750 gGameWork+0x98 e2
+pokeb 4750 gGameState+0x22 2
+poke 4750 gGameWork+0x80 00030009
+poke 4750 gGameWork+0x8c &Stage
+shot 4900
+stick 4905 60 80 0
+press 4930 3 A
+shot 4990
+# e3: 5 GANSO
+pokeb 5000 gGameWork+0x1c 0
+pokeb 5000 gGameWork+0x11 0
+pokeb 5000 gGameWork+0x12 0
+poke 5000 gGameWork+0x98 e3
+pokeb 5000 gGameState+0x22 2
+poke 5000 gGameWork+0x80 00030009
+poke 5000 gGameWork+0x8c &Stage
+shot 5150
+stick 5155 60 80 0
+press 5180 3 A
+shot 5240
+# e4: 5 IDO1
+pokeb 5250 gGameWork+0x1c 0
+pokeb 5250 gGameWork+0x11 0
+pokeb 5250 gGameWork+0x12 0
+poke 5250 gGameWork+0x98 e4
+pokeb 5250 gGameState+0x22 2
+poke 5250 gGameWork+0x80 00030009
+poke 5250 gGameWork+0x8c &Stage
+shot 5400
+stick 5405 60 80 0
+press 5430 3 A
+shot 5490
+# e5: 5 IDO2
+pokeb 5500 gGameWork+0x1c 0
+pokeb 5500 gGameWork+0x11 0
+pokeb 5500 gGameWork+0x12 0
+poke 5500 gGameWork+0x98 e5
+pokeb 5500 gGameState+0x22 2
+poke 5500 gGameWork+0x80 00030009
+poke 5500 gGameWork+0x8c &Stage
+shot 5650
+stick 5655 60 80 0
+press 5680 3 A
+shot 5740

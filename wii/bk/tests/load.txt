@@ -1,0 +1,77 @@
+# covers: a saved game loaded back: saved from the pause menu, quit (Game Over, the logos and the title again), the file screen with the time played, the game going on outside the house
+# The pause menu stops gGlobalTimer: from frame 10590 on, a clock still for 20 retraces advances one frame per retrace (stallclock).
+stallclock 20 10590
+press 2200 3 START
+press 2500 3 A
+press 2800 3 A
+press 3100 3 A
+press 3250 3 A
+press 3400 3 A
+press 3550 3 A
+press 3700 3 A
+press 3850 3 A
+press 4000 3 A
+press 4150 3 A
+press 4300 3 A
+press 4450 3 A
+press 4600 3 A
+press 4750 3 A
+press 4900 3 A
+press 5050 3 A
+press 5200 3 A
+press 5350 3 A
+press 5500 3 A
+press 5650 3 A
+press 5800 3 A
+press 5950 3 A
+press 6100 3 A
+press 6250 3 A
+press 6400 3 A
+press 6550 3 A
+press 6700 3 A
+press 6850 3 A
+press 7000 3 A
+press 7150 3 A
+press 7300 3 A
+press 7450 3 A
+press 7600 3 A
+press 7750 3 A
+press 7900 3 A
+press 8050 3 A
+press 8200 3 A
+press 8350 3 A
+press 8500 3 A
+press 8650 3 A
+press 8800 3 A
+press 8950 3 A
+press 9100 3 A
+press 9250 3 A
+press 9400 3 A
+press 9550 3 A
+press 9700 3 A
+press 9850 3 A
+press 10450 3 A
+stick 10000 200 0 80
+press 10600 3 START
+stick 10720 4 0 -80
+stick 10750 4 0 -80
+stick 10780 4 0 -80
+press 10820 3 A
+press 11100 3 A
+press 13960 3 START
+press 14260 3 A
+press 14560 3 A
+press 14860 3 A
+press 15160 3 A
+press 15460 3 A
+shot 11080
+shot 11240
+shot 11480
+shot 11880
+shot 12040
+shot 14120
+shot 14240
+shot 14600
+shot 15080
+shot 15560
+shot 16040

@@ -1,0 +1,20 @@
+# covers: 1 stages entered one after another, SEKISYO 5 to SEKISYO 5 (written by gen_stages.py)
+pak
+press 800 3 START
+press 1100 3 A
+press 1300 3 A
+press 1500 3 A
+press 1650 3 A
+press 1800 3 A
+# 77: SEKISYO 5
+pokeb 2000 gGameWork+0x1c 0
+pokeb 2000 gGameWork+0x11 0
+pokeb 2000 gGameWork+0x12 0
+poke 2000 gGameWork+0x98 77
+pokeb 2000 gGameState+0x22 2
+poke 2000 gGameWork+0x80 00030009
+poke 2000 gGameWork+0x8c &Stage
+shot 2150
+stick 2155 60 80 0
+press 2180 3 A
+shot 2240

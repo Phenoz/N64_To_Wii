@@ -1,0 +1,105 @@
+# covers: the final boss: the battlements, Gruntilda's words, the first phase of the fight
+press 2200 3 START
+press 2500 3 A
+press 2800 3 A
+press 3100 3 A
+press 3250 3 A
+press 3400 3 A
+press 3550 3 A
+press 3700 3 A
+press 3850 3 A
+press 4000 3 A
+press 4150 3 A
+press 4300 3 A
+press 4450 3 A
+press 4600 3 A
+press 4750 3 A
+press 4900 3 A
+press 5050 3 A
+press 5200 3 A
+press 5350 3 A
+press 5500 3 A
+press 5650 3 A
+press 5800 3 A
+press 5950 3 A
+press 6100 3 A
+press 6250 3 A
+press 6400 3 A
+press 6550 3 A
+press 6700 3 A
+press 6850 3 A
+press 7000 3 A
+press 7150 3 A
+press 7300 3 A
+press 7450 3 A
+press 7600 3 A
+press 7750 3 A
+press 7900 3 A
+press 8050 3 A
+press 8200 3 A
+press 8350 3 A
+press 8500 3 A
+press 8650 3 A
+press 8800 3 A
+press 8950 3 A
+press 9100 3 A
+press 9250 3 A
+press 9400 3 A
+press 9550 3 A
+press 9700 3 A
+press 9850 3 A
+press 10450 3 A
+stick 10000 200 0 80
+pokeb 10600 sGameState+0x15 90
+pokeb 10600 sGameState+0x16 1
+pokeb 10600 sGameState+0x17 1
+pokeb 10600 sGameState+0x14 1
+press 10850 3 A
+press 10910 3 A
+press 10970 3 A
+press 11030 3 A
+press 11090 3 A
+press 11150 3 A
+press 11210 3 A
+press 11270 3 A
+press 11330 3 A
+press 11390 3 A
+press 11450 3 A
+press 11510 3 A
+stick 11700 60 -80 0
+press 11780 3 B
+stick 11950 60 80 0
+press 12030 3 B
+stick 12200 60 -80 0
+press 12280 3 B
+stick 12450 60 80 0
+press 12530 3 B
+stick 12700 60 -80 0
+press 12780 3 B
+stick 12950 60 80 0
+press 13030 3 B
+stick 13200 60 -80 0
+press 13280 3 B
+stick 13450 60 80 0
+press 13530 3 B
+shot 10800
+shot 10950
+shot 11100
+shot 11250
+shot 11400
+shot 11550
+shot 11700
+shot 11850
+shot 12000
+shot 12150
+shot 12300
+shot 12450
+shot 12600
+shot 12750
+shot 12900
+shot 13050
+shot 13200
+shot 13350
+shot 13500
+shot 13650
+shot 13800

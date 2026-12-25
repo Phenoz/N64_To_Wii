@@ -53,6 +53,8 @@ typedef struct {
     unsigned int tmem, words;  /* TMEM range it occupies, in 64-bit words */
     unsigned int lineBytes;    /* TMEM bytes per row (load tile's line) */
     int noSwap;                /* LoadBlock with dxt 0: odd rows are stored as TMEM wants them */
+    int screen;                /* loaded out of the picture being drawn (1) or the last one (2), from pixel sx, sy */
+    int sx, sy;
 } TmemLoad;
 #define MAX_LOADS 16
 
@@ -136,6 +138,9 @@ static struct {
 } g;
 
 static unsigned char unknownSeen[256];
+
+/* Triangles shaded flat whose corners' colours differ, since the start. */
+static unsigned int flatShaded;
 
 /* per-frame statistics, logged periodically */
 static struct {
@@ -453,6 +458,18 @@ static int is_shown_fb(unsigned int a) {
         if (shownFb[i] == a) return 1;
     return 0;
 }
+/* The shown frame buffer (of size bytes) that holds address a, 0 if none. Of
+   the last two shown, the nearest below a: they lie end to end, and size
+   counts lines a shorter one does not have. The older two only then: buffers
+   moved away from can overlap the new ones (Perfect Dark's levels). */
+static unsigned int shown_fb_at(unsigned int a, unsigned int size) {
+    unsigned int fb = 0;
+    int i;
+    for (i = 0; i < 4 && (i < 2 || fb == 0); i++)
+        if (shownFb[i] != 0 && a >= shownFb[i] && a < shownFb[i] + size && shownFb[i] > fb) fb = shownFb[i];
+    return fb;
+}
+
 /* The frame buffer this task draws into (the first shown one it sets), and
    the last task's. A frame is copied out of the GPU when the game swaps, but
    a game that runs late can draw two frames before it swaps again (Tony
@@ -483,7 +500,48 @@ static int depthWritten;
 static int frameDrew;
 #endif
 
+/* Games that read the picture they are drawing as a texture (LoadTile out of
+   the colour image): it is only on the GPU, which copies it to a texture
+   (plat_gfx_screen_tex) before the first such draw and again once anything
+   else was drawn. pictureBegun: something was drawn since the last swap;
+   before that the frame buffer's memory holds what the game itself put
+   there. */
+static int pictureBegun, screenCopyOld, screenLoads;
+/* Effects that go over the picture row by row (a LoadBlock and a rectangle
+   for each: Perfect Dark's night vision, scanners, CamSpy) may draw on the
+   rows they are done with in between. Only a row drawn on since the copy
+   needs a new one, not every row (up to 220 copies a frame): the N64 rows
+   drawn on, and the row a load reads (-1: a tile, any rows). */
+static float drawnY0, drawnY1;
+static int screenRow = -1;
+
 static void out_draw(const PlatDrawState *st, const PlatVtx *v, const float *const *prev, int n) {
+    PlatDrawState again;
+    if (n > 0) {
+        if (!st->tex_screen) {
+            float y0 = 0.0f, y1 = 1e6f;
+            if (st->ortho && n == 6) { /* a rectangle */
+                float a = (1.0f - v[0].y / v[0].w) * (SCREEN_H * 0.5f), b = a;
+                int i;
+                for (i = 1; i < 6; i++) {
+                    float y = (1.0f - v[i].y / v[i].w) * (SCREEN_H * 0.5f);
+                    if (y < a) a = y;
+                    if (y > b) b = y;
+                }
+                y0 = a;
+                y1 = b;
+            }
+            if (!screenCopyOld || y0 < drawnY0) drawnY0 = y0;
+            if (!screenCopyOld || y1 > drawnY1) drawnY1 = y1;
+            pictureBegun = screenCopyOld = 1;
+        } else if (screenCopyOld &&
+                   (screenRow < 0 || (drawnY0 < screenRow + 0.99f && drawnY1 > screenRow + 0.01f))) {
+            again = *st;
+            again.tex_screen = 2;
+            st = &again;
+            screenCopyOld = 0;
+        }
+    }
     plat_gfx_draw(st, v, n);
     if (st->z_write && n > 0) depthWritten = 1;
 #ifdef N64RT_KEEP_EMPTY
@@ -1079,11 +1137,24 @@ static void update_draw_state(void) {
 
     d->tex_id = 0;
     d->tex1_id = 0;
+    d->tex_screen = 0;
     if (g.texOn) {
         const Tile *tile = &g.tiles[g.texTile];
         int w = 0, h = 0;
-        d->tex_id = lookup_texture(tile, &w, &h);
-        if (d->tex_id != 0) {
+        TmemLoad from;
+        float sw, sh, sx0, sy0;
+        if (screenLoads && find_load(tile, &from)->valid && from.screen &&
+            (d->tex_id = plat_gfx_screen_tex(from.screen == 2, &sw, &sh, &sx0, &sy0)) != 0) {
+            d->tex_screen = from.screen == 1; /* the last frame's does not change while drawing */
+            screenRow = from.stride == 0 ? from.sy : -1;
+            g.texW = sw;
+            g.texH = sh;
+            g.texOffS = tile->uls * 0.25f - from.sx - sx0;
+            g.texOffT = tile->ult * 0.25f - from.sy - sy0;
+            g.texShiftS = tile->shifts;
+            g.texShiftT = tile->shiftt;
+            d->wrap_s = d->wrap_t = PLAT_WRAP_CLAMP;
+        } else if ((d->tex_id = lookup_texture(tile, &w, &h)) != 0) {
             g.texW = (float)w;
             g.texH = (float)h;
             g.texOffS = tile->uls * 0.25f;
@@ -1101,7 +1172,7 @@ static void update_draw_state(void) {
 #ifndef N64RT_NO_MIPMAPS
     /* Mipmaps (mip_combiner), when the levels are the plain halving chain:
        sharpen and detail modes, and a shifted first level, are not done. */
-    if (d->tex_id != 0 && !g.inTexRect && g.texLevel > 0 && (g.otherModeH & G_TL_LOD) &&
+    if (d->tex_id != 0 && !d->tex_screen && !g.inTexRect && g.texLevel > 0 && (g.otherModeH & G_TL_LOD) &&
         (g.otherModeH & (3 << 17)) == 0 /* G_MDSFT_TEXTDETAIL */ && g.texShiftS == 0 && g.texShiftT == 0) {
         unsigned int hi = combineHi, lo = combineLo;
         int how = mip_combiner(&hi, &lo, cycle == G_CYC_2CYCLE);
@@ -1194,11 +1265,43 @@ static void update_draw_state(void) {
     d->blend = (oml & FORCE_BL) && bp == G_BL_CLR_IN && ba == G_BL_A_IN && bm == G_BL_CLR_MEM &&
                bb == G_BL_1MA;
 
+    /* A veil: the fog colour laid over the picture by the fog's own alpha,
+       whatever the combiner gives (Banjo-Kazooie's tint while the camera is
+       underwater, its fades to black and white; drawn as solid black until
+       2026-12-24). Drawn as the primitive colour. */
+    if ((oml & FORCE_BL) && bm == G_BL_CLR_MEM && bb == G_BL_1MA && !d->blend) {
+        if (bp == G_BL_CLR_FOG && ba == G_BL_A_FOG) {
+            static const Gfx veil = gsDPSetCombineMode(G_CC_PRIMITIVE, G_CC_PRIMITIVE);
+            d->combine_hi = veil.words.w0 & 0x00FFFFFF;
+            d->combine_lo = veil.words.w1;
+            d->two_cycle = 0;
+            d->tex_id = d->tex1_id = 0;
+            memcpy(d->prim, g.fog, 4);
+            d->blend = 1;
+        } else {
+            static unsigned int told;
+            if (!(told & (1u << (bp * 4 + ba)))) {
+                told |= 1u << (bp * 4 + ba);
+                plat_log("n64rt gfx: blend not known, drawn solid: colour %u, alpha %u (other mode %08x)", bp, ba, oml);
+            }
+        }
+    }
+
     /* Fog: in two-cycle mode the first blender cycle mixes the fog colour in
-       by shade alpha (G_RM_FOG_SHADE_A). */
-    d->fog = cycle == G_CYC_2CYCLE && ((oml >> 30) & 3) == G_BL_CLR_FOG && ((oml >> 26) & 3) == G_BL_A_SHADE &&
-             ((oml >> 22) & 3) == G_BL_CLR_IN && ((oml >> 18) & 3) == G_BL_1MA;
+       by shade alpha (G_RM_FOG_SHADE_A). One-cycle mode has only that cycle,
+       and with FORCE_BL it does the same: a racing game's outdoor tracks lost
+       their haze without it (2026-12-24). */
+    d->fog = 0;
+    if ((cycle == G_CYC_2CYCLE || (cycle == G_CYC_1CYCLE && (oml & FORCE_BL))) &&
+        ((oml >> 30) & 3) == G_BL_CLR_FOG && ((oml >> 22) & 3) == G_BL_CLR_IN && ((oml >> 18) & 3) == G_BL_1MA) {
+        if (((oml >> 26) & 3) == G_BL_A_SHADE) d->fog = 1;
+        /* By the fog colour's own alpha (G_RM_FOG_PRIM_A): how Perfect Dark
+           darkens people, objects and the gun to the light where they are.
+           Ignored until 2026-12-24, they shone in dark places. */
+        else if (((oml >> 26) & 3) == G_BL_A_FOG && g.fog[3] != 0) d->fog = 2;
+    }
     memcpy(d->fog_color, g.fog, 3);
+    d->fog_color[3] = d->fog == 2 ? g.fog[3] : 0;
 
     d->alpha_test = 0;
     d->alpha_ref = 0;
@@ -1499,8 +1602,10 @@ static void lerp_vtx(LoadedVtx *o, const LoadedVtx *p, const LoadedVtx *q, float
    opposite directions, so each cut is worked out from the edge's inside end
    whichever way the triangle runs. */
 #define GUARD 2.0f
+static float eyeW; /* the smallest w drawn past the near plane (clip_and_emit's near 2) */
 static float clip_dist(const LoadedVtx *v, int plane) {
     switch (plane) {
+        case -1: return v->w - eyeW;
         case 0: return v->z + v->w;
         case 1: return GUARD * v->w + v->x;
         case 2: return GUARD * v->w - v->x;
@@ -1516,17 +1621,18 @@ static int beyond_guard(const LoadedVtx *v) {
 }
 
 static void clip_and_emit(const LoadedVtx *a, const LoadedVtx *b, const LoadedVtx *c, int near, int far) {
-    LoadedVtx buf[2][9];
+    LoadedVtx buf[2][10];
     int n = 3, i, plane, cur = 0;
     buf[0][0] = *a;
     buf[0][1] = *b;
     buf[0][2] = *c;
-    for (plane = near ? 0 : 1; plane < (far ? 6 : 5); plane++) {
+    for (plane = near == 2 ? -1 : near ? 0 : 1; plane < (far ? 6 : 5); plane++) {
         const LoadedVtx *in = buf[cur];
         LoadedVtx *out = buf[cur ^ 1];
         int m = 0, outside = 0;
-        float d[9];
-        /* near 2: the part past the near plane instead (its other side) */
+        float d[10];
+        /* near 2: the part past the near plane instead (its other side), as
+           far as the eye */
         int flip = plane == 0 && near == 2;
         for (i = 0; i < n; i++) {
             d[i] = clip_dist(&in[i], plane);
@@ -1658,9 +1764,11 @@ static void small_triangle(const LoadedVtx *a, const LoadedVtx *b, const LoadedV
 #endif
 
 /* Test script line "noflatcut" (plat_wii.c): triangles reaching past the
-   near plane under F3DEX2.NoN drawn all flat and uncut, as before
-   2026-12-18 (draw_triangle), to compare. */
+   near plane under a no-near-clipping microcode lose the part past it
+   (draw_triangle), to compare. */
 int n64rt_no_flat_cut;
+
+static int drawingLine; /* draw_line's own two triangles */
 
 static void draw_triangle(int i0, int i1, int i2) {
     const LoadedVtx *a, *b, *c;
@@ -1724,6 +1832,25 @@ static void draw_triangle(int i0, int i1, int i2) {
         }
     }
 
+    /* G_SHADING_SMOOTH off: the whole triangle has the colour of the vertex
+       the command names first; the alpha (fog) still runs from corner to
+       corner. Without it the red start line of Snowboard Kids 2's training
+       course, which shares its corners with the snow, bled across the snow
+       (2026-12-24; glide64mk2 does the same, angrylion shows it right).
+       Not for Diddy Kong Racing's own triangle command. */
+    if (!(g.geometryMode & G_SHADING_SMOOTH) && (g.geometryMode & G_SHADE) && !drawingLine && !g.f3ddkr &&
+        (a->r != b->r || a->g != b->g || a->b != b->b || a->r != c->r || a->g != c->g || a->b != c->b)) {
+        static LoadedVtx flat[2];
+        flat[0] = *b;
+        flat[1] = *c;
+        flat[0].r = flat[1].r = a->r;
+        flat[0].g = flat[1].g = a->g;
+        flat[0].b = flat[1].b = a->b;
+        b = &flat[0];
+        c = &flat[1];
+        flatShaded++;
+    }
+
 #ifdef N64RT_SMALL_TARGETS
     if (small_target()) {
         small_triangle(a, b, c);
@@ -1785,40 +1912,30 @@ static void draw_triangle(int i0, int i1, int i2) {
     if (0) {
 #endif
 #ifdef N64RT_UCODE_NON
-        /* The game's microcode does no near clipping (F3DEX2.NoN): a
-           triangle in front of the camera (w > 0) but past the near plane is
-           drawn, its depth saturated at the plane by the RDP. The GPU would
-           cut that part away, so it is drawn flat here (x, y, z over w,
-           depth clamped: emit_vertex). A HUD arrow, drawn
-           with the HUD's projection at w 19 with the near plane at 52, was
-           missing. Only that part: the rest, beyond the plane, is drawn as
-           usual. Drawn flat, a big triangle loses its perspective-correct
-           texturing, and Tony Hawk's floor, its triangles running from under
-           the camera into the distance, came out smeared and warped every
-           few frames as the camera moved (the user's video, the Wii and
-           Dolphin alike; frame 3740 of stage-start, 2026-12-18). Both parts
-           are cut at the guard band: a vertex near the eye (w near 0) lands
-           thousands of screens off once divided by w. */
-        if (a->w > 0.0f && b->w > 0.0f && c->w > 0.0f) {
-            int allPast = past_near(a) && past_near(b) && past_near(c);
-            if (n64rt_no_flat_cut) {
-                /* as before 2026-12-18: all of it flat, uncut */
+        /* The game's microcode does no near clipping (F3DEX2.NoN, and the
+           Fast3D of Perfect Dark and Pilotwings 64 among others: the last of
+           its clip planes is w > 0, not z > -w; PORTING.md, "a black hole in a wall"): what
+           lies between the eye and the near plane is drawn, its depth
+           saturated at the plane by the RDP. The GPU would cut that part
+           away, so it is drawn by itself with its depth at the plane
+           (at_near); the rest is drawn as usual. Seen without it: a
+           HUD arrow (at w 19, the near plane at 52) missing, and in the
+           shooters a hole in any wall the player stands close to
+           (2026-12-24). Until then the near part was drawn flat and only for triangles wholly in front of the eye. It
+           ends a little in front of the eye: the Wii's GPU draws wild
+           triangles from vertices at w near 0. */
+        if (!n64rt_no_flat_cut) {
+            float wn = g.draw.persp_a > -1.0f ? -g.draw.persp_b / (g.draw.persp_a + 1.0f) : 0.0f;
+            eyeW = wn > 0.0f && wn < 1e6f ? wn * 0.01f : 0.001f;
+            clip_and_emit(a, b, c, 1, far);
+            if (a->w > eyeW || b->w > eyeW || c->w > eyeW) {
                 flush_batch();
-                g.draw.ortho = 1;
-                emit_vertex(a);
-                emit_vertex(b);
-                emit_vertex(c);
+                g.draw.at_near = 1;
+                clip_and_emit(a, b, c, 2, 0);
                 flush_batch();
-                g.draw.ortho = 0;
-                return;
+                g.draw.at_near = 0;
+                stats.flatCut++;
             }
-            if (!allPast) clip_and_emit(a, b, c, 1, far);
-            flush_batch();
-            g.draw.ortho = 1;
-            clip_and_emit(a, b, c, allPast ? 0 : 2, 0);
-            flush_batch();
-            g.draw.ortho = 0;
-            stats.flatCut++;
             return;
         }
 #endif
@@ -2474,6 +2591,7 @@ static void cmd_load(unsigned int op, unsigned int w0, unsigned int w1) {
     load->words = words;
     load->lineBytes = t->line * 8;
     load->noSwap = 0;
+    load->screen = 0;
     if (op == G_LOADBLOCK) {
         load->addr = g.timgAddr;
         load->stride = 0;
@@ -2481,10 +2599,75 @@ static void cmd_load(unsigned int op, unsigned int w0, unsigned int w1) {
            it loads; the image is then stored pre-swapped (the sprite
            library's SP_TEXSHUF), and sampling swaps them back. */
         load->noSwap = (w1 & 0xFFF) == 0;
+        /* A row of the picture (Perfect Dark's full-screen effects: until
+           2026-12-24 they showed whatever the frame buffer's memory held, an
+           old picture over the new one). The image's width is any: the row
+           is found by the frame buffer's. */
+        if (g.timgSiz == G_IM_SIZ_16b && g.cimgSiz == G_IM_SIZ_16b && lrs < g.cimgWidth && is_shown_fb(g.cimgAddr)) {
+            unsigned int a = (unsigned int)g.timgAddr & 0x00FFFFFF, size = g.cimgWidth * 2 * (unsigned int)SCREEN_H, fb = 0;
+            if (a >= g.cimgAddr && a < g.cimgAddr + size) {
+                fb = pictureBegun ? g.cimgAddr : 0;
+                load->screen = 1;
+            }
+#ifdef N64RT_LAST_PICTURE
+            else {
+                fb = shown_fb_at(a, size);
+                load->screen = 2;
+                if (fb != 0 && !plat_gfx_last_ready()) {
+                    /* The effect's first frame: the picture was not kept as a
+                       texture. Load the row from the frame buffer's memory,
+                       filled from the one on screen. Only that row: a frame
+                       buffer can be shorter than the screen (220 lines), and
+                       what follows it is the game's. */
+                    unsigned int row = (a - fb) / 2 / g.cimgWidth;
+                    plat_gfx_read_shown_row((unsigned short *)(0x80000000u | fb) + row * g.cimgWidth,
+                                            (int)g.cimgWidth, SCREEN_H, (int)row);
+                    fb = 0;
+                }
+            }
+#endif
+            if (fb != 0) {
+                a = (a - fb) / 2;
+                screenLoads = 1;
+                load->sx = (int)(a % g.cimgWidth);
+                load->sy = (int)(a / g.cimgWidth);
+            } else {
+                load->screen = 0;
+            }
+        }
     } else { /* G_LOADTILE: a rectangle out of an image timgWidth texels wide */
         unsigned int stride = (g.timgWidth * bytesPerTexel16) / 16;
         load->addr = g.timgAddr + (ult >> 2) * stride + ((uls >> 2) * bytesPerTexel16) / 16;
         load->stride = stride;
+        if (g.timgSiz == G_IM_SIZ_16b && g.cimgSiz == G_IM_SIZ_16b && g.timgWidth == g.cimgWidth &&
+            is_shown_fb(g.cimgAddr)) {
+            unsigned int a = (unsigned int)g.timgAddr & 0x00FFFFFF, size = stride * (unsigned int)SCREEN_H, fb = 0;
+            if (a >= g.cimgAddr && a < g.cimgAddr + size) {
+                fb = pictureBegun ? g.cimgAddr : 0;
+                load->screen = 1;
+            } else {
+                fb = shown_fb_at(a, size);
+                load->screen = 2;
+                /* Opt-in: some games put pictures of their own into a frame
+                   buffer that is not in use. */
+                if (fb != 0) {
+                    static int told;
+                    if (!told++)
+                        plat_log("n64rt gfx: a texture out of a frame buffer shown before, frame %u", g.frame);
+                }
+#ifndef N64RT_LAST_PICTURE
+                fb = 0;
+#endif
+            }
+            if (fb != 0) {
+                a = (a - fb) / 2;
+                screenLoads = 1;
+                load->sx = (int)(a % g.timgWidth + (uls >> 2));
+                load->sy = (int)(a / g.timgWidth + (ult >> 2));
+            } else {
+                load->screen = 0;
+            }
+        }
     }
 }
 
@@ -2793,6 +2976,12 @@ static int f3dex1_translate(unsigned int *pw0, unsigned int *pw1) {
         }
         case F3DEX1_DL: return G_DL;
         case F3DEX1_TRI1:
+            /* Fast3D names the vertex a flat triangle takes its colour from
+               in the top byte; F3DEX's macros put that one first. */
+            if (g.fast3d && ((w1 >> 24) == 1 || (w1 >> 24) == 2)) {
+                unsigned int v0 = (w1 >> 16) & 0xFF, v1 = (w1 >> 8) & 0xFF, v2 = w1 & 0xFF;
+                w1 = (w1 >> 24) == 1 ? (v1 << 16) | (v2 << 8) | v0 : (v2 << 16) | (v0 << 8) | v1;
+            }
             if (g.fast3d) { /* vertex indices times 10, not 2 */
                 *pw0 = (G_TRI1 << 24) | ((((w1 >> 16) & 0xFF) / 10 * 2) << 16) | ((((w1 >> 8) & 0xFF) / 10 * 2) << 8) |
                        ((w1 & 0xFF) / 10 * 2);
@@ -2953,8 +3142,10 @@ static void draw_line(int i0, int i1, int wd) {
         v->prev = NULL;
     }
     g.geometryMode &= ~G_CULL_BOTH; /* a line has no back */
+    drawingLine = 1;
     draw_triangle(T, T + 1, T + 2);
     draw_triangle(T + 1, T + 3, T + 2);
+    drawingLine = 0;
     g.geometryMode = mode;
 }
 #endif
@@ -3384,6 +3575,8 @@ void n64rt_gfx_run(Gfx *list) {
 
 void n64rt_gfx_swap(int wait) {
     flush_batch();
+    pictureBegun = screenLoads = 0;
+    screenCopyOld = 1;
 #ifdef N64RT_KEEP_EMPTY
     if (!frameDrew && plat_gfx_keep_frame()) return;
     frameDrew = 0;
@@ -3413,8 +3606,10 @@ void n64rt_gfx_swap(int wait) {
         static const char hex[] = "0123456789abcdef";
         plat_log("n64rt gfx: frame %u: %u cmds, %u tris (%u clipped, %u culled, %u drawn, %u missing texture, %u past near, %u past far, %u S2DEX skipped, %u F3DEX1 skipped, %u not a number)",
                  g.frame, stats.cmds, stats.tris, stats.clipped, stats.culled, stats.drawn, stats.texMissing, stats.pastNear, stats.pastFar, stats.s2dexSkipped, stats.f3dex1Skipped, stats.nonFinite);
+        if (flatShaded)
+            plat_log("n64rt gfx: frame %u: %u triangles shaded flat so far", g.frame, flatShaded);
         if (stats.flatCut)
-            plat_log("n64rt gfx: frame %u: %u triangles past the near plane split (the part past it flat)", g.frame,
+            plat_log("n64rt gfx: frame %u: %u triangles past the near plane split (the part past it at its depth)", g.frame,
                      stats.flatCut);
         for (i = 0; i < 256 && n < sizeof(line) - 12; i++) {
             if (stats.ops[i]) {

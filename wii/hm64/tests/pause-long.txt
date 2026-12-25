@@ -1,0 +1,125 @@
+# covers: START after the farm test, paused for 900 frames, then START again: the game must not be taken for stopped
+# port-only
+press 700 3 START
+press 950 3 START
+press 1010 3 START
+press 1150 3 A
+press 1350 3 A
+stick 1480 12 0 80
+stick 1500 12 -80 0
+press 1530 3 A
+press 1560 3 A
+press 1590 3 A
+press 1620 3 A
+press 1660 3 START
+press 1700 3 A
+press 1740 3 A
+press 1780 3 A
+press 1820 3 A
+press 1860 3 A
+press 1900 3 A
+stick 1960 12 0 80
+stick 1980 12 -80 0
+press 2010 3 A
+press 2040 3 A
+press 2070 3 A
+press 2100 3 A
+press 2140 3 START
+press 2180 3 A
+press 2220 3 A
+press 2260 3 A
+press 2300 3 A
+press 2340 3 A
+press 2380 3 A
+stick 2440 12 0 80
+stick 2460 12 -80 0
+press 2490 3 A
+press 2520 3 A
+press 2550 3 A
+press 2580 3 A
+press 2620 3 START
+press 2660 3 A
+press 2700 3 A
+press 2740 3 A
+press 2780 3 A
+press 2820 3 A
+press 2860 3 A
+stick 2920 12 0 80
+stick 2940 12 -80 0
+press 2970 3 A
+press 3000 3 A
+press 3030 3 A
+press 3060 3 A
+press 3100 3 START
+press 3140 3 A
+press 3180 3 A
+press 3220 3 A
+press 3260 3 A
+press 3300 3 A
+press 3340 3 A
+stick 3400 12 0 80
+stick 3420 12 -80 0
+press 3450 3 A
+press 3480 3 A
+press 3510 3 A
+press 3540 3 A
+press 3580 3 START
+press 3620 3 A
+press 3660 3 A
+press 3700 3 A
+press 3740 3 A
+press 3780 3 A
+press 3820 3 A
+stick 3880 12 0 80
+stick 3900 12 -80 0
+press 3930 3 A
+press 3960 3 A
+press 3990 3 A
+press 4020 3 A
+press 4060 3 START
+press 4100 3 A
+press 4140 3 A
+press 4180 3 A
+press 4220 3 A
+press 4260 3 A
+press 4300 3 A
+poke 4500 lifeEventBits+4 40000000
+pokeb 4502 gForecast 01
+pokeb 4502 gWeather 01
+pokeb 4502 gSeason 01
+pokeb 4502 gDayOfMonth 05
+pokeb 4502 gHour 0a
+pokeb 4502 gSpawnPointIndex 00
+pokeb 4504 mainLoopCallbackCurrentIndex+1 02
+stick 4680 60 80 0
+stick 4756 9 -80 0
+pokeb 4790 gPlayer+29 02
+press 4810 3 B
+pokeb 4930 gPlayer+29 0a
+press 4950 3 B
+pokeb 5070 gPlayer+29 05
+press 5090 3 B
+stick 5180 14 0 -80
+pokeb 5210 gPlayer+29 01
+press 5230 3 B
+stick 5320 14 0 -80
+pokeb 5350 gPlayer+29 04
+press 5370 3 B
+stick 5460 14 0 -80
+pokeb 5490 gPlayer+29 03
+press 5510 3 B
+pokeb 5630 mainLoopCallbackCurrentIndex+1 0d
+pokeb 5930 gForecast 01
+pokeb 5930 gWeather 01
+pokeb 5930 gSeason 01
+pokeb 5930 gDayOfMonth 06
+pokeb 5930 gHour 0a
+pokeb 5930 gSpawnPointIndex 00
+pokeb 5932 mainLoopCallbackCurrentIndex+1 02
+stick 6110 60 80 0
+stallclock 20 6220
+press 6220 4 START
+shot 6280
+shot 7100
+press 7120 4 START
+shot 7200

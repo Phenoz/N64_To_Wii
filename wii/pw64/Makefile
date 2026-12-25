@@ -66,7 +66,8 @@ RT_OBJS  := $(BUILD)/rt/shim_libultra.o $(BUILD)/rt/gfx_f3dex2.o $(BUILD)/rt/aud
 WII_OBJS := $(BUILD)/rt$(VARIANT)/plat_wii.o $(BUILD)/rt$(VARIANT)/gfx_gx.o $(BUILD)/rt$(VARIANT)/dolboot.o \
             $(BUILD)/rt$(VARIANT)/sdmount.o
 WII_CFLAGS = -g -O2 -Wall $(WII_EXTRA) -DN64RT_GAME='"pw64"' $(MACHDEP) -I$(DEVKITPRO)/libogc/include -I$(RT)
-RT_DEFS := -DN64RT_GAME_ENTRY=bootproc -DN64RT_AUDIO_CLASSIC $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
+# The game's microcode does no near clipping (PORTING.md).
+RT_DEFS := -DN64RT_GAME_ENTRY=bootproc -DN64RT_UCODE_NON -DN64RT_AUDIO_CLASSIC $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
 
 LDFLAGS := -g $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map \
            -L$(DEVKITPRO)/libogc/lib/wii

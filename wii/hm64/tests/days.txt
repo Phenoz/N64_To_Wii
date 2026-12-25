@@ -1,0 +1,162 @@
+# covers: sleeping and the days: a day written in the diary (saved), then rain, the turn of each season (summer, autumn with a typhoon, winter with snow), the farm by day and by night (the day, weather and hour poked, then the game's own end of day)
+press 700 3 START
+press 950 3 START
+press 1010 3 START
+press 1150 3 A
+press 1350 3 A
+stick 1480 12 0 80
+stick 1500 12 -80 0
+press 1530 3 A
+press 1560 3 A
+press 1590 3 A
+press 1620 3 A
+press 1660 3 START
+press 1700 3 A
+press 1740 3 A
+press 1780 3 A
+press 1820 3 A
+press 1860 3 A
+press 1900 3 A
+stick 1960 12 0 80
+stick 1980 12 -80 0
+press 2010 3 A
+press 2040 3 A
+press 2070 3 A
+press 2100 3 A
+press 2140 3 START
+press 2180 3 A
+press 2220 3 A
+press 2260 3 A
+press 2300 3 A
+press 2340 3 A
+press 2380 3 A
+stick 2440 12 0 80
+stick 2460 12 -80 0
+press 2490 3 A
+press 2520 3 A
+press 2550 3 A
+press 2580 3 A
+press 2620 3 START
+press 2660 3 A
+press 2700 3 A
+press 2740 3 A
+press 2780 3 A
+press 2820 3 A
+press 2860 3 A
+stick 2920 12 0 80
+stick 2940 12 -80 0
+press 2970 3 A
+press 3000 3 A
+press 3030 3 A
+press 3060 3 A
+press 3100 3 START
+press 3140 3 A
+press 3180 3 A
+press 3220 3 A
+press 3260 3 A
+press 3300 3 A
+press 3340 3 A
+stick 3400 12 0 80
+stick 3420 12 -80 0
+press 3450 3 A
+press 3480 3 A
+press 3510 3 A
+press 3540 3 A
+press 3580 3 START
+press 3620 3 A
+press 3660 3 A
+press 3700 3 A
+press 3740 3 A
+press 3780 3 A
+press 3820 3 A
+stick 3880 12 0 80
+stick 3900 12 -80 0
+press 3930 3 A
+press 3960 3 A
+press 3990 3 A
+press 4020 3 A
+press 4060 3 START
+press 4100 3 A
+press 4140 3 A
+press 4180 3 A
+press 4220 3 A
+press 4260 3 A
+press 4300 3 A
+poke 4500 dailyEventBits 00000080
+pokeb 4500 gForecast 02
+pokeb 4502 mainLoopCallbackCurrentIndex+1 0d
+shot 4622
+shot 4682
+shot 4742
+press 4742 3 A
+press 4802 3 A
+press 4862 3 A
+press 4922 3 A
+shot 5042
+pokeb 5042 gSpawnPointIndex 00
+pokeb 5042 gHour 08
+pokeb 5044 mainLoopCallbackCurrentIndex+1 02
+shot 5204
+shot 5264
+stick 5264 60 0 -80
+shot 5394
+pokeb 5394 gForecast 01
+pokeb 5394 gSeason 01
+pokeb 5394 gDayOfMonth 1e
+pokeb 5396 mainLoopCallbackCurrentIndex+1 0d
+shot 5516
+shot 5576
+press 5576 3 A
+press 5636 3 A
+press 5696 3 A
+press 5756 3 A
+pokeb 5816 gSpawnPointIndex 00
+pokeb 5816 gHour 09
+pokeb 5818 mainLoopCallbackCurrentIndex+1 02
+shot 5978
+shot 6038
+stick 6038 60 80 0
+shot 6168
+pokeb 6168 gForecast 05
+pokeb 6168 gSeason 02
+pokeb 6168 gDayOfMonth 1e
+pokeb 6170 mainLoopCallbackCurrentIndex+1 0d
+shot 6290
+shot 6350
+press 6350 3 A
+press 6410 3 A
+press 6470 3 A
+press 6530 3 A
+pokeb 6590 gSpawnPointIndex 00
+pokeb 6590 gHour 09
+pokeb 6592 mainLoopCallbackCurrentIndex+1 02
+shot 6752
+shot 6812
+stick 6812 60 80 0
+shot 6942
+pokeb 6942 gForecast 03
+pokeb 6942 gSeason 03
+pokeb 6942 gDayOfMonth 1e
+pokeb 6944 mainLoopCallbackCurrentIndex+1 0d
+shot 7064
+shot 7124
+press 7124 3 A
+press 7184 3 A
+press 7244 3 A
+press 7304 3 A
+pokeb 7364 gSpawnPointIndex 00
+pokeb 7364 gHour 09
+pokeb 7366 mainLoopCallbackCurrentIndex+1 02
+shot 7526
+shot 7586
+stick 7586 60 80 0
+shot 7716
+pokeb 7716 gSpawnPointIndex 00
+pokeb 7716 gHour 14
+pokeb 7718 mainLoopCallbackCurrentIndex+1 02
+shot 7878
+shot 7938
+pokeb 7938 gSpawnPointIndex 0c
+pokeb 7938 gHour 15
+pokeb 7940 mainLoopCallbackCurrentIndex+1 02
+shot 8100

@@ -1,0 +1,34 @@
+# covers: as defection (Solo Missions, dataDyne Central: Defection, Agent, the briefing), with the mission set to Infiltration (g_MissionConfig's stage 2f, index 6, poked during the briefing): the mission loads, its intro, walking forward (exploring)
+press 1300 3 START
+press 1500 3 A
+press 1650 3 A
+stick 1800 10 80 0
+stick 1860 10 80 0
+stick 1920 10 80 0
+press 2000 3 A
+press 2200 3 A
+press 2400 3 A
+stick 2550 3 0 -80
+press 2600 3 A
+press 2800 3 A
+press 3000 3 A
+press 3200 3 A
+press 3400 3 A
+press 3700 3 START
+press 4000 3 START
+stick 4400 400 0 80
+pokeb 3150 g_MissionConfig+1 2f
+pokeb 3150 g_MissionConfig+2 6
+shot 3300
+shot 3450
+shot 3600
+shot 3750
+shot 3900
+shot 4050
+shot 4200
+shot 4350
+shot 4500
+shot 4650
+shot 4800
+shot 4950
+shot 5100

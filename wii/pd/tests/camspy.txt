@@ -1,0 +1,34 @@
+# covers: the CamSpy launched at the start of Investigation (currentplayer->devicesactive poked): its lens opening, the round picture (each row stretched from the picture so far), flying, a photo (Z)
+press 1300 3 START
+press 1500 3 A
+press 1650 3 A
+stick 1800 10 80 0
+stick 1860 10 80 0
+stick 1920 10 80 0
+press 2000 3 A
+press 2200 3 A
+press 2400 3 A
+stick 2550 3 0 -80
+press 2600 3 A
+press 2800 3 A
+press 3000 3 A
+press 3200 3 A
+press 3400 3 A
+press 3700 3 START
+press 4000 3 START
+pokeb 3150 g_MissionConfig+1 33
+pokeb 3150 g_MissionConfig+2 1
+pokep 4320 g_Vars+0x284 c4 00000004
+stick 4450 60 0 60
+press 4560 4 Z
+shot 4300
+shot 4330
+shot 4345
+shot 4360
+shot 4400
+shot 4440
+shot 4500
+shot 4564
+shot 4570
+shot 4620
+shot 4700

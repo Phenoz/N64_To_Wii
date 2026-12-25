@@ -1,0 +1,32 @@
+# covers: free skate in Roswell (level 8; written by gen_levels.py)
+press 120 6 A
+press 320 6 A
+press 1400 6 START
+press 1610 6 START
+press 1880 6 DD
+press 1940 6 DD
+press 2060 6 A
+press 2360 6 A
+press 2660 6 A
+press 2960 6 A
+press 3260 6 A
+press 3560 6 A
+stick 4400 120 0 80
+press 4450 6 A
+stick 4600 60 60 0
+stick 4800 200 0 80
+press 4900 30 A
+poke 3250 800c0e20 8
+poke 3250 800d5fec 0
+stick 5400 300 0 80
+press 5500 30 A
+shot 3400
+shot 3700
+shot 4000
+shot 4300
+shot 4500
+shot 4700
+shot 5000
+shot 5300
+shot 5600
+shot 5900

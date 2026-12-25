@@ -1,0 +1,19 @@
+# covers: a diving stage by itself (LAPUTA 5-2-1): the shimmer, which draws the picture back over itself in bands
+pak
+press 800 3 START
+press 1100 3 A
+press 1300 3 A
+press 1500 3 A
+press 1650 3 A
+press 1800 3 A
+pokeb 2000 gGameWork+0x1c 0
+pokeb 2000 gGameWork+0x11 0
+pokeb 2000 gGameWork+0x12 0
+poke 2000 gGameWork+0x98 68
+pokeb 2000 gGameState+0x22 2
+poke 2000 gGameWork+0x80 00030009
+poke 2000 gGameWork+0x8c &Stage
+shot 2060
+shot 2100
+shot 2150
+shot 2240

@@ -1,0 +1,148 @@
+# covers: rooms inside the worlds, one after another through the game's own map change: Gobi's Valley's pyramids and Jinxy, the SNS chamber, Boggy's igloo, the Christmas tree, Wozza's cave, Mumbo's skull, the church and cellar of Mad Monster Mansion
+press 2200 3 START
+press 2500 3 A
+press 2800 3 A
+press 3100 3 A
+press 3250 3 A
+press 3400 3 A
+press 3550 3 A
+press 3700 3 A
+press 3850 3 A
+press 4000 3 A
+press 4150 3 A
+press 4300 3 A
+press 4450 3 A
+press 4600 3 A
+press 4750 3 A
+press 4900 3 A
+press 5050 3 A
+press 5200 3 A
+press 5350 3 A
+press 5500 3 A
+press 5650 3 A
+press 5800 3 A
+press 5950 3 A
+press 6100 3 A
+press 6250 3 A
+press 6400 3 A
+press 6550 3 A
+press 6700 3 A
+press 6850 3 A
+press 7000 3 A
+press 7150 3 A
+press 7300 3 A
+press 7450 3 A
+press 7600 3 A
+press 7750 3 A
+press 7900 3 A
+press 8050 3 A
+press 8200 3 A
+press 8350 3 A
+press 8500 3 A
+press 8650 3 A
+press 8800 3 A
+press 8950 3 A
+press 9100 3 A
+press 9250 3 A
+press 9400 3 A
+press 9550 3 A
+press 9700 3 A
+press 9850 3 A
+press 10450 3 A
+stick 10000 200 0 80
+pokeb 10600 sGameState+0x15 13
+pokeb 10600 sGameState+0x16 1
+pokeb 10600 sGameState+0x17 1
+pokeb 10600 sGameState+0x14 1
+stick 10770 40 0 80
+shot 10760
+press 10815 3 A
+shot 10850
+pokeb 10870 sGameState+0x15 14
+pokeb 10870 sGameState+0x16 1
+pokeb 10870 sGameState+0x17 1
+pokeb 10870 sGameState+0x14 1
+stick 11040 40 0 80
+shot 11030
+press 11085 3 A
+shot 11120
+pokeb 11140 sGameState+0x15 15
+pokeb 11140 sGameState+0x16 1
+pokeb 11140 sGameState+0x17 1
+pokeb 11140 sGameState+0x14 1
+stick 11310 40 0 80
+shot 11300
+press 11355 3 A
+shot 11390
+pokeb 11410 sGameState+0x15 16
+pokeb 11410 sGameState+0x16 1
+pokeb 11410 sGameState+0x17 1
+pokeb 11410 sGameState+0x14 1
+stick 11580 40 0 80
+shot 11570
+press 11625 3 A
+shot 11660
+pokeb 11680 sGameState+0x15 1a
+pokeb 11680 sGameState+0x16 1
+pokeb 11680 sGameState+0x17 1
+pokeb 11680 sGameState+0x14 1
+stick 11850 40 0 80
+shot 11840
+press 11895 3 A
+shot 11930
+pokeb 11950 sGameState+0x15 92
+pokeb 11950 sGameState+0x16 1
+pokeb 11950 sGameState+0x17 1
+pokeb 11950 sGameState+0x14 1
+stick 12120 40 0 80
+shot 12110
+press 12165 3 A
+shot 12200
+pokeb 12220 sGameState+0x15 41
+pokeb 12220 sGameState+0x16 1
+pokeb 12220 sGameState+0x17 1
+pokeb 12220 sGameState+0x14 1
+stick 12390 40 0 80
+shot 12380
+press 12435 3 A
+shot 12470
+pokeb 12490 sGameState+0x15 53
+pokeb 12490 sGameState+0x16 1
+pokeb 12490 sGameState+0x17 1
+pokeb 12490 sGameState+0x14 1
+stick 12660 40 0 80
+shot 12650
+press 12705 3 A
+shot 12740
+pokeb 12760 sGameState+0x15 7f
+pokeb 12760 sGameState+0x16 1
+pokeb 12760 sGameState+0x17 1
+pokeb 12760 sGameState+0x14 1
+stick 12930 40 0 80
+shot 12920
+press 12975 3 A
+shot 13010
+pokeb 13030 sGameState+0x15 48
+pokeb 13030 sGameState+0x16 1
+pokeb 13030 sGameState+0x17 1
+pokeb 13030 sGameState+0x14 1
+stick 13200 40 0 80
+shot 13190
+press 13245 3 A
+shot 13280
+pokeb 13300 sGameState+0x15 1c
+pokeb 13300 sGameState+0x16 1
+pokeb 13300 sGameState+0x17 1
+pokeb 13300 sGameState+0x14 1
+stick 13470 40 0 80
+shot 13460
+press 13515 3 A
+shot 13550
+pokeb 13570 sGameState+0x15 1d
+pokeb 13570 sGameState+0x16 1
+pokeb 13570 sGameState+0x17 1
+pokeb 13570 sGameState+0x14 1
+stick 13740 40 0 80
+shot 13730
+press 13785 3 A
+shot 13820

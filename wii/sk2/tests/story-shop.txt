@@ -1,0 +1,99 @@
+# covers: story mode: the first race paused and won (result poked), the scene after it, the tour of Snow Town, walking to the board shop, buying a board
+# 800a24a0: gRaceResultCode, 3 = won (quitting from the pause menu then counts as a win); 802590d0: the gold in play
+press 1250 4 START
+press 1350 3 A
+press 1410 3 A
+press 1470 3 A
+press 1530 3 A
+press 1590 3 A
+press 1650 3 A
+press 1710 3 A
+press 1770 3 A
+press 1830 3 A
+press 1890 3 A
+press 1950 3 A
+press 2010 3 A
+press 2150 3 START
+press 2250 3 START
+press 2480 3 START
+stick 2520 6 0 80
+pokeb 2540 800a24a0 03
+press 2560 3 START
+press 2900 3 A
+press 2990 3 A
+press 3080 3 A
+press 3170 3 A
+press 3260 3 A
+press 3350 3 A
+press 3440 3 A
+press 3530 3 A
+press 3620 3 A
+press 3710 3 A
+press 3800 3 A
+press 3890 3 A
+press 3980 3 A
+press 4070 3 A
+press 4160 3 A
+press 4250 3 A
+press 4340 3 A
+press 4430 3 A
+press 4520 3 A
+press 4610 3 A
+press 4700 3 A
+press 4790 3 A
+press 4880 3 A
+press 4970 3 A
+press 5060 3 A
+press 5150 3 A
+press 5240 3 A
+press 5330 3 A
+press 5420 3 A
+press 5510 3 A
+press 5600 3 A
+press 5690 3 A
+press 5780 3 A
+press 5870 3 A
+press 5960 3 A
+press 6050 3 A
+press 6140 3 A
+press 6230 3 A
+press 6320 3 A
+press 6410 3 A
+press 6500 3 A
+press 6590 3 A
+press 6680 3 A
+press 6770 3 A
+press 6860 3 A
+press 6950 3 A
+press 7030 3 A
+press 7120 3 A
+poke 7300 802590d0 0000ea60
+stick 7450 32 -80 0
+stick 7510 30 0 80
+press 7550 3 A
+press 7700 3 A
+press 7850 3 A
+press 8000 3 A
+press 8150 3 A
+stick 7680 6 80 0
+press 8150 3 A
+press 8300 3 A
+press 8450 3 B
+press 8600 3 B
+shot 2550
+shot 2795
+shot 3250
+shot 3575
+shot 3835
+shot 4355
+shot 5320
+shot 6120
+shot 6760
+shot 7100
+shot 7280
+shot 7540
+shot 7670
+shot 7800
+shot 7930
+shot 8320
+shot 8710

@@ -1,0 +1,45 @@
+# covers: story mode: Linda's Castle, start and first stretch (Battle menus; gGameSessionContext's game mode and level poked before the race loads; written by gen_story.py)
+press 1250 4 START
+stick 1300 6 0 -80
+press 1320 3 A
+press 1400 3 A
+press 1470 3 A
+press 1530 3 A
+press 1590 3 A
+press 1650 3 A
+press 1710 3 A
+press 1770 3 A
+press 1830 3 A
+press 1890 3 A
+press 1950 3 A
+press 2010 3 A
+press 2070 3 A
+poke 2090 802590d4 00000005
+poke 2095 802590d4 00000005
+poke 2100 802590d4 00000005
+poke 2105 802590d4 00000005
+press 2130 3 A
+press 2190 3 A
+press 2250 3 A
+press 2310 3 A
+press 2370 3 A
+press 2430 3 A
+press 2490 3 A
+press 2550 3 A
+press 2610 3 A
+press 2670 3 A
+press 2730 3 A
+press 2790 3 A
+press 2850 3 A
+press 2910 3 A
+press 2970 3 A
+press 3030 3 A
+shot 2200
+shot 2260
+shot 2320
+shot 2440
+shot 2560
+shot 2680
+shot 2800
+shot 2920
+shot 3040

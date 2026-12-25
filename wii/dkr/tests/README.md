@@ -25,7 +25,9 @@ Every run starts without save data.
 | Tracks | Tracks mode, Ancient Lake, car, the start and driving | `race-ancient-lake` | runs cleanly; frames differ by timing (race clock per frame), see NOTES.md |
 | Tracks | Dragon Forest, Boulder Canyon, hovercraft | `race-boulder-canyon` | runs cleanly; frames differ by timing |
 | Tracks | Snowflake Mountain, Everfrost Peak, plane | `race-everfrost-peak` | runs cleanly; frames differ by timing |
-| Tracks | the other tracks (locked until visited in Adventure) | | not yet |
+| Tracks | the other tracks, five a script, entered with the game's level teleport (`gen_tracks.py` writes these) | `tracks-1` to `tracks-4` | all load and race, logs clean (2026-12-24); the port's kart is talking to Taj when the test teleports, so his menu lies over its pictures (as in `adventure-race`); frames differ by timing |
+| Adventure | the hub rooms of the five worlds | `hubs` | all load, logs clean; frames differ by timing |
+| Adventure | the other boss races | `bosses-1`, `bosses-2`, `boss-tricky-2` | `bosses-1` and `boss-tricky-2` pass; Tricky's second race froze in the music player until 2026-12-24 (NOTES.md) |
 | Multiplayer | 2 players, number of racers, split-screen race | `race-2p` | covered (frames 1800-3600 match the original) |
 | Multiplayer | 4 players, four-way split screen | `race-4p` | covered to frame 2600; then karts take other lines (timing) |
 | Multiplayer | 3 players, battle and challenge modes | | not yet |

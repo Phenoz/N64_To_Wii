@@ -1,0 +1,52 @@
+# covers: START after the round test, paused for 900 frames, then START again: the game must not be taken for stopped
+# port-only
+watch 800560f8 4 D_800560F8
+poke 1290 D_80072198 2c5e3a17
+poke 1290 D_800E1008+0x38c 2
+poke 1290 D_800E1008+0x30c 3
+press 1300 4 A
+press 4400 4 DD
+press 4460 4 A
+press 5130 4 A
+press 5300 4 DR
+press 5320 4 DR
+press 5340 4 DR
+press 5360 4 DR
+press 5380 4 DR
+press 5400 4 DR
+press 5420 4 DR
+press 5440 4 A
+press 5460 4 DL
+press 5480 4 DL
+press 5500 4 DL
+press 5520 4 A
+press 5540 4 DD
+press 5560 4 A
+press 5580 4 DR
+press 5600 4 A
+press 5620 4 DU
+press 5640 4 DR
+press 5660 4 DR
+press 5680 4 A
+press 5700 4 DL
+press 5720 4 DL
+press 5740 4 DL
+press 5760 4 A
+press 5780 4 DD
+press 5800 4 DR
+press 5820 4 DR
+press 5840 4 DR
+press 5860 4 DR
+press 5880 4 DR
+press 5900 4 DR
+press 5920 4 DR
+press 5940 4 A
+press 5980 4 START
+press 6080 4 START
+press 6180 4 Z
+stallclock 20 6590
+press 6590 4 START
+shot 6650
+shot 7470
+press 7490 4 START
+shot 7570

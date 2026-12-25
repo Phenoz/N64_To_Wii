@@ -1,3 +1,82 @@
+diff --git a/libultra/src/audio/event.c b/libultra/src/audio/event.c
+index 3112c99d..43cd681e 100644
+--- a/libultra/src/audio/event.c
++++ b/libultra/src/audio/event.c
+@@ -71,6 +71,44 @@ ALMicroTime alEvtqNextEvent(ALEventQueue *evtq, ALEvent *evt)
+     return delta;
+ }
+ 
++#ifdef TARGET_WII
++/* The queue is full. The game posts 17 volume and pan messages to the jingle
++   player at every update (music_jingle_pan_set), its queue holds 50, and the
++   player's own AL_SEQP_API_EVT needs a place too: when the audio thread is
++   held up for three updates (a level's first samples being read), that event
++   was dropped, the queue ran empty and __CSPVoiceHandler went round for ever
++   (the game froze entering Tricky's second race). A channel message that a
++   later one replaces makes room; if there is none, 0. */
++extern ALCSPlayer *gMusicPlayer;
++extern ALCSPlayer *gJinglePlayer;
++
++static s32 evtq_make_room(ALEventQueue *evtq)
++{
++    ALLink *node, *later;
++
++    if ((gMusicPlayer == NULL || evtq != &gMusicPlayer->evtq) &&
++        (gJinglePlayer == NULL || evtq != &gJinglePlayer->evtq))
++        return 0; /* the sound player's: other event types */
++    for (node = evtq->allocList.next; node != 0; node = node->next) {
++        ALEvent *a = &((ALEventListItem *)node)->evt;
++        if (a->type != AL_SEQP_VOL_EVT &&
++            (a->type != AL_SEQP_MIDI_EVT || (a->msg.midi.status & AL_MIDI_StatusMask) != AL_MIDI_ControlChange))
++            continue;
++        for (later = node->next; later != 0; later = later->next) {
++            ALEvent *b = &((ALEventListItem *)later)->evt;
++            if (b->type == a->type && (a->type == AL_SEQP_VOL_EVT || (b->msg.midi.status == a->msg.midi.status &&
++                                                                      b->msg.midi.byte1 == a->msg.midi.byte1))) {
++                ((ALEventListItem *)node->next)->delta += ((ALEventListItem *)node)->delta;
++                alUnlink(node);
++                alLink(node, &evtq->freeList);
++                return 1;
++            }
++        }
++    }
++    return 0;
++}
++#endif
++
+ void alEvtqPostEvent(ALEventQueue *evtq, ALEvent *evt, ALMicroTime delta)
+ {
+     ALEventListItem     *item;
+@@ -82,6 +120,10 @@ void alEvtqPostEvent(ALEventQueue *evtq, ALEvent *evt, ALMicroTime delta)
+     mask = osSetIntMask(OS_IM_NONE);
+ 
+     item = (ALEventListItem *)evtq->freeList.next;
++#ifdef TARGET_WII
++    if (!item && evtq_make_room(evtq))
++        item = (ALEventListItem *)evtq->freeList.next;
++#endif
+     if (!item) {
+         osSetIntMask(mask);
+ #ifdef _DEBUG
+diff --git a/libultra/src/audio/mips1/csplayer.c b/libultra/src/audio/mips1/csplayer.c
+index a008008e..aca675d9 100644
+--- a/libultra/src/audio/mips1/csplayer.c
++++ b/libultra/src/audio/mips1/csplayer.c
+@@ -338,6 +338,14 @@ static ALMicroTime __CSPVoiceHandler(void *node)
+ 	    break;
+         }
+         seqp->nextDelta = alEvtqNextEvent(&seqp->evtq, &seqp->nextEvent); 
++#ifdef TARGET_WII
++        if (seqp->nextEvent.type == -1) {
++            /* Nothing queued, not even the event that keeps the player going
++               (see event.c): start it again rather than loop here for ever. */
++            seqp->nextEvent.type = AL_SEQP_API_EVT;
++            seqp->nextDelta = seqp->frameTime;
++        }
++#endif
+         
+     } while (seqp->nextDelta == 0);
+ 
 diff --git a/libultra/src/io/pfsinit.c b/libultra/src/io/pfsinit.c
 index e4e9e539..880af808 100644
 --- a/libultra/src/io/pfsinit.c

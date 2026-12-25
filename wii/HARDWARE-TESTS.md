@@ -7,6 +7,39 @@ that Dolphin cannot give.
 
 Problems: a photo of the screen and `sd:/n64wii/<game>/n64rt-log.txt`.
 
+## Release builds and third batch on the card, 2026-12-24 evening
+
+Every game's release build on the card, on the runtime of today (Harvest
+Moon and the Snowboard Kids games too, built with `RT_CURRENT=1`; their pins
+are not moved yet).
+
+- [x] Batch (2026-12-25, builds of that night): `gga dive`, `gga
+  stages-houses-3` (one house crashed before), `bk well` (blue tint
+  underwater), `pd gadgets`, `dkr boss-tricky-2`: all 5 pass, 30 frames a
+  second, sound as in Dolphin, logs clean, pictures as in Dolphin.
+- [ ] On the TV: any of the three older games for a few minutes, as before.
+
+## Second batch of 2026-12-24
+
+- [x] `bk save` on the Wii: over ten seconds on the pause menu, then SAVE AND
+  QUIT; every frame matches, no freeze message.
+- [x] `sk2 training`, `boss-jingle-town`, `boss-crazy-jungle`,
+  `boss-ice-land`: full speed, logs clean (runtime n64rt-2, so Training still
+  has the red start line running over the snow).
+  All four start up to 60 steps later than in Dolphin and the original (the
+  white flash before the start is in the picture of 2260, not 2200): the
+  course takes longer to load from the card. The high scores of their first
+  pictures are that, not a drawing fault.
+- [ ] On the TV, Banjo-Kazooie with the camera
+  underwater (dive in Treasure Trove Cove or Clanker's Cavern): a blue tint
+  over the picture. It was solid black until 2026-12-24.
+- [ ] On the TV, Training's start line has a
+  sharp edge and the snow beside it stays white.
+- [ ] On the Wii, a diving stage of Goemon's
+  Great Adventure (`gga dive`; the first ones are in Ryugu): the scene with a
+  slow shimmer. Black or noise until 2026-12-24. The GPU copies its picture
+  into a texture for it, which no game did before: watch the frame rate too.
+
 ## Flags that were never recorded (2026-12-24)
 
 - [x] `dkr taj` on the Wii (2026-12-24): the flag goes to 1, then 3, as in
@@ -21,7 +54,8 @@ Problems: a photo of the screen and `sd:/n64wii/<game>/n64rt-log.txt`.
 - [x] `pd mission1` and `defection` on the Wii (2026-12-24): the skylight's
   glare is there (7.1 / 8.3 against the original), 30 frames a second as in
   the batch before the change.
-- [ ] `pd combat-sim-2p` again: on 2026-12-24 it went into Solo Missions. Its
+- [x] `pd combat-sim-2p` again (second batch of 2026-12-24): the two-player
+  arena, at the scores of Dolphin's run. Before, it went into Solo Missions. Its
   one long push of the stick moved the menu one entry, not two (real time;
   the Wii drew the menu at 45 frames a second). Two taps now, in all three
   Combat Simulator tests; the two-player arena itself ran on 2026-12-09.
@@ -1073,3 +1107,18 @@ too, or in scenes these tests do not reach: a photo of each says which.
       `pd menus` 7.7/15.0 (4.8/20.5). The frames that differ from Dolphin's
       are timing (a fly-by, a health bar shown at a
       different moment); the far scenery and tracks are all there.
+
+## Fog, light and near walls (2026-12-24, night; builds on the card)
+
+- [ ] Perfect Dark: the gun and people darken with the place (Extraction's
+      start, in the dark; Infiltration's shadows), no stray triangles when
+      standing right against a wall.
+- [x] Perfect Dark: with night vision or a scanner on the frame rate holds
+      (each picture row is its own draw): 30 on the Wii, 2026-12-25.
+- [ ] Perfect Dark: being hit blurs the picture (no blue or black sheet over
+      it).
+- [ ] Pilotwings 64: landing and walking past buildings, no stray triangles
+      or black pieces close to the camera (its near clipping changed).
+- [x] Diddy Kong Racing: Tricky's second race starts and runs (it froze in
+      the music player), 2026-12-25.
+- [ ] Diddy Kong Racing: the waterfall and cave tunes play.

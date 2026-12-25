@@ -1,0 +1,236 @@
+# covers: 19 stages entered one after another, MITSUYA to YADOYA UME (written by gen_stages.py)
+pak
+press 800 3 START
+press 1100 3 A
+press 1300 3 A
+press 1500 3 A
+press 1650 3 A
+press 1800 3 A
+# 78: MITSUYA
+pokeb 2000 gGameWork+0x1c 0
+pokeb 2000 gGameWork+0x11 0
+pokeb 2000 gGameWork+0x12 0
+poke 2000 gGameWork+0x98 78
+pokeb 2000 gGameState+0x22 2
+poke 2000 gGameWork+0x80 00030009
+poke 2000 gGameWork+0x8c &Stage
+shot 2150
+stick 2155 60 80 0
+press 2180 3 A
+shot 2240
+# 79: IMANISHI
+pokeb 2250 gGameWork+0x1c 0
+pokeb 2250 gGameWork+0x11 0
+pokeb 2250 gGameWork+0x12 0
+poke 2250 gGameWork+0x98 79
+pokeb 2250 gGameState+0x22 2
+poke 2250 gGameWork+0x80 00030009
+poke 2250 gGameWork+0x8c &Stage
+shot 2400
+stick 2405 60 80 0
+press 2430 3 A
+shot 2490
+# 7a: NOUKA
+pokeb 2500 gGameWork+0x1c 0
+pokeb 2500 gGameWork+0x11 0
+pokeb 2500 gGameWork+0x12 0
+poke 2500 gGameWork+0x98 7a
+pokeb 2500 gGameState+0x22 2
+poke 2500 gGameWork+0x80 00030009
+poke 2500 gGameWork+0x8c &Stage
+shot 2650
+stick 2655 60 80 0
+press 2680 3 A
+shot 2740
+# 7b: NAGAYA
+pokeb 2750 gGameWork+0x1c 0
+pokeb 2750 gGameWork+0x11 0
+pokeb 2750 gGameWork+0x12 0
+poke 2750 gGameWork+0x98 7b
+pokeb 2750 gGameState+0x22 2
+poke 2750 gGameWork+0x80 00030009
+poke 2750 gGameWork+0x8c &Stage
+shot 2900
+stick 2905 60 80 0
+press 2930 3 A
+shot 2990
+# 7c: GOEMON HOUSE
+pokeb 3000 gGameWork+0x1c 0
+pokeb 3000 gGameWork+0x11 0
+pokeb 3000 gGameWork+0x12 0
+poke 3000 gGameWork+0x98 7c
+pokeb 3000 gGameState+0x22 2
+poke 3000 gGameWork+0x80 00030009
+poke 3000 gGameWork+0x8c &Stage
+shot 3150
+stick 3155 60 80 0
+press 3180 3 A
+shot 3240
+# 7d: YADOYA MATSU
+pokeb 3250 gGameWork+0x1c 0
+pokeb 3250 gGameWork+0x11 0
+pokeb 3250 gGameWork+0x12 0
+poke 3250 gGameWork+0x98 7d
+pokeb 3250 gGameState+0x22 2
+poke 3250 gGameWork+0x80 00030009
+poke 3250 gGameWork+0x8c &Stage
+shot 3400
+stick 3405 60 80 0
+press 3430 3 A
+shot 3490
+# 7e: ORACLE
+pokeb 3500 gGameWork+0x1c 0
+pokeb 3500 gGameWork+0x11 0
+pokeb 3500 gGameWork+0x12 0
+poke 3500 gGameWork+0x98 7e
+pokeb 3500 gGameState+0x22 2
+poke 3500 gGameWork+0x80 00030009
+poke 3500 gGameWork+0x8c &Stage
+shot 3650
+stick 3655 60 80 0
+press 3680 3 A
+shot 3740
+# 7f: POLICE BOX
+pokeb 3750 gGameWork+0x1c 0
+pokeb 3750 gGameWork+0x11 0
+pokeb 3750 gGameWork+0x12 0
+poke 3750 gGameWork+0x98 7f
+pokeb 3750 gGameState+0x22 2
+poke 3750 gGameWork+0x80 00030009
+poke 3750 gGameWork+0x8c &Stage
+shot 3900
+stick 3905 60 80 0
+press 3930 3 A
+shot 3990
+# 80: SARAYA
+pokeb 4000 gGameWork+0x1c 0
+pokeb 4000 gGameWork+0x11 0
+pokeb 4000 gGameWork+0x12 0
+poke 4000 gGameWork+0x98 80
+pokeb 4000 gGameState+0x22 2
+poke 4000 gGameWork+0x80 00030009
+poke 4000 gGameWork+0x8c &Stage
+shot 4150
+stick 4155 60 80 0
+press 4180 3 A
+shot 4240
+# 81: HIDDEN WELL
+pokeb 4250 gGameWork+0x1c 0
+pokeb 4250 gGameWork+0x11 0
+pokeb 4250 gGameWork+0x12 0
+poke 4250 gGameWork+0x98 81
+pokeb 4250 gGameState+0x22 2
+poke 4250 gGameWork+0x80 00030009
+poke 4250 gGameWork+0x8c &Stage
+shot 4400
+stick 4405 60 80 0
+press 4430 3 A
+shot 4490
+# 82: WISEMAN'S ROOM2
+pokeb 4500 gGameWork+0x1c 0
+pokeb 4500 gGameWork+0x11 0
+pokeb 4500 gGameWork+0x12 0
+poke 4500 gGameWork+0x98 82
+pokeb 4500 gGameState+0x22 2
+poke 4500 gGameWork+0x80 00030009
+poke 4500 gGameWork+0x8c &Stage
+shot 4650
+stick 4655 60 80 0
+press 4680 3 A
+shot 4740
+# 83: WISEMAN'S LABO2
+pokeb 4750 gGameWork+0x1c 0
+pokeb 4750 gGameWork+0x11 0
+pokeb 4750 gGameWork+0x12 0
+poke 4750 gGameWork+0x98 83
+pokeb 4750 gGameState+0x22 2
+poke 4750 gGameWork+0x80 00030009
+poke 4750 gGameWork+0x8c &Stage
+shot 4900
+stick 4905 60 80 0
+press 4930 3 A
+shot 4990
+# 8f: GANNSO
+pokeb 5000 gGameWork+0x1c 0
+pokeb 5000 gGameWork+0x11 0
+pokeb 5000 gGameWork+0x12 0
+poke 5000 gGameWork+0x98 8f
+pokeb 5000 gGameState+0x22 2
+poke 5000 gGameWork+0x80 00030009
+poke 5000 gGameWork+0x8c &Stage
+shot 5150
+stick 5155 60 80 0
+press 5180 3 A
+shot 5240
+# 90: YOROZUYA
+pokeb 5250 gGameWork+0x1c 0
+pokeb 5250 gGameWork+0x11 0
+pokeb 5250 gGameWork+0x12 0
+poke 5250 gGameWork+0x98 90
+pokeb 5250 gGameState+0x22 2
+poke 5250 gGameWork+0x80 00030009
+poke 5250 gGameWork+0x8c &Stage
+shot 5400
+stick 5405 60 80 0
+press 5430 3 A
+shot 5490
+# 91: YADOYA FRONT
+pokeb 5500 gGameWork+0x1c 0
+pokeb 5500 gGameWork+0x11 0
+pokeb 5500 gGameWork+0x12 0
+poke 5500 gGameWork+0x98 91
+pokeb 5500 gGameState+0x22 2
+poke 5500 gGameWork+0x80 00030009
+poke 5500 gGameWork+0x8c &Stage
+shot 5650
+stick 5655 60 80 0
+press 5680 3 A
+shot 5740
+# 92: MINNKA1
+pokeb 5750 gGameWork+0x1c 0
+pokeb 5750 gGameWork+0x11 0
+pokeb 5750 gGameWork+0x12 0
+poke 5750 gGameWork+0x98 92
+pokeb 5750 gGameState+0x22 2
+poke 5750 gGameWork+0x80 00030009
+poke 5750 gGameWork+0x8c &Stage
+shot 5900
+stick 5905 60 80 0
+press 5930 3 A
+shot 5990
+# 93: HONNKE
+pokeb 6000 gGameWork+0x1c 0
+pokeb 6000 gGameWork+0x11 0
+pokeb 6000 gGameWork+0x12 0
+poke 6000 gGameWork+0x98 93
+pokeb 6000 gGameState+0x22 2
+poke 6000 gGameWork+0x80 00030009
+poke 6000 gGameWork+0x8c &Stage
+shot 6150
+stick 6155 60 80 0
+press 6180 3 A
+shot 6240
+# 94: YADOYA TAKE
+pokeb 6250 gGameWork+0x1c 0
+pokeb 6250 gGameWork+0x11 0
+pokeb 6250 gGameWork+0x12 0
+poke 6250 gGameWork+0x98 94
+pokeb 6250 gGameState+0x22 2
+poke 6250 gGameWork+0x80 00030009
+poke 6250 gGameWork+0x8c &Stage
+shot 6400
+stick 6405 60 80 0
+press 6430 3 A
+shot 6490
+# 95: YADOYA UME
+pokeb 6500 gGameWork+0x1c 0
+pokeb 6500 gGameWork+0x11 0
+pokeb 6500 gGameWork+0x12 0
+poke 6500 gGameWork+0x98 95
+pokeb 6500 gGameState+0x22 2
+poke 6500 gGameWork+0x80 00030009
+poke 6500 gGameWork+0x8c &Stage
+shot 6650
+stick 6655 60 80 0
+press 6680 3 A
+shot 6740

@@ -50,12 +50,21 @@ fi
 frames="$(awk '$1=="shot"{print $2}' "$script" | sort -n | uniq | paste -sd,)"
 [ -n "$frames" ] || { echo "script has no shot lines"; exit 1; }
 
-work="$m/run"
+# Each run works in a folder of its own (toolchain/mupen/run-<n>: screenshots,
+# saves, settings), REF_JOBS of them at once (default 3); more wait their turn.
+# They shared one folder until 2026-12-24, one run at a time.
+jobs="${REF_JOBS:-3}"
+work=""
+while [ -z "$work" ]; do
+    for n in $(seq "$jobs"); do
+        exec 9>"$m/run-$n.lock"
+        if flock -n 9; then work="$m/run-$n"; break; fi
+    done
+    [ -n "$work" ] || sleep 2
+done
 mkdir -p "$work/cfg" "$work/shots" "$out"
-# One run at a time: every run shares this folder (its screenshots, saves and
-# settings), and two at once took each other's screenshots.
-exec 9>"$m/run.lock"
-flock 9
+# The settings every run starts from: those of the shared folder.
+if [ -d "$m/run/cfg" ]; then rm -rf "$work/cfg"; cp -r "$m/run/cfg" "$work/cfg"; fi
 find "$work/shots" -name '*.png' -delete
 # Each run gets a copy of cfg/, so settings a run saves (one game's REF_SET)
 # never reach the next game: Perfect Dark's frame-buffer settings were saved
@@ -135,9 +144,13 @@ fi
 # or hung) is stopped after REF_TIMEOUT seconds (default 30 minutes), so it
 # cannot fill the disk with audio.
 cd "$work"
+# As fast as the PC allows: the emulated clock counts instructions, not real
+# time, so the run comes out the same. REF_REALTIME=1 keeps the console's speed.
+speed=(--nospeedlimit)
+[ "${REF_REALTIME:-0}" = 1 ] && speed=(--verbose)
 timeout -s KILL "${REF_TIMEOUT:-1800}" env LD_LIBRARY_PATH="$lib" SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy N64RT_TEST_SCRIPT="$script" \
     N64RT_AUDIO_OUT="$out/ref-audio.wav" \
-    "$m/usr/games/mupen64plus" --corelib "$lib/libmupen64plus.so.2" --plugindir "$lib/mupen64plus" \
+    "$m/usr/games/mupen64plus" "${speed[@]}" --corelib "$lib/libmupen64plus.so.2" --plugindir "$lib/mupen64plus" \
     --datadir "$datadir" --configdir "$work/cfg-run" --sshotdir "$work/shots" \
     --gfx "$gfx" --audio "$audioplugin" --input "$plugin" --rsp mupen64plus-rsp-hle "${save_args[@]}" \
     "$rom" >"$work/run.log" 2>&1 || { tail -5 "$work/run.log"; exit 1; }

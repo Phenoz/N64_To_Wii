@@ -1,0 +1,54 @@
+# covers: Impact battle 4: the boss's entrance, the cockpit, moving, punches and the chain pipe (written by gen_stages.py)
+pak
+press 800 3 START
+press 1100 3 A
+press 1300 3 A
+press 1500 3 A
+press 1650 3 A
+press 1800 3 A
+pokeb 2000 gGameState+0x22 2
+poke 2000 gGameWork+0x98 4
+poke 2000 gGameWork+0x80 0000000a
+poke 2000 gGameWork+0x8c &cockpitProc
+press 2200 3 A
+press 2350 3 A
+press 2500 3 A
+press 2650 3 A
+press 2800 3 A
+press 2950 3 A
+press 3100 3 A
+press 3250 3 A
+press 3400 3 A
+press 3550 3 A
+press 3700 20 Z
+stick 3750 30 -40 20
+press 3800 20 B
+stick 3850 30 40 20
+press 3900 20 Z
+stick 3950 30 40 20
+press 4000 20 B
+stick 4050 30 -40 20
+press 4100 20 Z
+stick 4150 30 40 20
+press 4200 20 B
+stick 4250 30 40 20
+press 4300 20 Z
+stick 4350 30 -40 20
+press 4400 20 B
+stick 4450 30 40 20
+shot 2150
+shot 2300
+shot 2450
+shot 2600
+shot 2750
+shot 2900
+shot 3050
+shot 3200
+shot 3350
+shot 3500
+shot 3650
+shot 3800
+shot 3950
+shot 4100
+shot 4250
+shot 4400

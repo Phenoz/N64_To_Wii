@@ -1,0 +1,28 @@
+# covers: START after the play test, paused for 900 frames, then START again: the game must not be taken for stopped
+# port-only
+press 760 4 A
+press 960 4 A
+press 1040 4 A
+press 1120 4 A
+press 1200 4 A
+press 1280 4 START
+press 1440 4 A
+press 1600 4 A
+press 1700 4 A
+press 1800 4 A
+press 2040 4 A
+press 2200 4 A
+stick 2300 30 70 0
+press 2360 4 A
+press 2500 4 A
+stick 2600 30 0 70
+stick 2700 20 70 0
+stick 2800 20 0 70
+stick 2900 20 -70 0
+stick 3000 20 0 70
+stallclock 20 3260
+press 3260 4 START
+shot 3320
+shot 4140
+press 4160 4 START
+shot 4240

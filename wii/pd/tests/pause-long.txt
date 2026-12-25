@@ -1,0 +1,26 @@
+# covers: START after the defection test, paused for 900 frames, then START again: the game must not be taken for stopped
+# port-only
+press 1300 3 START
+press 1500 3 A
+press 1650 3 A
+stick 1800 10 80 0
+stick 1860 10 80 0
+stick 1920 10 80 0
+press 2000 3 A
+press 2200 3 A
+press 2400 3 A
+stick 2550 3 0 -80
+press 2600 3 A
+press 2800 3 A
+press 3000 3 A
+press 3200 3 A
+press 3400 3 A
+press 3700 3 START
+press 4000 3 START
+stick 4400 400 0 80
+stallclock 20 5110
+press 5110 4 START
+shot 5170
+shot 5990
+press 6010 4 START
+shot 6090

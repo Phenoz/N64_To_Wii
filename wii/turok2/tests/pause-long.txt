@@ -1,0 +1,20 @@
+# covers: START after the newgame test, paused for 900 frames, then START again: the game must not be taken for stopped
+# port-only
+refclock
+pak
+poke 3 8011ad40 0
+poke 50 8011ac80 41280000
+press 1600 4 START
+press 1700 4 A
+press 1850 4 A
+press 2000 4 A
+press 4200 40 CU
+press 4260 20 CL
+press 4300 20 CR
+press 4340 6 Z
+stallclock 20 4390
+press 4390 4 START
+shot 4450
+shot 5270
+press 5290 4 START
+shot 5370

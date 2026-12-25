@@ -1,0 +1,140 @@
+# covers: 11 stages entered one after another, UG FOREST 4-1 to CASTLE 4-4 (written by gen_stages.py)
+pak
+press 800 3 START
+press 1100 3 A
+press 1300 3 A
+press 1500 3 A
+press 1650 3 A
+press 1800 3 A
+# 50: UG FOREST 4-1
+pokeb 2000 gGameWork+0x1c 0
+pokeb 2000 gGameWork+0x11 0
+pokeb 2000 gGameWork+0x12 0
+poke 2000 gGameWork+0x98 50
+pokeb 2000 gGameState+0x22 2
+poke 2000 gGameWork+0x80 00030009
+poke 2000 gGameWork+0x8c &Stage
+shot 2150
+stick 2155 60 80 0
+press 2180 3 A
+shot 2240
+# 51: UG FOREST 4-2
+pokeb 2250 gGameWork+0x1c 0
+pokeb 2250 gGameWork+0x11 0
+pokeb 2250 gGameWork+0x12 0
+poke 2250 gGameWork+0x98 51
+pokeb 2250 gGameState+0x22 2
+poke 2250 gGameWork+0x80 00030009
+poke 2250 gGameWork+0x8c &Stage
+shot 2400
+stick 2405 60 80 0
+press 2430 3 A
+shot 2490
+# 52: UG FOREST 4-2W
+pokeb 2500 gGameWork+0x1c 0
+pokeb 2500 gGameWork+0x11 0
+pokeb 2500 gGameWork+0x12 0
+poke 2500 gGameWork+0x98 52
+pokeb 2500 gGameState+0x22 2
+poke 2500 gGameWork+0x80 00030009
+poke 2500 gGameWork+0x8c &Stage
+shot 2650
+stick 2655 60 80 0
+press 2680 3 A
+shot 2740
+# 53: UG FOREST 4-2B
+pokeb 2750 gGameWork+0x1c 0
+pokeb 2750 gGameWork+0x11 0
+pokeb 2750 gGameWork+0x12 0
+poke 2750 gGameWork+0x98 53
+pokeb 2750 gGameState+0x22 2
+poke 2750 gGameWork+0x80 00030009
+poke 2750 gGameWork+0x8c &Stage
+shot 2900
+stick 2905 60 80 0
+press 2930 3 A
+shot 2990
+# 54: UG FOREST 4-3-1
+pokeb 3000 gGameWork+0x1c 0
+pokeb 3000 gGameWork+0x11 0
+pokeb 3000 gGameWork+0x12 0
+poke 3000 gGameWork+0x98 54
+pokeb 3000 gGameState+0x22 2
+poke 3000 gGameWork+0x80 00030009
+poke 3000 gGameWork+0x8c &Stage
+shot 3150
+stick 3155 60 80 0
+press 3180 3 A
+shot 3240
+# 55: UG FOREST 4-3-2
+pokeb 3250 gGameWork+0x1c 0
+pokeb 3250 gGameWork+0x11 0
+pokeb 3250 gGameWork+0x12 0
+poke 3250 gGameWork+0x98 55
+pokeb 3250 gGameState+0x22 2
+poke 3250 gGameWork+0x80 00030009
+poke 3250 gGameWork+0x8c &Stage
+shot 3400
+stick 3405 60 80 0
+press 3430 3 A
+shot 3490
+# 56: UG FOREST 4-3-3
+pokeb 3500 gGameWork+0x1c 0
+pokeb 3500 gGameWork+0x11 0
+pokeb 3500 gGameWork+0x12 0
+poke 3500 gGameWork+0x98 56
+pokeb 3500 gGameState+0x22 2
+poke 3500 gGameWork+0x80 00030009
+poke 3500 gGameWork+0x8c &Stage
+shot 3650
+stick 3655 60 80 0
+press 3680 3 A
+shot 3740
+# 57: CASTLE 4-1
+pokeb 3750 gGameWork+0x1c 0
+pokeb 3750 gGameWork+0x11 0
+pokeb 3750 gGameWork+0x12 0
+poke 3750 gGameWork+0x98 57
+pokeb 3750 gGameState+0x22 2
+poke 3750 gGameWork+0x80 00030009
+poke 3750 gGameWork+0x8c &Stage
+shot 3900
+stick 3905 60 80 0
+press 3930 3 A
+shot 3990
+# 58: CASTLE 4-2
+pokeb 4000 gGameWork+0x1c 0
+pokeb 4000 gGameWork+0x11 0
+pokeb 4000 gGameWork+0x12 0
+poke 4000 gGameWork+0x98 58
+pokeb 4000 gGameState+0x22 2
+poke 4000 gGameWork+0x80 00030009
+poke 4000 gGameWork+0x8c &Stage
+shot 4150
+stick 4155 60 80 0
+press 4180 3 A
+shot 4240
+# 59: CASTLE 4-3
+pokeb 4250 gGameWork+0x1c 0
+pokeb 4250 gGameWork+0x11 0
+pokeb 4250 gGameWork+0x12 0
+poke 4250 gGameWork+0x98 59
+pokeb 4250 gGameState+0x22 2
+poke 4250 gGameWork+0x80 00030009
+poke 4250 gGameWork+0x8c &Stage
+shot 4400
+stick 4405 60 80 0
+press 4430 3 A
+shot 4490
+# 5a: CASTLE 4-4
+pokeb 4500 gGameWork+0x1c 0
+pokeb 4500 gGameWork+0x11 0
+pokeb 4500 gGameWork+0x12 0
+poke 4500 gGameWork+0x98 5a
+pokeb 4500 gGameState+0x22 2
+poke 4500 gGameWork+0x80 00030009
+poke 4500 gGameWork+0x8c &Stage
+shot 4650
+stick 4655 60 80 0
+press 4680 3 A
+shot 4740

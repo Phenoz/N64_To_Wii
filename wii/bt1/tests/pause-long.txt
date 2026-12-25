@@ -1,0 +1,31 @@
+# covers: START after the battle test, paused for 900 frames, then START again: the game must not be taken for stopped
+# port-only
+press 300 6 START
+press 400 6 START
+press 500 6 START
+press 700 6 B
+press 900 6 A
+press 1100 6 START
+press 1220 6 START
+press 1340 6 START
+press 1460 6 START
+press 1580 6 START
+press 1700 6 START
+press 1820 6 START
+press 1940 6 START
+press 2060 6 START
+press 2180 6 START
+press 2300 6 START
+press 2420 6 START
+press 2540 6 START
+press 2660 6 START
+press 2780 6 START
+press 2900 6 START
+press 3000 6 A
+stick 3150 700 0 75
+stallclock 20 3860
+press 3860 4 START
+shot 3920
+shot 4740
+press 4760 4 START
+shot 4840

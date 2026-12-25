@@ -1,0 +1,196 @@
+# covers: the festivals of spring and summer: New Year, sowing, horse race, flower, fireworks, vegetable, firefly and sea festival (season, day and hour poked, then the place loaded)
+press 700 3 START
+press 950 3 START
+press 1010 3 START
+press 1150 3 A
+press 1350 3 A
+stick 1480 12 0 80
+stick 1500 12 -80 0
+press 1530 3 A
+press 1560 3 A
+press 1590 3 A
+press 1620 3 A
+press 1660 3 START
+press 1700 3 A
+press 1740 3 A
+press 1780 3 A
+press 1820 3 A
+press 1860 3 A
+press 1900 3 A
+stick 1960 12 0 80
+stick 1980 12 -80 0
+press 2010 3 A
+press 2040 3 A
+press 2070 3 A
+press 2100 3 A
+press 2140 3 START
+press 2180 3 A
+press 2220 3 A
+press 2260 3 A
+press 2300 3 A
+press 2340 3 A
+press 2380 3 A
+stick 2440 12 0 80
+stick 2460 12 -80 0
+press 2490 3 A
+press 2520 3 A
+press 2550 3 A
+press 2580 3 A
+press 2620 3 START
+press 2660 3 A
+press 2700 3 A
+press 2740 3 A
+press 2780 3 A
+press 2820 3 A
+press 2860 3 A
+stick 2920 12 0 80
+stick 2940 12 -80 0
+press 2970 3 A
+press 3000 3 A
+press 3030 3 A
+press 3060 3 A
+press 3100 3 START
+press 3140 3 A
+press 3180 3 A
+press 3220 3 A
+press 3260 3 A
+press 3300 3 A
+press 3340 3 A
+stick 3400 12 0 80
+stick 3420 12 -80 0
+press 3450 3 A
+press 3480 3 A
+press 3510 3 A
+press 3540 3 A
+press 3580 3 START
+press 3620 3 A
+press 3660 3 A
+press 3700 3 A
+press 3740 3 A
+press 3780 3 A
+press 3820 3 A
+stick 3880 12 0 80
+stick 3900 12 -80 0
+press 3930 3 A
+press 3960 3 A
+press 3990 3 A
+press 4020 3 A
+press 4060 3 START
+press 4100 3 A
+press 4140 3 A
+press 4180 3 A
+press 4220 3 A
+press 4260 3 A
+press 4300 3 A
+# New Year
+pokeb 4500 gForecast 01
+pokeb 4500 gWeather 01
+pokeb 4500 gSeason 01
+pokeb 4500 gDayOfMonth 01
+pokeb 4500 gHour 0a
+pokeb 4500 gSpawnPointIndex 61
+pokeb 4502 mainLoopCallbackCurrentIndex+1 02
+shot 4660
+shot 4780
+press 4790 3 A
+shot 4900
+press 4910 3 A
+shot 5020
+# Sowing festival
+pokeb 5040 gForecast 01
+pokeb 5040 gWeather 01
+pokeb 5040 gSeason 01
+pokeb 5040 gDayOfMonth 08
+pokeb 5040 gHour 0a
+pokeb 5040 gSpawnPointIndex 61
+pokeb 5042 mainLoopCallbackCurrentIndex+1 02
+shot 5200
+shot 5320
+press 5330 3 A
+shot 5440
+press 5450 3 A
+shot 5560
+# Horse race
+pokeb 5580 gForecast 01
+pokeb 5580 gWeather 01
+pokeb 5580 gSeason 01
+pokeb 5580 gDayOfMonth 11
+pokeb 5580 gHour 0a
+pokeb 5580 gSpawnPointIndex 6c
+pokeb 5582 mainLoopCallbackCurrentIndex+1 02
+shot 5740
+shot 5860
+press 5870 3 A
+shot 5980
+press 5990 3 A
+shot 6100
+# Flower festival
+pokeb 6120 gForecast 01
+pokeb 6120 gWeather 01
+pokeb 6120 gSeason 01
+pokeb 6120 gDayOfMonth 17
+pokeb 6120 gHour 0a
+pokeb 6120 gSpawnPointIndex 61
+pokeb 6122 mainLoopCallbackCurrentIndex+1 02
+shot 6280
+shot 6400
+press 6410 3 A
+shot 6520
+press 6530 3 A
+shot 6640
+# Fireworks
+pokeb 6660 gForecast 01
+pokeb 6660 gWeather 01
+pokeb 6660 gSeason 02
+pokeb 6660 gDayOfMonth 01
+pokeb 6660 gHour 13
+pokeb 6660 gSpawnPointIndex 61
+pokeb 6662 mainLoopCallbackCurrentIndex+1 02
+shot 6820
+shot 6940
+press 6950 3 A
+shot 7060
+press 7070 3 A
+shot 7180
+# Vegetable festival
+pokeb 7200 gForecast 01
+pokeb 7200 gWeather 01
+pokeb 7200 gSeason 02
+pokeb 7200 gDayOfMonth 09
+pokeb 7200 gHour 0a
+pokeb 7200 gSpawnPointIndex 32
+pokeb 7202 mainLoopCallbackCurrentIndex+1 02
+shot 7360
+shot 7480
+press 7490 3 A
+shot 7600
+press 7610 3 A
+shot 7720
+# Firefly festival
+pokeb 7740 gForecast 01
+pokeb 7740 gWeather 01
+pokeb 7740 gSeason 02
+pokeb 7740 gDayOfMonth 11
+pokeb 7740 gHour 13
+pokeb 7740 gSpawnPointIndex 27
+pokeb 7742 mainLoopCallbackCurrentIndex+1 02
+shot 7900
+shot 8020
+press 8030 3 A
+shot 8140
+press 8150 3 A
+shot 8260
+# Sea festival
+pokeb 8280 gForecast 01
+pokeb 8280 gWeather 01
+pokeb 8280 gSeason 02
+pokeb 8280 gDayOfMonth 18
+pokeb 8280 gHour 0a
+pokeb 8280 gSpawnPointIndex 27
+pokeb 8282 mainLoopCallbackCurrentIndex+1 02
+shot 8440
+shot 8560
+press 8570 3 A
+shot 8680
+press 8690 3 A
+shot 8800

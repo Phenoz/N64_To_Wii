@@ -74,7 +74,8 @@ WII_OBJS := $(BUILD)/rt$(VARIANT)/plat_wii.o $(BUILD)/rt$(VARIANT)/gfx_gx.o $(BU
             $(BUILD)/rt$(VARIANT)/sdmount.o
 WII_CFLAGS = -g -O2 -Wall $(WII_EXTRA) -DN64RT_GAME='"pd"' -DN64RT_RAM_SIZE=0x800000 $(MACHDEP) \
              -I$(DEVKITPRO)/libogc/include -I$(RT)
-RT_DEFS := -DN64RT_GAME_ENTRY=boot -DN64RT_RAM_SIZE=0x800000 -DN64RT_EEPROM_16K $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
+# The game's microcode does no near clipping (PORTING.md).
+RT_DEFS := -DN64RT_GAME_ENTRY=boot -DN64RT_LAST_PICTURE -DN64RT_UCODE_NON -DN64RT_RAM_SIZE=0x800000 -DN64RT_EEPROM_16K $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
 
 # Names the original's linker script makes aliases of (ld/pd.ld).
 LDFLAGS := -g $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map -L$(DEVKITPRO)/libogc/lib/wii \

@@ -117,10 +117,11 @@ if grep -q '^state=' "$gdir/game.conf"; then
     done < <(sed -n 's/^state=//p' "$gdir/game.conf")
 fi
 
-# "poke"/"pokeb"/"peek"/"pokeif" (and "clockstep", "sync") lines may name a variable instead of a hex address:
+# "poke"/"pokeb"/"pokep"/"peek"/"pokeif" (and "clockstep", "sync") lines may name a variable instead of a hex address:
 # <symbol>[+<offset>]. Each side gets its own address: the port's from its
 # ELF, the original's from the N64 ELF, or for a static variable (no N64
 # symbol) from a game.conf line "addr=<symbol> <hex address>".
+# The value of a "poke" may be an address too: &<symbol>.
 symtab_port="$out/symbols-port.txt"
 symtab_ref="$out/symbols-ref.txt"
 powerpc-eabi-nm "$elf" | awk 'NF==3{print $3, $1}' >"$symtab_port"
@@ -145,11 +146,17 @@ for line in open(sys.argv[2]):
         addr.setdefault(p[0], int(p[1], 16))
 for line in open(sys.argv[1]):
     p = line.split()
-    if len(p) >= 4 and p[0] in ("poke", "pokeb", "peek") and not re.fullmatch(r"[0-9a-fA-F]+", p[2]):
+    if len(p) >= 4 and p[0] in ("poke", "pokeb", "pokep", "peek") and not re.fullmatch(r"[0-9a-fA-F]+", p[2]):
         sym, _, off = p[2].partition("+")
         if sym not in addr:
             sys.exit(f"run-tests: no address for {sym} ({line.strip()})")
         p[2] = "%08x" % (addr[sym] + (int(off, 0) if off else 0))
+        line = " ".join(p) + "\n"
+    if len(p) >= 4 and p[0] in ("poke", "pokep") and p[-1].startswith("&"):
+        # the value is an address: a function to call, a structure
+        if p[-1][1:] not in addr:
+            sys.exit(f"run-tests: no address for {p[-1][1:]} ({line.strip()})")
+        p[-1] = "%08x" % addr[p[-1][1:]]
         line = " ".join(p) + "\n"
     elif len(p) == 7 and p[0] == "pokeif":
         for k in (2, 5):

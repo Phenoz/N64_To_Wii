@@ -1,0 +1,32 @@
+# covers: the second Tricky race (map 46) entered from the hub, as bosses-2: the music player once froze the game here
+press 350 3 START
+press 550 3 A
+press 750 3 A
+press 950 3 A
+press 1150 3 A
+press 1250 3 A
+press 1450 3 A
+press 1650 3 A
+press 1850 3 A
+press 2050 3 A
+press 2250 3 START
+press 2450 3 START
+press 2650 3 A
+press 3700 700 A
+press 4500 3 A
+press 4600 3 A
+press 4700 600 A
+# 46: Tricky 2
+pokeb 5400 gNextMap 2e
+pokeb 5400 gLevelLoadType 4
+pokeb 5400 gLevelLoadTimer+1 1
+press 5650 3 A
+press 5850 3 A
+press 6050 3 A
+press 6200 380 A
+shot 5600
+shot 5800
+shot 6000
+shot 6180
+shot 6400
+shot 6580
