@@ -1,0 +1,181 @@
+# covers: Death Marshes: warps 3000 3001 3002 3003 3004 3202 3287 3288 3289 3498 3777 3780 3782 one after another (written by gen_tour.py)
+pak
+refclock
+poke 3 8011ad40 0
+poke 50 8011ac80 41280000
+poke 1500 gEngineApp_m_Settings_unlockedCheats 07ff0000
+press 1600 4 START
+press 1660 4 DD
+press 1680 4 DD
+press 1700 4 A
+press 1760 4 DU
+press 1780 4 A
+# 3000
+poke 2150 gScene_m_WarpTime 0
+poke 2150 gScene_m_WarpFade 1
+poke 2150 gScene_m_WarpID bb8
+poke 2150 gScene_m_WarpState 1
+shot 2260
+press 2265 30 CR
+shot 2300
+press 2305 50 CU
+shot 2340
+press 2365 6 Z
+shot 2370
+shot 2400
+# 3001
+poke 2410 gScene_m_WarpTime 0
+poke 2410 gScene_m_WarpFade 1
+poke 2410 gScene_m_WarpID bb9
+poke 2410 gScene_m_WarpState 1
+shot 2520
+press 2525 30 CR
+shot 2560
+press 2565 50 CU
+shot 2600
+press 2625 6 Z
+shot 2630
+shot 2660
+# 3002
+poke 2670 gScene_m_WarpTime 0
+poke 2670 gScene_m_WarpFade 1
+poke 2670 gScene_m_WarpID bba
+poke 2670 gScene_m_WarpState 1
+shot 2780
+press 2785 30 CR
+shot 2820
+press 2825 50 CU
+shot 2860
+press 2885 6 Z
+shot 2890
+shot 2920
+# 3003
+poke 2930 gScene_m_WarpTime 0
+poke 2930 gScene_m_WarpFade 1
+poke 2930 gScene_m_WarpID bbb
+poke 2930 gScene_m_WarpState 1
+shot 3040
+press 3045 30 CR
+shot 3080
+press 3085 50 CU
+shot 3120
+press 3145 6 Z
+shot 3150
+shot 3180
+# 3004
+poke 3190 gScene_m_WarpTime 0
+poke 3190 gScene_m_WarpFade 1
+poke 3190 gScene_m_WarpID bbc
+poke 3190 gScene_m_WarpState 1
+shot 3300
+press 3305 30 CR
+shot 3340
+press 3345 50 CU
+shot 3380
+press 3405 6 Z
+shot 3410
+shot 3440
+# 3202
+poke 3450 gScene_m_WarpTime 0
+poke 3450 gScene_m_WarpFade 1
+poke 3450 gScene_m_WarpID c82
+poke 3450 gScene_m_WarpState 1
+shot 3560
+press 3565 30 CR
+shot 3600
+press 3605 50 CU
+shot 3640
+press 3665 6 Z
+shot 3670
+shot 3700
+# 3287
+poke 3710 gScene_m_WarpTime 0
+poke 3710 gScene_m_WarpFade 1
+poke 3710 gScene_m_WarpID cd7
+poke 3710 gScene_m_WarpState 1
+shot 3820
+press 3825 30 CR
+shot 3860
+press 3865 50 CU
+shot 3900
+press 3925 6 Z
+shot 3930
+shot 3960
+# 3288
+poke 3970 gScene_m_WarpTime 0
+poke 3970 gScene_m_WarpFade 1
+poke 3970 gScene_m_WarpID cd8
+poke 3970 gScene_m_WarpState 1
+shot 4080
+press 4085 30 CR
+shot 4120
+press 4125 50 CU
+shot 4160
+press 4185 6 Z
+shot 4190
+shot 4220
+# 3289
+poke 4230 gScene_m_WarpTime 0
+poke 4230 gScene_m_WarpFade 1
+poke 4230 gScene_m_WarpID cd9
+poke 4230 gScene_m_WarpState 1
+shot 4340
+press 4345 30 CR
+shot 4380
+press 4385 50 CU
+shot 4420
+press 4445 6 Z
+shot 4450
+shot 4480
+# 3498
+poke 4490 gScene_m_WarpTime 0
+poke 4490 gScene_m_WarpFade 1
+poke 4490 gScene_m_WarpID daa
+poke 4490 gScene_m_WarpState 1
+shot 4600
+press 4605 30 CR
+shot 4640
+press 4645 50 CU
+shot 4680
+press 4705 6 Z
+shot 4710
+shot 4740
+# 3777
+poke 4750 gScene_m_WarpTime 0
+poke 4750 gScene_m_WarpFade 1
+poke 4750 gScene_m_WarpID ec1
+poke 4750 gScene_m_WarpState 1
+shot 4860
+press 4865 30 CR
+shot 4900
+press 4905 50 CU
+shot 4940
+press 4965 6 Z
+shot 4970
+shot 5000
+# 3780
+poke 5010 gScene_m_WarpTime 0
+poke 5010 gScene_m_WarpFade 1
+poke 5010 gScene_m_WarpID ec4
+poke 5010 gScene_m_WarpState 1
+shot 5120
+press 5125 30 CR
+shot 5160
+press 5165 50 CU
+shot 5200
+press 5225 6 Z
+shot 5230
+shot 5260
+# 3782
+poke 5270 gScene_m_WarpTime 0
+poke 5270 gScene_m_WarpFade 1
+poke 5270 gScene_m_WarpID ec6
+poke 5270 gScene_m_WarpState 1
+shot 5380
+press 5385 30 CR
+shot 5420
+press 5425 50 CU
+shot 5460
+press 5485 6 Z
+shot 5490
+shot 5520

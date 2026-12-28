@@ -14,3 +14,23 @@ overlay-call src/tlb/tlb_0323_1.c vanimeMakeVtx
 arg-count src/aniatk.c _atkLinkAdd
 # no-return: callers ignore the determinant (the comment above it says the original never returned it)
 no-return src/mathutil.c fmtxInv
+
+# One counter under three names, to steer the N64 compiler.
+two-names src/main.c mainBootThread:gRetraceCountReset/gRetraceCountStore  # osSendMesg() between the two writes
+
+# dist takes what the function returns and is not used: it has nothing to do
+# with the address before it.
+side-by-side src/impact.c MEGA:tz/dist
+side-by-side src/tlb/tlb_0039.c sanbaPldemoProc:z/dist
+
+# Declared with a result by callers, defined without one: the caller gets what the last
+# function called inside left in the register, on the Wii (r3) as on the N64 (v0); read
+# in both programs' code, 2026-12-27.
+return-type src/pakfiler.c contPakDeleteFile
+# In other files, so not put in line; read in the Wii's code, 2026-12-27: r3 still
+# holds what the last call inside gave (frmCreate's frame, tskSendMsg's answer).
+lost-result src/tlb/tlb_0060.c acollAtkAddXYZ
+lost-result src/tlb/tlb_0062.c acollDmgAddXYZ
+lost-result src/tlb/tlb_0078.c shimEneChangeCtrl
+lost-result src/tlb/tlb_0097.c shimEneChangeCtrl
+lost-result src/tlb/tlb_0098.c shimEneChangeCtrl

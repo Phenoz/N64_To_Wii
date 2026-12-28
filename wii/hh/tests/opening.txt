@@ -1,0 +1,53 @@
+# covers: the story's opening as a player plays it, stick and buttons only (nothing poked): a New Game as in newgame, through the first door, round the crates to the man there, talking with A, the Code Key (its model, name and count), the rest of what the man says
+# Until 2026-12-27 A made the hero jump instead: objIsPlayerNear took the distance
+# as an integer, so nobody was ever near; and the key's model was read from address
+# 3 + its number, which stops a real Wii (wii/hh/NOTES.md).
+# The peeks are how many of item 0x27 the hero has (8017e000 + 8 * 0x27).
+pak
+press 1800 6 START
+press 1900 6 A
+press 2000 6 A
+press 2100 6 A
+press 2250 6 A
+press 2400 6 A
+press 2550 6 A
+press 2750 6 START
+press 2950 6 START
+press 3150 6 START
+press 3350 6 START
+stick 3440 347 0 80
+stick 3787 18 -70 0
+press 3830 4 A
+press 3920 4 A
+press 4010 4 A
+press 4100 4 A
+press 4190 4 A
+press 4280 4 A
+press 4370 4 A
+press 4460 4 A
+press 4550 4 A
+press 4640 4 A
+press 4730 4 A
+press 4820 4 A
+peek 3420 8017e138 1
+peek 4940 8017e138 1
+shot 3500
+shot 3600
+shot 3680
+shot 3740
+shot 3790
+shot 3800
+shot 3820
+shot 3850
+shot 3900
+shot 4000
+shot 4150
+shot 4300
+shot 4450
+shot 4490
+shot 4520
+shot 4550
+shot 4600
+shot 4750
+shot 4900
+shot 4950

@@ -6,6 +6,7 @@
 # and height. The declaration has no parameters, so cast_calls.py lays the
 # call out as o32's argument words: (x, y, 32, 32, texture), as on the N64.
 arg-count src/main/func_8001F0B4.c func_80020700
+arg-count src/main/func_8001F0B4.c func_80020700#2
 
 # Units of libultra and libaudio the port does not build (the runtime's
 # alInit and alClose, libaudio's alLoadParam under the runtime's mixer,
@@ -14,3 +15,67 @@ arg-count src/main/func_8003D534.c alSynNew
 arg-count src/main/func_8003D4FC.c func_80048BB8
 no-return src/main/unit_8003D608.c alLoadParam
 stack-varargs src/main/func_800494AC.c func_800494AC
+
+# Two names of one text buffer: each writes a place the other's reads never
+# come back to (the end mark behind the cursor; blanks behind the place read).
+two-names src/main/func_8002E87C.c func_8002E87C:D_800DF030/D_800DF031
+two-names src/main/func_8002ED94.c func_8002ED94:D_800DF02F/D_800DF030
+
+# Declared with a result by callers, defined without one: the caller gets what the last
+# function called inside left in the register, on the Wii (r3) as on the N64 (v0); read
+# in both programs' code, 2026-12-27.
+return-type src/main/func_800100D8.c func_8000D3C8
+return-type src/main/func_800100D8.c func_8000DA78
+return-type src/main/func_800100D8.c func_8000EF78
+return-type src/main/func_8001107C.c func_8000ECD0
+return-type src/main/func_8001107C.c func_80010228
+return-type src/main/func_8001107C.c func_8001065C
+return-type src/main/func_8001107C.c func_80010C7C
+return-type src/main/func_80017854.c func_800192F8
+return-type src/main/func_80018F64.c func_800192F8
+return-type src/main/func_800268CC.c func_8001B268
+return-type src/main/func_800268CC.c func_8001B608
+return-type src/main/func_800268CC.c func_8001BD34
+return-type src/main/func_800268CC.c func_8001BF60
+return-type src/main/func_800268CC.c func_8001C18C
+return-type src/main/func_800268CC.c func_8001C860
+return-type src/main/func_800268CC.c func_8001C9DC
+return-type src/main/func_800268CC.c func_8001CF5C
+return-type src/main/func_800268CC.c func_8001D4DC
+return-type src/main/func_800268CC.c func_8001DA5C
+return-type src/main/func_800268CC.c func_8001E0D8
+return-type src/main/func_800268CC.c func_8001E4A4
+return-type src/main/func_800268CC.c func_8001E844
+return-type src/main/func_800268CC.c func_8001EDC4
+return-type src/main/func_800268CC.c func_8001F0B4
+return-type src/main/func_800268CC.c func_8001FEB4
+return-type src/main/func_800268CC.c func_8001FF08
+return-type src/main/func_800268CC.c func_80021B98
+return-type src/main/func_800268CC.c func_80021E28
+return-type src/main/func_800268CC.c func_80022204
+return-type src/main/func_800268CC.c func_8002239C
+return-type src/main/func_800268CC.c func_80022524
+return-type src/main/func_800268CC.c func_80022B60
+return-type src/main/func_800268CC.c func_800235CC
+return-type src/main/func_800268CC.c func_80023AE8
+return-type src/main/func_800268CC.c func_80023FD0
+return-type src/main/func_800268CC.c func_80024274
+return-type src/main/func_800268CC.c func_80024520
+return-type src/main/func_800268CC.c func_80024E88
+return-type src/main/func_800268CC.c func_800254D4
+return-type src/main/func_800268CC.c func_80025A00
+return-type src/main/func_80029E5C.c func_800192F8
+return-type src/main/func_8002A030.c func_80035138
+return-type src/main/func_8002C5F0.c func_80008C40
+return-type src/main/func_8002DBAC.c func_800192F8
+return-type src/main/func_8002DBAC.c func_800359E8
+return-type src/main/func_800308AC.c func_80034C20
+return-type src/main/func_8003124C.c func_80021B10
+return-type src/main/func_8003124C.c func_8002DD60
+return-type src/main/func_8003124C.c func_800301A8
+return-type src/main/func_8003124C.c func_80030FB4
+return-type src/main/func_8003124C.c func_80035104
+return-type src/main/func_8003124C.c func_800359E8
+return-type src/main/func_8007ABC8.c func_8009264C
+return-type src/main/func_8009070C.c func_80092468
+return-type src/main/func_80091284.c func_80092468

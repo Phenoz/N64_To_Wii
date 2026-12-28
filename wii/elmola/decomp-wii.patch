@@ -26,6 +26,18 @@ index bf915d1..3803f0c 100644
  void *MusPtrBankSetSingle(void *arg0);
  void MusPtrBankSetCurrent(struct ptr_bank_s *arg0);
  s32 MusPtrBankGetCurrent(void);
+diff --git a/src/game/func_8000A7F0.c b/src/game/func_8000A7F0.c
+index 74e4060..315661c 100644
+--- a/src/game/func_8000A7F0.c
++++ b/src/game/func_8000A7F0.c
+@@ -1,4 +1,7 @@
+ #include "common.h"
++#ifdef TARGET_WII /* one variable: GCC would read its low part before it is written */
++#define D_800706D3 (((u8 *)&D_800706D0)[3])
++#endif
+ 
+ /* credits screen: advances the visible line range with a fade, then draws the title and lines */
+ void func_8000A7F0(s32 arg0) {
 diff --git a/src/game/func_80012FA0.c b/src/game/func_80012FA0.c
 index 024cb8b..69f00d1 100644
 --- a/src/game/func_80012FA0.c
@@ -72,6 +84,62 @@ index a4a82da..9bede66 100644
          f = (f32)(t - ((RotKey *)b)->time) / (f32)(((RotKey *)a)->time - ((RotKey *)b)->time);
          frac = f;
          u = 1.0f - f;
+diff --git a/src/game/func_80038AAC.c b/src/game/func_80038AAC.c
+index 7767afa..fbef3e3 100644
+--- a/src/game/func_80038AAC.c
++++ b/src/game/func_80038AAC.c
+@@ -1,6 +1,9 @@
+ #include "common.h"
+ 
+ extern u16 D_801078BA;
++#ifdef TARGET_WII /* one variable: GCC would read its low part before it is written */
++#define D_8012EFAB (((u8 *)&D_8012EFA8)[3])
++#endif
+ 
+ void func_80038AAC(s32 arg0) {
+     f32 sp10;
+diff --git a/src/game/func_800392D0.c b/src/game/func_800392D0.c
+index aceaea9..b977967 100644
+--- a/src/game/func_800392D0.c
++++ b/src/game/func_800392D0.c
+@@ -1,6 +1,9 @@
+ #include "common.h"
+ 
+ extern u16 D_801078BA;
++#ifdef TARGET_WII /* one variable: GCC would read its low part before it is written */
++#define D_8012EFAB (((u8 *)&D_8012EFA8)[3])
++#endif
+ 
+ void func_800392D0(s32 arg0) {
+     f32 sp10;
+diff --git a/src/game/func_80039B0C.c b/src/game/func_80039B0C.c
+index 8d695c5..80af785 100644
+--- a/src/game/func_80039B0C.c
++++ b/src/game/func_80039B0C.c
+@@ -1,6 +1,9 @@
+ #include "common.h"
+ 
+ extern u16 D_801078BA;
++#ifdef TARGET_WII /* one variable: GCC would read its low part before it is written */
++#define D_8012EFAB (((u8 *)&D_8012EFA8)[3])
++#endif
+ s32 func_8001024C();
+ 
+ void func_80039B0C(s32 arg0) {
+diff --git a/src/game/func_8003A34C.c b/src/game/func_8003A34C.c
+index c080608..14b306d 100644
+--- a/src/game/func_8003A34C.c
++++ b/src/game/func_8003A34C.c
+@@ -1,6 +1,9 @@
+ #include "common.h"
+ 
+ extern u16 D_801078BA;
++#ifdef TARGET_WII /* one variable: GCC would read its low part before it is written */
++#define D_8012EFAB (((u8 *)&D_8012EFA8)[3])
++#endif
+ 
+ void func_8003A34C(s32 arg0) {
+     f32 sp10;
 diff --git a/src/game/func_8004D274.c b/src/game/func_8004D274.c
 index 5980e1f..4b9f165 100644
 --- a/src/game/func_8004D274.c

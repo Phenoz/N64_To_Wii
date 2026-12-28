@@ -1,0 +1,304 @@
+# covers: a long game of Reptar Rally: as reptar, then nine thousand steps of play: the stick one way or another (a step on the board, the choice of a path, Spin or Player Status) with A between, for Tommy and the three computer babies (spins, steps, cards, keys, zones, the volcano), a shot every 200 steps
+press 760 4 A
+press 960 4 A
+press 1040 4 A
+stick 1070 4 0 -70
+stick 1095 4 0 -70
+press 1120 4 A
+press 1200 4 A
+press 1280 4 A
+press 1360 4 A
+press 1440 4 START
+press 1600 4 A
+press 1760 4 A
+press 1860 4 A
+press 1960 4 A
+stick 2100 8 0 70
+poke 1990 800581D0 c
+press 2200 4 A
+poke 2240 800B9290 2
+poke 2240 800B9294 3
+press 2350 4 A
+press 2500 4 A
+press 2600 4 A
+stick 2635 8 0 70
+press 2670 4 A
+stick 2705 8 0 70
+press 2740 4 A
+stick 2775 8 0 -70
+press 2810 4 A
+stick 2845 8 0 -70
+press 2880 4 A
+press 2950 4 A
+stick 2985 8 -70 0
+press 3020 4 A
+stick 3055 8 0 70
+press 3090 4 A
+stick 3125 8 -70 0
+press 3160 4 A
+stick 3195 8 0 -70
+press 3230 4 A
+stick 3265 8 0 70
+press 3300 4 A
+press 3370 4 A
+stick 3405 8 0 -70
+press 3440 4 A
+stick 3475 8 0 70
+press 3510 4 A
+stick 3545 8 0 70
+press 3580 4 A
+stick 3615 8 0 -70
+press 3650 4 A
+press 3720 4 A
+stick 3755 8 70 0
+press 3790 4 A
+press 3860 4 A
+stick 3895 8 -70 0
+press 3930 4 A
+stick 3965 8 0 -70
+press 4000 4 A
+press 4070 4 A
+stick 4105 8 0 70
+press 4140 4 A
+stick 4175 8 -70 0
+press 4210 4 A
+press 4280 4 A
+stick 4315 8 70 0
+press 4350 4 A
+stick 4385 8 -70 0
+press 4420 4 A
+stick 4455 8 0 -70
+press 4490 4 A
+stick 4525 8 0 -70
+press 4560 4 A
+stick 4595 8 70 0
+press 4630 4 A
+press 4700 4 A
+stick 4735 8 0 -70
+press 4770 4 A
+stick 4805 8 0 70
+press 4840 4 A
+press 4910 4 A
+stick 4945 8 0 -70
+press 4980 4 A
+stick 5015 8 0 70
+press 5050 4 A
+stick 5085 8 0 -70
+press 5120 4 A
+stick 5155 8 0 70
+press 5190 4 A
+stick 5225 8 -70 0
+press 5260 4 A
+stick 5295 8 0 70
+press 5330 4 A
+stick 5365 8 0 70
+press 5400 4 A
+press 5470 4 A
+stick 5505 8 0 70
+press 5540 4 A
+press 5610 4 A
+press 5680 4 A
+stick 5715 8 70 0
+press 5750 4 A
+stick 5785 8 70 0
+press 5820 4 A
+stick 5855 8 0 70
+press 5890 4 A
+stick 5925 8 0 70
+press 5960 4 A
+stick 5995 8 0 -70
+press 6030 4 A
+press 6100 4 A
+stick 6135 8 70 0
+press 6170 4 A
+stick 6205 8 0 70
+press 6240 4 A
+stick 6275 8 70 0
+press 6310 4 A
+press 6380 4 A
+stick 6415 8 -70 0
+press 6450 4 A
+stick 6485 8 0 -70
+press 6520 4 A
+stick 6555 8 0 -70
+press 6590 4 A
+stick 6625 8 0 70
+press 6660 4 A
+stick 6695 8 0 -70
+press 6730 4 A
+press 6800 4 A
+press 6870 4 A
+stick 6905 8 0 -70
+press 6940 4 A
+stick 6975 8 70 0
+press 7010 4 A
+press 7080 4 A
+stick 7115 8 70 0
+press 7150 4 A
+stick 7185 8 0 -70
+press 7220 4 A
+stick 7255 8 0 70
+press 7290 4 A
+stick 7325 8 70 0
+press 7360 4 A
+stick 7395 8 70 0
+press 7430 4 A
+press 7500 4 A
+stick 7535 8 0 70
+press 7570 4 A
+press 7640 4 A
+stick 7675 8 70 0
+press 7710 4 A
+stick 7745 8 70 0
+press 7780 4 A
+stick 7815 8 70 0
+press 7850 4 A
+stick 7885 8 0 70
+press 7920 4 A
+press 7990 4 A
+stick 8025 8 70 0
+press 8060 4 A
+stick 8095 8 -70 0
+press 8130 4 A
+press 8200 4 A
+stick 8235 8 0 70
+press 8270 4 A
+stick 8305 8 0 70
+press 8340 4 A
+stick 8375 8 70 0
+press 8410 4 A
+stick 8445 8 0 70
+press 8480 4 A
+stick 8515 8 0 70
+press 8550 4 A
+press 8620 4 A
+stick 8655 8 0 70
+press 8690 4 A
+stick 8725 8 0 70
+press 8760 4 A
+press 8830 4 A
+stick 8865 8 -70 0
+press 8900 4 A
+stick 8935 8 0 70
+press 8970 4 A
+stick 9005 8 0 70
+press 9040 4 A
+stick 9075 8 0 -70
+press 9110 4 A
+stick 9145 8 70 0
+press 9180 4 A
+press 9250 4 A
+stick 9285 8 70 0
+press 9320 4 A
+stick 9355 8 -70 0
+press 9390 4 A
+stick 9425 8 70 0
+press 9460 4 A
+stick 9495 8 -70 0
+press 9530 4 A
+stick 9565 8 0 -70
+press 9600 4 A
+stick 9635 8 -70 0
+press 9670 4 A
+stick 9705 8 0 70
+press 9740 4 A
+press 9810 4 A
+stick 9845 8 -70 0
+press 9880 4 A
+stick 9915 8 0 70
+press 9950 4 A
+press 10020 4 A
+press 10090 4 A
+stick 10125 8 0 -70
+press 10160 4 A
+press 10230 4 A
+press 10300 4 A
+press 10370 4 A
+stick 10405 8 0 70
+press 10440 4 A
+press 10510 4 A
+stick 10545 8 -70 0
+press 10580 4 A
+stick 10615 8 0 70
+press 10650 4 A
+stick 10685 8 0 70
+press 10720 4 A
+stick 10755 8 70 0
+press 10790 4 A
+stick 10825 8 0 70
+press 10860 4 A
+stick 10895 8 -70 0
+press 10930 4 A
+stick 10965 8 0 -70
+press 11000 4 A
+stick 11035 8 0 70
+press 11070 4 A
+stick 11105 8 0 -70
+press 11140 4 A
+stick 11175 8 0 70
+press 11210 4 A
+stick 11245 8 0 70
+press 11280 4 A
+stick 11315 8 0 70
+press 11350 4 A
+press 11420 4 A
+press 11490 4 A
+stick 11525 8 0 70
+press 11560 4 A
+press 11630 4 A
+press 11700 4 A
+stick 11735 8 0 70
+press 11770 4 A
+stick 11805 8 0 -70
+press 11840 4 A
+stick 11875 8 0 70
+shot 2200
+shot 2400
+shot 2600
+shot 2800
+shot 3000
+shot 3200
+shot 3400
+shot 3600
+shot 3800
+shot 4000
+shot 4200
+shot 4400
+shot 4600
+shot 4800
+shot 5000
+shot 5200
+shot 5400
+shot 5600
+shot 5800
+shot 6000
+shot 6200
+shot 6400
+shot 6600
+shot 6800
+shot 7000
+shot 7200
+shot 7400
+shot 7600
+shot 7800
+shot 8000
+shot 8200
+shot 8400
+shot 8600
+shot 8800
+shot 9000
+shot 9200
+shot 9400
+shot 9600
+shot 9800
+shot 10000
+shot 10200
+shot 10400
+shot 10600
+shot 10800
+shot 11000
+shot 11200
+shot 11400
+shot 11600
+shot 11800
+shot 12000

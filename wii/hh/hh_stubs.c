@@ -159,3 +159,8 @@ void alSynSetFXParam(ALSynth *s, ALFxRef fx, s16 paramID, void *param) {
 /* The SRAM/flash handle: Hybrid Heaven saves to the Controller Pak; the
    handle is only set up. */
 s32 osEPiLinkHandle(OSPiHandle *h) { (void)h; return 0; }
+
+/* The N64's whole rule for decals (gfx_gx.c): the versus menu draws a
+   coloured box round the part of a new fighter that has not come up yet,
+   as a decal: only its line across the body shows. */
+const int n64rt_decals_both_sides = 1;

@@ -48,7 +48,7 @@ N64_INCS := -I$(DECOMP)/include -I$(DECOMP) -I$(ULTRALIB)/include -I$(ULTRALIB)/
 # (Global Assault's lights, wii/bt2/NOTES.md).
 N64_BASE := -g -O2 -std=gnu99 -fsigned-char -fno-strict-aliasing -fno-aggressive-loop-optimizations -fno-common -fwrapv -w \
             -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-function-declaration -Wno-error=return-mismatch -Wno-error=implicit-int \
-            -ftrivial-auto-var-init=zero -ffp-contract=off -fno-tree-pta $(MACHDEP)
+            -ftrivial-auto-var-init=zero -ffp-contract=off $(N64_OWN_MATH) -fno-tree-pta $(MACHDEP)
 # romdecode.c defines the calloc and free zlib uses: renamed, so as not to
 # replace the C library's for the rest of the program.
 ZALLOC := -Dcalloc=gga_calloc -Dfree=gga_free

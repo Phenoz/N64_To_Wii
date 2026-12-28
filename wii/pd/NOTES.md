@@ -77,6 +77,10 @@ the Wii, which is big-endian and 32-bit like the N64.
       at 2550 has a dark band at the bottom of the blur, `combat-sim-4p` a
       redder one. The menus themselves match. Not from the near-plane
       cutting (the same with `N64RT_NO_NEAR_CLIP`).
+      `defection`'s last frames (4650-5100) also change from run to run
+      with the same build: the walk goes a slightly different way, and frame
+      4800 scored 18 or 113 in two runs of one build (2026-12-26). Judge
+      this test by the frames up to 4500.
 - [x] Full-screen effects (2026-12-24): the blur when hit or dazed (Escape's
       start), night vision, the infrared and X-ray scanners, the CamSpy's
       lens, the film effect of Infiltration's intro. The game copies the
@@ -133,6 +137,12 @@ the Wii, which is big-endian and 32-bit like the N64.
 - [x] Four players (`combat-sim-4p`): all four join, their four menus, the
       four-way split-screen arena draws in every quarter (frames differ from
       the original by timing).
+- [x] Every arena of the Combat Simulator, in split screen
+      (`arena-<name>`, 16, written by `tests/gen_arenas.py`; 2026-12-25).
+      Many of the original's pictures are black but for the HUD: Mupen shows
+      the frame buffer before the views are drawn. The port's never are. All
+      pass, logs clean; the starts match where the original's picture is
+      whole, then the players and the challenge's opponents drift apart.
 - [x] The pause menu (`pause`): START in the Carrington Institute, the
       blurred level behind the menu, its tabs, resuming: every frame matches
       (median 8.4). The tabs' arrowheads animate (their middle point moves),
@@ -242,3 +252,56 @@ Dolphin, strict mode included, the scene draws correctly; the differences
 from the original are timing (the attract sequence runs at another pace).
 The same test is prepared for the Wii (`hw-test.sh prepare pd intro`): its
 screenshots will show what breaks there.
+
+## Junk in a new level's first pictures (fixed 2026-12-26)
+
+Air Force One began with wrong colours all over the level and 19 "unhandled
+display list command" lines, on every run of one build and none of another.
+A list's first commands move drawing from the last frame buffer shown to the
+new level's; the runtime took that for leaving a picture half way, and at the
+first texture read from the old buffer's memory copied "its" picture back
+there: over the new level's models, which load to that place. It needed the
+later of the two buffers to be the lower one, so timing decided. The runtime
+now copies back only a picture that is still on the GPU (`pictureFb`).
+
+## White door plates (fixed 2026-12-25)
+
+The metal plates on the Carrington Institute's doors were white instead of
+blue. They are 4-bit texels in tiles marked RGBA, drawn with a palette; the
+RDP looks those up whatever the tile's format, and the runtime does so now
+for every game. The test `ci-door` shows the office's door on both sides (the
+original's camera has passed it by frame 1320, so it shoots every frame from
+1303). Comparing whole tests does not show it: two runs of the same build
+differ by more, as the menus and the walk fall on other frames.
+
+## The C beside the assembly, and random numbers (2026-12-27)
+
+`wii/pd/tests/check_asm_c.py <dump>` runs the handwritten model and matrix
+code and the port's C for it side by side (PORTING.md, step 3).
+`modelasm_c.c` and `mtx_c.c` now give the assembly's results to the last bit;
+before, sums in another order and other rounding left small differences.
+
+`RANDOMFRAC()` turns an unsigned random number into a fraction. The game's
+compiler converts it in two roundings, GCC in one, so half of all fractions
+were off in the last digit. `constants.h` converts the original's way.
+
+`wii/tools/shadow/shadow_check.py pd` then finds no difference in the
+functions it reaches, apart from what `shadow.conf` skips with its reason.
+
+With made-up arguments 5,277 functions get through and 129 differ in some
+calls. One was a fault: `rng_set_seed` and `rng2_set_seed` take a `u64` and
+their callers declare a `u32` (the original's are assembly, one register). On
+the Wii the seed became the upper half, with a leftover in the lower. The
+second one crumples an object that is destroyed (`obj_deform`) and a person
+killed by an explosion (`chr_disfigure`): it is set from each corner's place,
+so that corners in one place take the same random step and the surface stays
+whole.
+Both take 32 bits now. The others: counters and queues of the port's own,
+negative numbers into unsigned, and values the game never has.
+
+`uninit_check.sh` with `MAYBE=1` names one use the original has too: the
+smaller versions of an I8 texture the game shrinks itself (117 textures) add
+`br8`, a byte nothing sets (`tex_shrink_non_paletted`). On the N64 it is a
+leftover on the stack. Worked back out of the finished textures in 27 memory
+dumps of the original, it was 0 for all of them but two in one dump (128). The
+port's is always 0.

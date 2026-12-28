@@ -1,0 +1,46 @@
+# covers: a wall panel in the story: a New Game as in newgame, the first gate's panel (room 0's 13th placement, 80246e30) standing nearer and there from the start (poked on both sides as the room loads), the Code Key in the hero's bag (poked), walking up to it: the hero turns to it, A, the key's message, the panel used
+# Until 2026-12-27 no panel, sign or trigger in the port ever found the hero near
+# (objIsPlayerNear took the distance as an integer): the game could not be got past
+# its first gate. 8017e138 is how many of item 0x27 the hero has.
+pak
+press 1800 6 START
+press 1900 6 A
+press 2000 6 A
+press 2100 6 A
+press 2250 6 A
+press 2400 6 A
+press 2550 6 A
+press 2750 6 START
+press 2950 6 START
+press 3150 6 START
+press 3350 6 START
+pokeif 2700 80246e30 eq 001800ce 80246e34 0002f448
+pokeif 2700 80246e30 eq 001800ce 80246e38 132408ca
+pokeif 2700 80246e30 eq 001800ce 80246e3c 00000000
+pokeif 2700 80246e30 eq 001800ce 80246e4c ffff00ff
+pokeb 3430 8017e138 01
+stick 3440 40 0 80
+press 3560 4 A
+press 3680 4 A
+press 3800 4 A
+press 3920 4 A
+press 4040 4 A
+press 4160 4 A
+press 4280 4 A
+shot 3430
+shot 3470
+shot 3500
+shot 3530
+shot 3550
+shot 3580
+shot 3600
+shot 3640
+shot 3700
+shot 3760
+shot 3820
+shot 3900
+shot 4000
+shot 4100
+shot 4200
+shot 4300
+shot 4400

@@ -48,7 +48,7 @@ N64_BASE := -g -O2 -std=gnu99 -fgnu89-inline -fsigned-char -fno-strict-aliasing 
             -fno-common -fwrapv -w \
             -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-function-declaration \
             -Wno-error=return-mismatch -Wno-error=implicit-int \
-            -ftrivial-auto-var-init=zero -ffp-contract=off -fno-tree-pta $(MACHDEP)
+            -ftrivial-auto-var-init=zero -ffp-contract=off $(N64_OWN_MATH) -fno-tree-pta $(MACHDEP)
 N64_CFLAGS := $(N64_BASE) $(N64_INCS) $(N64_DEFS)
 RT_CFLAGS := $(N64_BASE) -I$(ULTRALIB)/include -I$(ULTRALIB)/include/PR -I$(ULTRALIB)/include/compiler/gcc \
              -D_LANGUAGE_C -D_FINALROM -DNDEBUG -D_MIPS_SZLONG=32 -D_MIPS_SZINT=32 -DBUILD_VERSION=VERSION_I \
@@ -131,16 +131,19 @@ $(BUILD)/rt/code_table.o: $(BUILD)/code_table.c
 	@mkdir -p $(dir $@)
 	@$(CC) $(MACHDEP) -O2 -w -c $< -o $@
 
+include ../narrow.mk
+
 # Each file goes through the decomp's hostify.py first (MIPS register pins,
 # empty asm barriers and the VM text section dropped). Explicit section
 # markers are stripped after preprocessing, so that -fdata-sections gives
 # every variable a section of its own for gen_layout.py.
 # (shift_count.py: shift counts past 31, as MIPS reads them)
-$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/shift_count.py
+$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/shift_count.py ../tools/narrow_calls.py $(BUILD)/narrow.tsv
 	@mkdir -p $(dir $@) $(dir $(BUILD)/host/$*)
 	@echo CC $*.c
 	@python3 $(DECOMP)/port/tools/hostify.py $< $(BUILD)/host/$*.c
-	@cd $(DECOMP) && { echo '#line 1 "$(abspath $(BUILD))/host/$*.c"'; python3 $(abspath ../tools/shift_count.py) $(abspath $(BUILD))/host/$*.c -; } | \
+	@cd $(DECOMP) && { echo '#line 1 "$(abspath $(BUILD))/host/$*.c"'; python3 $(abspath ../tools/shift_count.py) $(abspath $(BUILD))/host/$*.c - | \
+	  $(NARROW) - -; } | \
 	  $(CC) $(N64_CFLAGS) $(GAME_DEBUG) -I$(dir $*) -MMD -MF $(abspath $(BUILD))/game/$*.d -MT $(abspath $@) \
 	  -E -x c - | \
 	  sed -E 's/__attribute__ ?\(\(section ?\("\.[a-z_.]+"\)\)\)//g' | \

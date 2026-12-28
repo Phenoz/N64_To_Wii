@@ -34,3 +34,11 @@ no-return src/core2/code_94A20.c func_8031B9B0
 no-return src/core2/code_A5BC0.c func_8032FFB4
 no-return src/core2/code_C5440.c func_8034C9D4
 no-return src/core2/jiggyscore.c jiggyscore_clearAllSpawned
+
+# An empty function.
+struct-pointer src/core2/code_C8230.c func_8034F248
+
+# The game's own copy of the N64 synthesizer, not in the port (Makefile, NAUDIO_OUT).
+arg-count src/core1/n_audio/n_reverb.c n_alAuxBusPull
+# An empty function.
+struct-arg src/core2/code_C5440.c func_8034F248:1

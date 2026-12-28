@@ -17,6 +17,9 @@ board and in the menus.
 | threeplayer | three human players (controllers 2 and 3 shown at the title): player 1 spins $400 (S) and $300 (N), then Lose a Turn; player 2, with controller 2, Bankrupt; player 3, with controller 3, $400 and D |
 | bonuslose | the bonus round lost: as bonus up to D P W and O, then nothing typed: the 20-second clock runs out, Vanna and WOODPILE revealed, back to the title |
 | jackpot | three human players through three puzzles: player 1 spins, calls S, solves UNDERPASS; player 2 opens round 2 and solves REDWOOD NATIONAL PARK; player 3 opens the jackpot round with four spins ($800, Free Spin, $400, the jackpot), calls S L P C, solves POCKET FULL OF POSIES and wins the jackpot ($6,200); round 4 opens |
+| freespin | the Free Spin token used: jackpot's third round, then a letter that is not in the puzzle (B): FREE lights up, A keeps the turn, a spin ($900) and C follow |
+| threebonus | a three-puzzle game to its end by three human players: the puzzles as in jackpot, the winner's total, the bonus round by player 3 with controller 3 (WOODPILE solved, $25,000), the total of $33,600, the credits, back to the title |
+| fullgame | a full-length game (4 puzzles) by three computer players, each round to its end, then the title and its demos. Port only: their turns are drawn at random at moments the clock decides, so no two runs play the same game |
 
 ## Known differences from the original
 
@@ -93,7 +96,11 @@ The original falls behind the port over a turn of several spins (its
 letter board opens later after a long spin): jackpot leaves 1600 frames
 per spin and presses its letters 850 frames after the spin.
 
-Not covered yet: a 4- or 5-puzzle game played to the end and the bonus
-round after it; the Free Spin token used (after a wrong letter).
+When a computer player has the most money, there is no bonus round: the
+presenter gives the winner's total and the title follows. The original does
+the same (its own run of `fullgame`, looked at 2026-12-26). So the bonus round
+needs a human winner (`bonus`, `threebonus`).
+
+Not covered yet: a 5-puzzle game.
 
 Strict and software-renderer passes (2026-12-19): every test (8) passes with `N64RT_STRICT=1`, logs clean; `round` passes with `N64RT_GPU=sw` (42 screenshots, diff 3.1 / 41.6). Frame 6500 is the same frame apart from the original under both renderers (41.4, 41.6): not a GPU difference.

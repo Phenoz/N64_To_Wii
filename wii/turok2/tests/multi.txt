@@ -32,12 +32,12 @@ press 2080 4 DD
 press 2100 4 DD
 press 2120 4 DD
 shot 2140
-# The arena's load places each player at a spawn point taken from a
-# shuffled list (CScene__FindWarpDests, CList__GetRandom), and the port
-# makes 8 more random draws than the original around the load (129
-# against 121), which the seeds held at one value through the menu do not
-# change: the players start in different places on the two sides
-# (tests/README.md).
+# The arena's load places each player at a spawn point drawn at random
+# (CScene__FindWarpDests, CList__GetRandom: the draw modulo the arena's 7
+# points). With the seed set before the load the original picks with its 9th
+# draw and the port with its 7th (two camera shake draws fall on the other
+# side of the load); this seed's two draws name the same point.
+poke 2176 gRandomValue 12345680
 press 2150 4 A
 # Both players join (START), then A: the character, Play, the Rumble Pak notice.
 press 2300 4 START

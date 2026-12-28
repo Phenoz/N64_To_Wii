@@ -1,0 +1,104 @@
+# covers: the story from New Game to its first goal with stick and buttons only: the first door, the man by the crates and all he says about the Code Key, down the ladder, the lower doors, the corridor with its drones and beams, the code changer: the key put in, renewed and taken back
+# The stick turns with the camera (R puts it behind the hero); the steps to
+# the ladder were worked out from the hero's place (8025a878) and its angle (801bbe20).
+# He is put on the same spot on both sides before he turns to the man, and
+# again before the talk: now and then a run has taken one step more by then,
+# and from a spot three units off the talk is staged from the other side and
+# leaves him where these steps miss the ladder.
+# The talk's camera draws its angles at random (messengerTalkCamera): 4100 to
+# 5300 show the same words from other sides.
+pak
+press 1800 6 START
+press 1900 6 A
+press 2000 6 A
+press 2100 6 A
+press 2250 6 A
+press 2400 6 A
+press 2550 6 A
+press 2750 6 START
+press 2950 6 START
+press 3150 6 START
+press 3350 6 START
+stick 3440 347 0 80
+poke 3786 8025a884 c3d0791f
+stick 3787 18 -70 0
+poke 3826 8025a87c c3a04200
+poke 3826 8025a884 c3d2f620
+poke 3826 8025a888 1970
+press 3830 4 A
+press 3920 4 A
+press 4010 4 A
+press 4100 4 A
+press 4190 4 A
+press 4280 4 A
+press 4370 4 A
+press 4460 4 A
+press 4550 4 A
+press 4640 4 A
+press 4730 4 A
+press 4820 4 A
+press 4910 4 A
+press 5000 4 A
+press 5090 4 A
+press 5180 4 A
+press 5270 4 A
+poke 5385 8025a87c c3a04200
+poke 5385 8025a884 c3d25a80
+stick 5390 22 70 39
+press 5430 8 R
+stick 5470 48 -8 80
+stick 5535 262 0 -80
+stick 5845 45 0 -80
+press 5925 8 R
+stick 5975 470 0 80
+press 6460 4 A
+press 6550 4 A
+press 6640 4 A
+press 6730 4 A
+press 6820 4 A
+press 6910 4 A
+press 7000 4 A
+press 7090 4 A
+stick 7200 100 0 -80
+peek 4940 8025a878 4
+peek 5380 8025a878 4
+peek 5530 8025a878 4
+peek 5810 8025a878 4
+peek 5960 8025a878 4
+peek 6440 8025a878 4
+peek 7190 8025a878 4
+shot 3500
+shot 3800
+shot 4100
+shot 4400
+shot 4700
+shot 5000
+shot 5300
+shot 5350
+shot 5480
+shot 5540
+shot 5600
+shot 5660
+shot 5720
+shot 5780
+shot 5840
+shot 5880
+shot 5940
+shot 6000
+shot 6060
+shot 6120
+shot 6180
+shot 6240
+shot 6300
+shot 6360
+shot 6420
+shot 6485
+shot 6575
+shot 6665
+shot 6755
+shot 6845
+shot 6935
+shot 7025
+shot 7115
+shot 7205
+shot 7295

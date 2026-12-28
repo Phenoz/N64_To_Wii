@@ -34,8 +34,7 @@ sd="${SD:-/media/$USER/SD}"
 cmd="${1:?usage: hw-test.sh prepare|collect|net <game> <test>}"
 game="${2:?game}"
 test="${3:?test}"
-script="$wii/$game/tests/$test.txt"
-[ -f "$script" ] || { echo "no script $script"; exit 1; }
+script="$("$here/test_script.sh" "$game" "$test")" || exit 1
 [ "$cmd" = net ] || [ -d "$sd/n64wii" ] || { echo "the SD card is not mounted at $sd (set SD=...)"; exit 1; }
 # Pokes by symbol name are resolved per side by run-tests.sh; not here.
 no_named_pokes() {
@@ -64,8 +63,7 @@ net)
     mkdir -p "$wii/out/hw-logs/$game"
     shift 2
     for t in "$@"; do
-        s="$wii/$game/tests/$t.txt"
-        [ -f "$s" ] || { echo "no script $s"; exit 1; }
+        s="$("$here/test_script.sh" "$game" "$t")" || exit 1
         last="$(awk '$1=="shot"{print $2}' "$s" | sort -n | tail -1)"
         # Named addresses get the test build's numbers; back to the Homebrew
         # Channel after the last screenshot, for the next test.

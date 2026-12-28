@@ -1,0 +1,76 @@
+# covers: Exact Spelling Required and Does Not Display Correct Response: a show where HERSHY for HERSHEY is wrong, the $200 taken off, and nobody is told the right response
+# The game's state variables, logged for the state coverage (wii/jeopardy/states.h;
+# run-tests.sh finds state variables in an N64 ELF, which is not built here).
+watch 800560f8 4 D_800560F8
+watch 80059998 4 D_80059998
+watch 80058858 4 D_80058858
+# Response Entry Options: Computer Assisted to Exact Spelling Required.
+press 1100 4 DU
+press 1130 4 A
+press 1230 4 DR
+press 1290 4 B
+# Response Display Settings: Does Not Display Correct Response.
+press 1360 4 DD
+press 1390 4 DR
+press 1420 4 A
+press 1520 4 DR
+press 1580 4 B
+# The same game on both sides, as round.txt; 300 steps after loose.txt's, as
+# tasks that run every few steps draw random numbers too: the same clues.
+poke 1650 D_80072198 2c5e3a17
+poke 1650 D_800E1008+0x38c 2
+poke 1650 D_800E1008+0x30c 3
+press 1660 4 A
+# Player 1 selects NOTABLE NAMES for $200 (HERSHEY is right), buzzes in after
+# the lockout and types it without its second E: H E R S H Y.
+press 4760 4 DD
+press 4820 4 A
+press 5490 4 A
+press 5660 4 DR
+press 5680 4 DR
+press 5700 4 DR
+press 5720 4 DR
+press 5740 4 DR
+press 5760 4 DR
+press 5780 4 DR
+press 5800 4 A
+press 5820 4 DL
+press 5840 4 DL
+press 5860 4 DL
+press 5880 4 A
+press 5900 4 DD
+press 5920 4 A
+press 5940 4 DR
+press 5960 4 A
+press 5980 4 DU
+press 6000 4 DR
+press 6020 4 DR
+press 6040 4 A
+press 6060 4 DD
+press 6080 4 DR
+press 6100 4 DR
+press 6120 4 DR
+press 6140 4 DR
+press 6160 4 A
+press 6220 4 Z
+shot 1220
+shot 1280
+shot 1510
+shot 1570
+shot 1650
+shot 4790
+shot 5060
+shot 5460
+shot 5640
+shot 5860
+shot 6010
+shot 6210
+shot 6270
+shot 6370
+shot 6470
+shot 6570
+shot 6720
+shot 6870
+shot 7020
+shot 7220
+shot 7420

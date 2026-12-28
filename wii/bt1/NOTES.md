@@ -239,3 +239,106 @@ wrappers in `bt1_stubs.c`.
       to 2640 now match (diff under 10). Later the battles drift: one pair
       of tanks links 10 retraces later than in the original (an anchor
       that flickers), not chased further.
+
+## Four players (2026-12-25)
+
+`versus-4p`: Players 4, all choosing, driving and firing. The split screen
+in quarters matches the original up to the fight (diff 2.5-4.5) and holds 30
+pictures a second in Dolphin, as with one and two players: the game has no
+cap for more players. From about frame 2100 the pictures part, and that is
+no fault: the test's frames are the game's own updates, and with four players
+the original (in Mupen) makes about 9 a second, the port 40. Ten frames are
+1.2 s of the battle there and 0.25 s here (`gClockFrameScale`, 0x801257B0: 3.4
+against 0.75; game ticks at 0x801B4AA8), so at the same frame the computer's
+tanks have driven far there and hardly moved here. Per tick they drive about
+equally fast (9 and 8.5 units for unit 11) and hits cost the same 17 and 40.
+Compare such a fight by the ticks, not the frames.
+
+Slow stretches (2026-12-26, `speed-4p`): for up to ten seconds the battle ran at 6
+to 9 pictures a second, in Dolphin too. The frame's main list of commands
+has room for 4096 (0x8000 bytes; `finalize_runtime_frame` compares and does
+nothing), and a busy place with four views needs more. The second of the two
+buffers ends where the short list that starts a frame begins
+(0x8031AFF0), so the drawing ran on into it and began the frame again, 17
+calls deep (358,000 commands instead of 21,000), until the runtime's limit.
+`initialize_runtime_buffers` gives the lists four times the room on the Wii.
+BattleTanx 2 is laid out the same way and has the same change. On the Wii
+`speed-4p` holds 30 with it in both games (2026-12-26).
+
+With the 60 fps setting as well it fell to 20 new pictures a second in busy
+places, on the Wii and in Dolphin, though the game still swapped 30 times: see
+BattleTanx 2's NOTES.md, last entry (fixed in the runtime, 2026-12-26).
+On the Wii with that fix (2026-12-28, `speed-4p+240p+60fps`): 30 throughout,
+35.8 pictures a second on the TV on average. 39 of the 51 seconds counted
+had no in-between pictures: three slips stopped them, and each stop lasts
+twice as long as the last, up to 16 seconds (`PACE_HOLD_MAX`,
+gfx_f3dex2.c). Working out a frame's drawing took 8 to 11 ms of its 33 then,
+plus 1 to 2 for the in-between picture; what the game itself needs is not in the log.
+
+## Palette lookups (2026-12-25)
+
+The menus draw one 4-bit intensity tile with the palette on (frame 477 of
+`menus`). The RDP looks such texels up, and so does the runtime now
+(PORTING.md, "grey and dim"). Nothing visible changed: the thirteen pictures
+of `menus` are the same to the pixel.
+
+## A byte of a number under its own name (2026-12-27)
+
+`D_80327EEF` of `D_80327EEC`, the fade of the tank choice
+(`draw_unit_select_screen`): a frame late, and past its end at the last step.
+
+Each is a variable that begins in the middle of another. GCC takes them for
+two, and read the part before the whole was written: the value of the frame
+before. One name under `TARGET_WII` (`#define PART (((u8 *)&WHOLE)[3])`);
+`static_checks.py`'s two-names finds them.
+
+## 8 and 16-bit results and arguments (2026-12-27)
+
+A function that gives a `u8` or `s16` leaves the rest of the register as it
+is: its compiler (a GCC) let the caller cut the result down, by the caller's own
+declaration, and the function its own narrow parameters. GCC on the Wii relies
+on the other side having done it, and where a file declares a function
+otherwise than its definition nobody does. 43 such results and 390 arguments
+in the source here; `narrow.mk` (`wii/tools/narrow_calls.py`) cuts each at the
+call while the game is built. One fault known to have come of it:
+the random numbers (`next_random_u32`, declared `u16` where it is used) went
+into sums like `rnd * 0x157C / 65535 + 0x3872` with all 32 bits, so the speed,
+size, turn and colour of many effects were garbage on the Wii (seen in the
+Wii's code for `spawn_effect_kind_29_at_offset` and others like it).
+
+## The function check (2026-12-27; PORTING.md, step 3)
+
+281 functions run beside the original's in frames of the tests, 3 different
+(the tool's, addresses it does not know); 1,256 with made-up arguments, 17
+different. Two of those were faults, the rest are values the game never has:
+
+- **Lamp posts vanished when they went down.** A matrix here has a 17th word,
+  the address of the converted matrix (0: not converted yet), which
+  `add_render_bucket_entry` fills in and uses. `draw_transformed_object_segment`
+  (level objects falling over) declares 16 words and an `unused = 0` of its
+  own, which is that word on the N64's stack. On the Wii another matrix's
+  first number lay there and was taken for an address. 17 words under
+  `TARGET_WII`; test `lamp-posts`. Every other matrix in both BattleTanx
+  games has its 17.
+- **Tanks in the title's demos.** `spawn_unit` has an `else` the original does
+  not (`bnez` at 0x80097990 leaves the whole `if`): a tank placed by a
+  recording got 0x10 where the original leaves 0x80, the kinds of things
+  `update_tank_drive` lets it collide with. Written out under `TARGET_WII`.
+
+## Explosions and flashes by the wrong clock (2026-12-27)
+
+`func_8007B268` gives the game's 64-bit clock (`gClockPreviousTime`): on the
+N64 its upper half in v0, the lower in v1. Its C returns an `s32`, the upper
+half, and matches because the compiler loaded the lower one into v1 for a
+read whose value is thrown away. Nine effect functions declare it as `u64` and
+use the lower half: when an effect began, how far along it is. On the Wii
+that was whatever lay in the register. Fireballs, burning debris, the white
+flash and the nuclear explosion of the opening battle were missing, with grey
+haze in their place. It returns both halves under `TARGET_WII`; `attract`
+shows them at 1000 and 2000. `static_checks.py` (return-type) found it; the
+function check cannot, since its C puts the lower half into v1 too.
+
+`draw_marker_entity` (the markers on the ground) hands its position to
+`set_yaw_transform` as a struct, which takes three numbers: the same registers
+on the N64, one address on the Wii. Only with the cheat that makes the markers
+spinning models (`D_80135776`). `static_checks.py` (struct-arg) found it.

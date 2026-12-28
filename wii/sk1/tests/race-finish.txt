@@ -1,0 +1,59 @@
+# covers: Battle Race ridden to its end: one lap (gRaceLapCount poked) with the computer steering for the player (isCpu), items used on the way, the goal, results, prize money, back to the menus and the next race
+press 1650 4 START
+press 1720 3 A
+press 1780 3 A
+press 1840 3 A
+press 1900 3 A
+press 1960 3 A
+press 2020 3 A
+press 2080 3 A
+press 2120 3 DU
+press 2160 3 A
+press 2220 3 A
+press 2280 3 A
+press 2340 3 A
+press 2400 3 A
+press 2460 3 A
+press 2520 3 A
+press 2580 3 A
+press 2640 3 A
+press 2700 3 A
+press 2760 3 A
+press 2820 3 A
+pokeb 3300 80121d84 1
+pokeb 3300 80121b53 1
+press 6200 3 A
+press 6270 3 A
+press 6340 3 A
+press 6410 3 A
+press 6480 3 A
+press 6550 3 A
+press 6620 3 A
+press 6690 3 A
+press 6760 3 A
+press 6830 3 A
+press 6900 3 A
+shot 3500
+shot 3650
+shot 3800
+shot 3950
+shot 4100
+shot 4250
+shot 4400
+shot 4550
+shot 4700
+shot 4850
+shot 5000
+shot 5150
+shot 5300
+shot 5450
+shot 5600
+shot 5750
+shot 5900
+shot 6050
+shot 6200
+shot 6350
+shot 6500
+shot 6650
+shot 6800
+shot 6950

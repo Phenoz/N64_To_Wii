@@ -1,0 +1,79 @@
+# covers: Hidden Squares on, two human players: Tommy on controller 1 and Chuckie on controller 2 in Angelica's Temple, Tommy's turn (steps left poked to 0), Chuckie's turn played from controller 2
+press 760 4 A
+press 960 4 A
+press 1040 4 A
+stick 1080 4 -70 0
+press 1120 4 A
+press 1200 4 A
+press 1280 4 A
+press 1340 4 A
+press 1400 4 START
+press 1560 4 A
+press 1720 4 A
+press 1820 4 A
+press 1920 4 A
+poke 2020 800529F8 0
+press 2160 4 A
+press 2320 4 A
+press 2470 4 A
+press 2560 4 A 2
+press 2680 4 A 2
+stick 2760 40 0 70 2
+stick 2830 40 70 0 2
+stick 2900 40 -70 0 2
+poke 3000 800529F8 0
+press 3060 4 A 2
+press 3180 4 A 2
+press 3300 4 A 2
+press 3420 4 A 2
+press 3620 4 A
+press 3740 4 A
+press 3860 4 A
+press 3980 4 A
+press 4100 4 A
+shot 1060
+shot 1100
+shot 1180
+shot 1260
+shot 1320
+shot 1380
+shot 1500
+shot 1900
+shot 1960
+shot 2020
+shot 2080
+shot 2140
+shot 2200
+shot 2260
+shot 2320
+shot 2380
+shot 2440
+shot 2500
+shot 2560
+shot 2620
+shot 2680
+shot 2740
+shot 2800
+shot 2860
+shot 2920
+shot 2980
+shot 3040
+shot 3100
+shot 3160
+shot 3220
+shot 3280
+shot 3340
+shot 3400
+shot 3460
+shot 3520
+shot 3580
+shot 3640
+shot 3700
+shot 3760
+shot 3820
+shot 3880
+shot 3940
+shot 4000
+shot 4060
+shot 4120
+shot 4180

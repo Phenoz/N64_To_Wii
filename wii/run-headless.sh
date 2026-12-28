@@ -13,6 +13,8 @@
 #   the CPU wrote and did not flush is not yet in memory for the GPU, audio
 #   or SD hardware), one CPU thread with the GPU in step, exact NaNs, no
 #   fastmem. Use it for a pass over key tests, not for every run.
+#   N64RT_LANE=<n>: a second Dolphin beside the first, with its own profile and
+#   shots in wii/out/lane<n>/ (run-tests.sh makes it).
 set -uo pipefail
 
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -20,7 +22,10 @@ root="$(cd -- "$here/.." && pwd)"
 elf="${1:-$here/hm64/hm64-wii-test.elf}"
 secs="${2:-20}"
 backend="${3:-Vulkan}"
-log="$here/dolphin-user/run.log"
+user="$here/dolphin-user"
+shots="$here/shots"
+[ -z "${N64RT_LANE:-}" ] || { user="$here/out/lane$N64RT_LANE/dolphin"; shots="$here/out/lane$N64RT_LANE/shots"; }
+log="$user/run.log"
 
 # DebugModeEnabled makes Dolphin copy OSReport() output to its log.
 if [ -n "${N64RT_STOP_AFTER_SHOT:-}" ]; then
@@ -31,7 +36,7 @@ if [ -n "${N64RT_STOP_AFTER_SHOT:-}" ]; then
             sleep 2
             if grep -aq "IMGEND ${N64RT_STOP_AFTER_SHOT}\$" "$log" 2>/dev/null; then
                 sleep 1
-                pkill -KILL -f "dolphin-emu-nogui.*$here/dolphin-user" 2>/dev/null
+                pkill -KILL -f "dolphin-emu-nogui.*$user" 2>/dev/null
                 break
             fi
         done
@@ -45,14 +50,14 @@ fi
     while sleep 5; do
         [ "$(stat -c %s "$log" 2>/dev/null || echo 0)" -lt 200000000 ] && continue
         echo "run-headless: log over 200 MB, stopped" >>"$log"
-        pkill -KILL -f "dolphin-emu-nogui.*$here/dolphin-user" 2>/dev/null
+        pkill -KILL -f "dolphin-emu-nogui.*$user" 2>/dev/null
         break
     done
 ) &
 sizeguard=$!
 # Dolphin writes the run's sound to Dump/Audio (listen there to check audio).
 # Keep only this run's: the files add up to gigabytes over a test suite.
-find "$here/dolphin-user/Dump/Audio" -maxdepth 1 -name '*dump.wav' -delete 2>/dev/null
+find "$user/Dump/Audio" -maxdepth 1 -name '*dump.wav' -delete 2>/dev/null
 strict=()
 if [ "${N64RT_STRICT:-0}" = 1 ]; then
     strict=(-C Dolphin.Core.MMU=True -C Dolphin.Core.AccurateCPUCache=True -C Dolphin.Core.CPUThread=False
@@ -87,7 +92,7 @@ fi
 # to WiiSDSync.xxx, unpacks a new one, then deletes the old. Killed in the
 # middle, it leaves half the games (2026-12-24): the old folder is the good one.
 restore_sd() {
-    local load="$here/dolphin-user/Load"
+    local load="$user/Load"
     [ -d "$load/WiiSDSync.xxx/n64wii" ] || return 0
     rm -rf "${load:?}/WiiSDSync"
     mv "$load/WiiSDSync.xxx" "$load/WiiSDSync"
@@ -96,7 +101,7 @@ restore_sd() {
 restore_sd
 timeout -s KILL "$secs" flatpak run --filesystem="$root" \
     --command=dolphin-emu-nogui org.DolphinEmu.dolphin-emu \
-    -p "$platform" -v "$backend" -u "$here/dolphin-user" \
+    -p "$platform" -v "$backend" -u "$user" \
     -C Dolphin.Interface.DebugModeEnabled=True \
     -C Graphics.Hacks.XFBToTextureEnable=False -C Graphics.Hacks.DeferEFBCopies=False \
     -C Dolphin.Core.SIDevice0=6 -C Dolphin.DSP.DumpAudio=True \
@@ -108,5 +113,5 @@ kill "$sizeguard" 2>/dev/null
 [ -n "$xvfb_pid" ] && kill "$xvfb_pid" 2>/dev/null
 
 grep -E 'OSREPORT|MEMMAP|Invalid|FATAL' "$log" | grep -v '| IMG' | sed -E 's/^.*\| //' | cut -c1-200 | tail -n 25
-"$root/.venv/bin/python" "$here/tools/log2png.py" "$log" "$here/shots"
+"$root/.venv/bin/python" "$here/tools/log2png.py" "$log" "$shots"
 echo "(full log: $log)"

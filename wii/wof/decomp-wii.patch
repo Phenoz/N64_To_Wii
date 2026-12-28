@@ -97,6 +97,24 @@ index db25212..cc425a9 100644
  } Result;
  
  typedef struct Task {
+diff --git a/src/main/func_8000ADEC.c b/src/main/func_8000ADEC.c
+index 32097c3..194fb83 100644
+--- a/src/main/func_8000ADEC.c
++++ b/src/main/func_8000ADEC.c
+@@ -10,7 +10,13 @@ extern Node D_800B82A0;
+ s32 func_8000A4A4(s32 arg0, s32 arg1);
+ 
+ void func_8000ADEC(s32 arg0) {
++#ifdef TARGET_WII
++    /* never set: the N64 finds the saved frame pointer of the call before there, never 0,
++       and so frees the task's objects too */
++    s32 sp10 = 1;
++#else
+     s32 sp10;
++#endif
+     s32 pad0;
+     s32 pad1[2];
+     Node *node;
 diff --git a/src/main/func_8000BBA8.c b/src/main/func_8000BBA8.c
 index 4c80ee2..2acd457 100644
 --- a/src/main/func_8000BBA8.c
@@ -119,6 +137,29 @@ index 4c80ee2..2acd457 100644
      D_800BCD54 = 2;
      func_800339E8();
      func_800174DC();
+diff --git a/src/main/func_8000C50C.c b/src/main/func_8000C50C.c
+index 523a941..950bc73 100644
+--- a/src/main/func_8000C50C.c
++++ b/src/main/func_8000C50C.c
+@@ -30,10 +30,18 @@ s32 func_8003C2A8(void *, s32, s32, f32);
+ s32 func_80041018(void *arg0, void *arg1, void *arg2);
+ 
+ struct n64dk_r12 func_8000C50C(s32 arg1) {
++#ifdef TARGET_WII
++    /* a 4x4 matrix; x, y and z are its last row, behind mtxA only in the N64's stack */
++    f32 mtxA[16];
++#define x mtxA[12]
++#define y mtxA[13]
++#define z mtxA[14]
++#else
+     s32 mtxA[12];
+     f32 x;
+     f32 y;
+     f32 z;
++#endif
+     s32 mtxB[16];
+     struct n64dk_r12 result;
+     Pos *pos;
 diff --git a/src/main/func_8000EE78.c b/src/main/func_8000EE78.c
 index 92af21e..88be136 100644
 --- a/src/main/func_8000EE78.c
@@ -163,3 +204,36 @@ index 3fa89da..1293cea 100644
      func_80005700();
      D_800BCD54 = 7;
      for (i = 0; i < 3; i++) {
+diff --git a/src/main/func_80031A54.c b/src/main/func_80031A54.c
+index cdc6232..114f937 100644
+--- a/src/main/func_80031A54.c
++++ b/src/main/func_80031A54.c
+@@ -45,6 +45,9 @@ extern s32 D_800B61A8;
+ extern s32 D_800B96B4;
+ extern s32 D_800B9988;
+ extern u16 D_800B998A;
++#ifdef TARGET_WII /* one variable: GCC would read its low part before it is written */
++#define D_800B998A (((u16 *)&D_800B9988)[1])
++#endif
+ void func_8000A850(s32 arg0);
+ s32 func_8000ACE8(s32 arg0);
+ void func_80010AB8(s32 arg0);
+diff --git a/src/main/func_80089490.c b/src/main/func_80089490.c
+index dd42c9a..3643778 100644
+--- a/src/main/func_80089490.c
++++ b/src/main/func_80089490.c
+@@ -4,8 +4,14 @@ extern f64 D_80087E98;
+ s32 func_800A4F74(s32 arg0, ...);
+ 
+ f64 func_80089490(void) {
++#ifdef TARGET_WII /* func_800A4F74 fills both from &sec */
++    s32 time[2];
++#define sec time[0]
++#define frac time[1]
++#else
+     s32 sec;
+     s32 frac;
++#endif
+ 
+     func_800A4F74((s32)&sec, 0);
+     return (f64)sec + (f64)frac / D_80087E98;

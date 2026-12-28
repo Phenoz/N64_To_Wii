@@ -1,0 +1,30 @@
+# Findings of wii/tools/static_checks.py that were looked at and are fine.
+# Format: <check> <file> <symbol>   # why
+
+# libultra's and libmus's audio driver, which the port does not build (or only
+# units of it nothing calls: their caller is in libultra-replaced.txt).
+arg-count src/game/func_80050128.c func_80050178
+arg-count src/game/func_80053670.c func_80051DE0
+arg-count src/game/func_80054C00.c func_80054CA0
+arg-count src/game/func_80054C50.c n_alFxNew
+param-type src/libultra/audio/func_80059050.c _getVol:1
+param-type src/libultra/audio/func_80059550.c _getVol:1
+param-type src/libultra/libc/func_800598F8.c _getVol:1
+param-type src/libultra/libc/func_800599D8.c _getVol:1
+no-return src/libmus/func_800531B8.c n_alLoadParam
+no-return src/libultra/audio/func_80058C10.c alLoadParam
+
+# A path record with one entry; the loop over it runs once.
+short-array src/game/func_8004A150.c unk_00
+
+# Declared with a result by callers, defined without one: the caller gets what the last
+# function called inside left in the register, on the Wii (r3) as on the N64 (v0); read
+# in both programs' code, 2026-12-27.
+return-type src/game/func_800264F4.c DrawWorld
+return-type src/game/func_80041230.c func_80040C00
+return-type src/game/func_800413A0.c func_80040C00
+return-type src/game/func_8004C6FC.c __MusIntMemMalloc
+return-type src/game/func_8004D5F0.c __MusIntMemMalloc
+return-type src/game/func_800506A0.c __MusIntMemMalloc
+return-type src/game/func_80050CA0.c __MusIntMemMalloc
+return-type src/game/func_800510C0.c __MusIntMemMalloc

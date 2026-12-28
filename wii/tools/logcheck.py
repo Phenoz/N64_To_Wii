@@ -10,7 +10,9 @@ Reports, and exits 1 if any of them occur:
     counter is named (function, source line).
   - fatal errors from the runtime (plat_fatal), GPU lock-ups, game-logic stalls
   - Dolphin's CPU errors (unknown or invalid instructions)
-  - display list commands the renderer does not implement
+  - display list commands the renderer does not implement, lists nested too deep
+  - more textures in one frame than the runtime has room for
+  - the PC's own graphics chip hanging during the run (black pictures)
 Warnings (exit status unaffected): S2DEX commands skipped.
 """
 import collections, re, subprocess, sys
@@ -32,6 +34,19 @@ for line in log:
         continue
     text = line.split("| ", 1)[-1] if "OSREPORT" in line else line
     if re.search(r"unhandled display list command", text):
+        problems.append(text.strip())
+    # Not the port: the PC's own graphics chip hung, and every picture after
+    # that is black. The test shows nothing; run it again.
+    elif "VK_ERROR_DEVICE_LOST" in text:
+        lost = "the PC's graphics chip hung (VK_ERROR_DEVICE_LOST): the pictures after that are black, run the test again"
+        if lost not in problems:
+            problems.append(lost)
+    # A list that ran out of its buffer into the list that calls it: the
+    # frame drawn many times over (BattleTanx with four players).
+    elif re.search(r"display lists nested deeper", text):
+        problems.append(text.strip())
+    # What is drawn after that has no texture: white squares.
+    elif re.search(r"no room for a texture", text):
         problems.append(text.strip())
     elif re.search(r"GPU did not finish|Game logic stopped|stopped responding", text):
         problems.append(text.strip())

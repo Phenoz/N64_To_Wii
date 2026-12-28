@@ -1,0 +1,149 @@
+# covers: three players in Tracks mode: the battle arena Darkwater Beach put in for the previewed track (gTrackIdForPreview)
+press 350 3 START
+press 550 3 A
+press 560 3 A 2
+press 570 3 A 3
+press 750 3 A
+press 760 3 A 2
+press 770 3 A 3
+press 950 3 A
+press 960 3 A 2
+press 970 3 A 3
+press 1150 3 A
+press 1160 3 A 2
+press 1170 3 A 3
+poke 1215 gTrackIdForPreview 1a
+press 1400 3 A
+press 1410 3 A 2
+press 1420 3 A 3
+press 1560 3 A
+press 1570 3 A 2
+press 1580 3 A 3
+press 1720 3 A
+press 1730 3 A 2
+press 1740 3 A 3
+press 1880 3 A
+press 1890 3 A 2
+press 1900 3 A 3
+press 2040 3 A
+press 2050 3 A 2
+press 2060 3 A 3
+press 2200 3 A
+press 2210 3 A 2
+press 2220 3 A 3
+press 2600 90 A
+stick 2610 40 60 0
+press 2600 90 A 2
+stick 2610 40 -60 0 2
+press 2600 90 A 3
+stick 2610 40 0 0 3
+press 2700 90 A
+stick 2710 40 -60 0
+press 2700 90 A 2
+stick 2710 40 0 0 2
+press 2700 90 A 3
+stick 2710 40 40 0 3
+press 2800 90 A
+stick 2810 40 0 0
+press 2892 4 Z
+press 2800 90 A 2
+stick 2810 40 40 0 2
+press 2892 4 Z 2
+press 2800 90 A 3
+stick 2810 40 60 0 3
+press 2892 4 Z 3
+press 2900 90 A
+stick 2910 40 40 0
+press 2900 90 A 2
+stick 2910 40 60 0 2
+press 2900 90 A 3
+stick 2910 40 -60 0 3
+press 3000 90 A
+stick 3010 40 60 0
+press 3000 90 A 2
+stick 3010 40 -60 0 2
+press 3000 90 A 3
+stick 3010 40 0 0 3
+press 3100 90 A
+stick 3110 40 -60 0
+press 3192 4 Z
+press 3100 90 A 2
+stick 3110 40 0 0 2
+press 3192 4 Z 2
+press 3100 90 A 3
+stick 3110 40 40 0 3
+press 3192 4 Z 3
+press 3200 90 A
+stick 3210 40 0 0
+press 3200 90 A 2
+stick 3210 40 40 0 2
+press 3200 90 A 3
+stick 3210 40 60 0 3
+press 3300 90 A
+stick 3310 40 40 0
+press 3300 90 A 2
+stick 3310 40 60 0 2
+press 3300 90 A 3
+stick 3310 40 -60 0 3
+press 3400 90 A
+stick 3410 40 60 0
+press 3492 4 Z
+press 3400 90 A 2
+stick 3410 40 -60 0 2
+press 3492 4 Z 2
+press 3400 90 A 3
+stick 3410 40 0 0 3
+press 3492 4 Z 3
+press 3500 90 A
+stick 3510 40 -60 0
+press 3500 90 A 2
+stick 3510 40 0 0 2
+press 3500 90 A 3
+stick 3510 40 40 0 3
+press 3600 90 A
+stick 3610 40 0 0
+press 3600 90 A 2
+stick 3610 40 40 0 2
+press 3600 90 A 3
+stick 3610 40 60 0 3
+press 3700 90 A
+stick 3710 40 40 0
+press 3792 4 Z
+press 3700 90 A 2
+stick 3710 40 60 0 2
+press 3792 4 Z 2
+press 3700 90 A 3
+stick 3710 40 -60 0 3
+press 3792 4 Z 3
+press 3800 90 A
+stick 3810 40 60 0
+press 3800 90 A 2
+stick 3810 40 -60 0 2
+press 3800 90 A 3
+stick 3810 40 0 0 3
+press 3900 90 A
+stick 3910 40 -60 0
+press 3900 90 A 2
+stick 3910 40 0 0 2
+press 3900 90 A 3
+stick 3910 40 40 0 3
+shot 1200
+shot 1300
+shot 1380
+shot 1500
+shot 1660
+shot 1800
+shot 1960
+shot 2120
+shot 2300
+shot 2450
+shot 2600
+shot 2750
+shot 2900
+shot 3050
+shot 3200
+shot 3350
+shot 3500
+shot 3650
+shot 3800
+shot 3950

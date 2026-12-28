@@ -1,0 +1,96 @@
+# covers: Battle, 1 player: a race of one lap (gGameSessionContext's lapCount poked) ridden by the computer in the player's place to the goal: items in use, the goal, the results, back to the menus
+press 1250 4 START
+stick 1300 6 0 -80
+press 1320 3 A
+press 1400 3 A
+press 1470 3 A
+press 1530 3 A
+press 1590 3 A
+press 1650 3 A
+press 1710 3 A
+press 1770 3 A
+press 1830 3 A
+press 1890 3 A
+press 1950 3 A
+press 2010 3 A
+press 2070 3 A
+pokeb 2090 802590e9 1
+pokeb 2095 802590e9 1
+pokeb 2100 802590e9 1
+pokeb 2105 802590e9 1
+press 2130 3 A
+press 2190 3 A
+pokeb 2200 8025a62a 1
+press 2250 3 A
+press 2310 3 A
+press 2370 3 A
+press 2430 3 A
+press 2490 3 A
+press 2550 3 A
+press 2610 3 A
+press 2670 3 A
+press 2730 3 A
+press 2790 3 A
+press 2850 3 A
+press 5600 3 A
+press 5690 3 A
+press 5780 3 A
+press 5870 3 A
+press 5960 3 A
+press 6050 3 A
+press 6140 3 A
+press 6230 3 A
+press 6320 3 A
+press 6410 3 A
+press 6500 3 A
+press 6590 3 A
+press 6680 3 A
+press 6770 3 A
+press 6860 3 A
+press 6950 3 A
+press 7040 3 A
+press 7130 3 A
+press 7220 3 A
+press 7310 3 A
+press 7400 3 A
+press 7490 3 A
+press 7580 3 A
+shot 3000
+shot 3120
+shot 3240
+shot 3360
+shot 3480
+shot 3600
+shot 3720
+shot 3840
+shot 3960
+shot 4080
+shot 4200
+shot 4320
+shot 4440
+shot 4560
+shot 4680
+shot 4800
+shot 4920
+shot 5040
+shot 5160
+shot 5280
+shot 5400
+shot 5520
+shot 5640
+shot 5760
+shot 5880
+shot 6000
+shot 6120
+shot 6240
+shot 6360
+shot 6480
+shot 6600
+shot 6720
+shot 6840
+shot 6960
+shot 7080
+shot 7200
+shot 7320
+shot 7440
+shot 7560

@@ -133,9 +133,10 @@ void n64rt_retrace(int stepBusy) {
     }
 
     if ((statRetraces % 60) == 0) {
-        plat_log("n64rt: retrace %u  gfx tasks %u  dl cmds %u  swaps %u  rom reads %u (%u KB)",
+        plat_log("n64rt: retrace %u  gfx tasks %u  dl cmds %u  swaps %u  rom reads %u (%u KB)  shown %u",
                  (unsigned)statRetraces, (unsigned)statGfxTasks, (unsigned)statGfxCmds,
-                 (unsigned)statSwaps, (unsigned)statRomReads, (unsigned)(statRomBytes >> 10));
+                 (unsigned)statSwaps, (unsigned)statRomReads, (unsigned)(statRomBytes >> 10),
+                 plat_gfx_shown_count());
     }
 }
 

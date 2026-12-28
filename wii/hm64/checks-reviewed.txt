@@ -4,3 +4,6 @@
 # The naming screen calls loadCutscene() for cutscenes 651 and up; the missing
 # morningVisit argument is only read for farm visits (100-299).
 arg-count src/game/namingScreen.c loadCutscene
+
+# Its one call ignores the result.
+no-return src/game/title.c incrementUnk4

@@ -1,0 +1,278 @@
+# covers: a competition (the Skate Park, the first of the three) from its rules to its end: three one-minute heats with flip tricks, the judges' five scores, the standings after each, Next Heat, the placing of the third (frames are retraces). The course is put in where Career Mode chooses one
+pak
+press 120 6 A
+press 320 6 A
+press 1400 6 START
+press 1610 6 START
+press 2060 6 A
+press 2360 6 A
+press 2660 6 A
+press 2960 6 A
+press 3260 6 A
+press 3560 6 A
+press 3860 6 A
+poke 3240 800c0e20 3
+poke 3240 800d5d94 0
+poke 3540 800c0e20 3
+poke 3540 800d5d94 0
+poke 3840 800c0e20 3
+poke 3840 800d5d94 0
+stick 4300 40 0 80
+press 4400 25 A
+press 4422 12 DL
+press 4427 6 CL
+press 4520 25 A
+press 4542 12 DR
+press 4547 6 CL
+press 4640 25 A
+press 4662 12 DU
+press 4667 6 CL
+press 4760 25 A
+press 4782 12 DD
+press 4787 6 CL
+stick 4820 30 60 60
+press 4880 25 A
+press 4902 12 DL
+press 4907 6 CL
+press 5000 25 A
+press 5022 12 DR
+press 5027 6 CL
+press 5120 25 A
+press 5142 12 DU
+press 5147 6 CL
+press 5240 25 A
+press 5262 12 DD
+press 5267 6 CL
+stick 5300 30 -60 60
+press 5360 25 A
+press 5382 12 DL
+press 5387 6 CL
+press 5480 25 A
+press 5502 12 DR
+press 5507 6 CL
+press 5600 25 A
+press 5622 12 DU
+press 5627 6 CL
+press 5720 25 A
+press 5742 12 DD
+press 5747 6 CL
+stick 5780 30 60 60
+press 5840 25 A
+press 5862 12 DL
+press 5867 6 CL
+press 5960 25 A
+press 5982 12 DR
+press 5987 6 CL
+press 6080 25 A
+press 6102 12 DU
+press 6107 6 CL
+press 6200 25 A
+press 6222 12 DD
+press 6227 6 CL
+stick 6260 30 -60 60
+press 6320 25 A
+press 6342 12 DL
+press 6347 6 CL
+press 6440 25 A
+press 6462 12 DR
+press 6467 6 CL
+press 6560 25 A
+press 6582 12 DU
+press 6587 6 CL
+press 6680 25 A
+press 6702 12 DD
+press 6707 6 CL
+stick 6740 30 60 60
+press 6800 25 A
+press 6822 12 DL
+press 6827 6 CL
+press 6920 25 A
+press 6942 12 DR
+press 6947 6 CL
+press 7040 25 A
+press 7062 12 DU
+press 7067 6 CL
+press 7160 25 A
+press 7182 12 DD
+press 7187 6 CL
+stick 7220 30 -60 60
+press 7280 25 A
+press 7302 12 DL
+press 7307 6 CL
+press 7400 25 A
+press 7422 12 DR
+press 7427 6 CL
+press 7520 25 A
+press 7542 12 DU
+press 7547 6 CL
+press 7640 25 A
+press 7662 12 DD
+press 7667 6 CL
+stick 7700 30 60 60
+press 7760 25 A
+press 7782 12 DL
+press 7787 6 CL
+press 7880 25 A
+press 7902 12 DR
+press 7907 6 CL
+press 8000 25 A
+press 8022 12 DU
+press 8027 6 CL
+press 8120 25 A
+press 8142 12 DD
+press 8147 6 CL
+stick 8180 30 -60 60
+press 8240 25 A
+press 8262 12 DL
+press 8267 6 CL
+press 8360 25 A
+press 8382 12 DR
+press 8387 6 CL
+press 8480 25 A
+press 8502 12 DU
+press 8507 6 CL
+press 8600 25 A
+press 8622 12 DD
+press 8627 6 CL
+stick 8660 30 60 60
+press 8720 25 A
+press 8742 12 DL
+press 8747 6 CL
+press 8840 25 A
+press 8862 12 DR
+press 8867 6 CL
+press 8960 25 A
+press 8982 12 DU
+press 8987 6 CL
+press 9080 25 A
+press 9102 12 DD
+press 9107 6 CL
+stick 9140 30 -60 60
+press 9200 25 A
+press 9222 12 DL
+press 9227 6 CL
+press 9320 25 A
+press 9342 12 DR
+press 9347 6 CL
+press 9440 25 A
+press 9462 12 DU
+press 9467 6 CL
+press 9560 25 A
+press 9582 12 DD
+press 9587 6 CL
+stick 9620 30 60 60
+press 9680 25 A
+press 9702 12 DL
+press 9707 6 CL
+press 9800 25 A
+press 9822 12 DR
+press 9827 6 CL
+press 9920 25 A
+press 9942 12 DU
+press 9947 6 CL
+press 10040 25 A
+press 10062 12 DD
+press 10067 6 CL
+stick 10100 30 -60 60
+press 10160 25 A
+press 10182 12 DL
+press 10187 6 CL
+press 10280 25 A
+press 10302 12 DR
+press 10307 6 CL
+press 10400 25 A
+press 10422 12 DU
+press 10427 6 CL
+press 10520 25 A
+press 10542 12 DD
+press 10547 6 CL
+stick 10580 30 60 60
+press 10640 25 A
+press 10662 12 DL
+press 10667 6 CL
+press 10760 25 A
+press 10782 12 DR
+press 10787 6 CL
+press 10880 25 A
+press 10902 12 DU
+press 10907 6 CL
+press 11000 25 A
+press 11022 12 DD
+press 11027 6 CL
+stick 11060 30 -60 60
+press 11120 25 A
+press 11142 12 DL
+press 11147 6 CL
+press 11240 25 A
+press 11262 12 DR
+press 11267 6 CL
+press 11360 25 A
+press 11382 12 DU
+press 11387 6 CL
+press 11480 25 A
+press 11502 12 DD
+press 11507 6 CL
+stick 11540 30 60 60
+press 11600 25 A
+press 11622 12 DL
+press 11627 6 CL
+press 11720 25 A
+press 11742 12 DR
+press 11747 6 CL
+press 11840 25 A
+press 11862 12 DU
+press 11867 6 CL
+press 11960 25 A
+press 11982 12 DD
+press 11987 6 CL
+stick 12020 30 -60 60
+press 12080 25 A
+press 12102 12 DL
+press 12107 6 CL
+press 12200 25 A
+press 12222 12 DR
+press 12227 6 CL
+shot 3700
+shot 3900
+shot 4100
+shot 4300
+shot 4500
+shot 4700
+shot 4900
+shot 5100
+shot 5300
+shot 5500
+shot 5700
+shot 5900
+shot 6100
+shot 6300
+shot 6500
+shot 6700
+shot 6900
+shot 7100
+shot 7300
+shot 7500
+shot 7700
+shot 7900
+shot 8100
+shot 8300
+shot 8500
+shot 8700
+shot 8900
+shot 9100
+shot 9300
+shot 9500
+shot 9700
+shot 9900
+shot 10100
+shot 10300
+shot 10500
+shot 10700
+shot 10900
+shot 11100
+shot 11300
+shot 11500
+shot 11700
+shot 11900
+shot 12100
+shot 12300

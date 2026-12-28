@@ -37,7 +37,14 @@ typedef struct {
     float s, t;       /* S10.5 texel units * 32, after texture scale */
     unsigned char r, g, b, a;
     const float *prev; /* the same vertex's clip position in the previous frame, if known */
+    unsigned int code; /* where it is: VC_ bits (vtx_code) */
+    unsigned int made; /* ms, mt are for the draw state of this number (texSerial), 0: not worked out */
+    float ms, mt;      /* s, t as the GPU gets them (make_vertex) */
 } LoadedVtx;
+
+/* The compiler clears every local array otherwise (-ftrivial-auto-var-init,
+   for the games' code): for those filled before they are read. */
+#define UNINIT __attribute__((uninitialized))
 
 typedef struct {
     unsigned char fmt, siz, palette;
@@ -74,9 +81,12 @@ static struct {
     unsigned int geometryMode;
     unsigned int segments[16];
     float texScaleS, texScaleT;
+    int primMinLod; /* the least LOD_FRACTION in detail mode, of 255 */
+    int primLod;    /* PRIM_LOD_FRAC, of 255 */
     int texOn, texTile, texLevel; /* G_TEXTURE: on, tile, mipmap levels past the first */
     float vpScale[3], vpTrans[3];
     unsigned int rdpHalf1; /* operand for G_BRANCH_Z */
+    unsigned int primDepth; /* G_SETPRIMDEPTH: 15 bits, 32 times the screen depth */
     float fogMul, fogOff;  /* gSPFogPosition: fog = depth * fogMul + fogOff */
     RtLight lights[MAX_LIGHTS + 1];
     int numLights;
@@ -131,7 +141,6 @@ static struct {
     int inTexRect; /* texture rectangles ignore the tile shifts here */
 
     PlatVtx batch[BATCH_VERTS];
-    const float *batchPrev[BATCH_VERTS];
     int batchCount;
 
     unsigned int frame;
@@ -166,17 +175,21 @@ static void *seg_addr(unsigned int a) {
 
 /* Most N64 games draw 30 (or 20) pictures a second. With this option, every
    draw of a frame is recorded on its way to the GPU, and each vertex load
-   (G_VTX) is matched with the same load in the previous frame: by the G_VTX
-   command's address, failing that the vertex data's address, failing that
-   the vertex data itself (games that rebuild their vertex lists every frame,
-   such as Harvest Moon 64, put them somewhere else each time), taking among
-   repeated uses (a model drawn several times) the one nearest on screen.
+   (G_VTX) is matched with the same load in the previous frame: the same
+   vertices by the same G_VTX command or from the same address, failing that
+   the same vertices from anywhere (games that rebuild their vertex lists
+   every frame, such as Harvest Moon 64, put them somewhere else each time),
+   failing that (vertices the game itself moves) whatever came from the same
+   address, by the same command or next in the order of drawing, taking among
+   repeated uses (a model drawn several times) the nearest one.
    When the frame is presented, the recording is drawn once more (twice for a
    20-a-second game) with each matched vertex part way between its previous
    and its current position, and those pictures are shown on the retraces
    before the game's own. The game itself is untouched; it is shown one
-   retrace later than without. Vertices with no match (new objects, a camera
-   cut, 2D rectangles) are drawn where the game put them. */
+   retrace later than without. A load with no match (scenery that came into
+   view) that uses the same matrix as a matched one moves as that matrix did;
+   what is left (new objects, 2D rectangles, everything after a camera cut)
+   is drawn where the game put it. */
 #define IP_POS 32768   /* vertices loaded per frame */
 #define IP_LOADS 6144  /* G_VTX commands per frame */
 #define IP_HASH 2048
@@ -184,21 +197,44 @@ static void *seg_addr(unsigned int a) {
 #define IP_RECS 8192   /* draws, viewport and scissor changes per frame */
 #define IP_SEARCH 48   /* candidates looked at per load */
 #define IP_SEARCH_DATA 256 /* by contents: many identical pieces (floor tiles) */
-#define IP_NEAR 0.35f  /* farther than this (screen halves) is not the same thing */
+/* How far a thing may move in one frame, as a part of its distance from the
+   eye plus its size (measured before the division by w: on screen, the
+   ground under the camera moves by whole screens, and was left behind). */
+#define IP_NEAR 0.35f
+#define IP_FAR 1.0f    /* the same vertices, drawn only once: there is no other */
+/* How far its vertices may move around its middle, as a part of its size:
+   beyond that (a wheel turned by more than about 40 degrees, a sprite turned
+   to its mirror image) half way between is a squashed one, so it only moves
+   along, turned as it is now. */
+#define IP_SPIN 0.7f
+#define IP_MTX 1024    /* different matrices per frame */
+#define IP_LATE 1024   /* loads with no match per frame */
 
 typedef struct {
-    unsigned int keyA, keyB, keyC; /* G_VTX command address, vertex data address, vertex data hash */
+    unsigned int keyA, keyB, keyC; /* G_VTX command address, vertex data address, hash of the next two */
+    unsigned int shape, texture;   /* hashes of the vertices' places and of their texture coordinates */
     int pos, nextA, nextB, nextC;
     short n;
     unsigned char taken;
-    float cx, cy, cw; /* where it is: centre on screen, depth */
+    short mtx;               /* the matrix it was moved with (-1: table full) */
+    float cx, cy, cz, cw, size; /* where it is, in clip space, and how large */
 } IpLoad;
+
+/* A vertex of an in-between picture: one line of the data cache. */
+typedef struct {
+    PlatVtx v;
+    const float *prev; /* where it was, NULL: it does not move */
+} IpVtx;
+_Static_assert(sizeof(IpVtx) == 32 && sizeof(IpLoad) == 64, "whole cache lines");
+/* A line about to be written whole: not read from memory first. */
+#define LINE_ZERO(p) __asm__ volatile("dcbz 0,%0" : : "r"(p) : "memory")
 
 typedef struct {
     float (*pos)[4];
     IpLoad *loads;
     int *headA, *headB, *headC;
-    int nPos, nLoads;
+    float (*mtx)[16];
+    int nPos, nLoads, nMtx;
 } IpFrame;
 
 enum { IP_DRAW, IP_VIEWPORT, IP_SCISSOR };
@@ -216,21 +252,118 @@ static struct {
     int cur;
     IpRec *recs;
     int nRecs;
-    PlatVtx *rv;
-    const float **rp;
+    IpVtx *rv;
     int nRv;
+    int mtxAt;                /* the current matrix's place in the frame's table */
+    unsigned int mtxSerial;   /* ... found for this one of mvpSerial (0: not yet) */
+    float near;               /* ip_dist's scale for the load being looked for */
     float vp[4]; /* the viewport as last set */
-    unsigned int lastSwap, periods[4], periodIdx;
+    unsigned int lastSwap;
     unsigned int loads, matched, pictures; /* statistics */
+    short mtxPrev[IP_MTX];  /* this frame's matrices: which one it was last frame */
+    struct {
+        int pos, alt;
+        short n, mtx;
+    } late[IP_LATE];
+    int nLate;
+    int last;          /* the last frame's load that the latest match was with */
+    int still, jumped; /* things drawn once in both frames: moved a little, a lot */
+    int cut;           /* the camera is somewhere else: nothing to go between */
+    unsigned int byMtx, cuts, spun;
 } ip;
 
-#define IP_ABS(v) ((v) < 0.0f ? -(v) : (v))
+/* The in-between pictures must never cost the game its own pace. Each is a
+   second drawing of the frame, and a busy scene has no time for it: the game
+   then took a retrace longer, which looked like a 20-a-second game, so it got
+   two of them, and never came back (both Snowboard Kids games with four
+   players ran at 20 instead of 30, 2026-12-26). So the game's pace is
+   measured without them first (not even recording), and when it slips by 3
+   retraces or more in 16 frames with them, they stop for 8 frames to see
+   whose fault it was: the game's own (a heavier scene, its new pace) or
+   theirs, and then they stay away for 2 seconds, twice as long each time up
+   to 16. A frame counts as one retrace late at most, so a pause to load
+   something is not taken for a slip. */
+#define PACE_WIN 16
+#define PACE_OFF 8
+#define PACE_HOLD 60
+#define PACE_HOLD_MAX 480
+static struct {
+    unsigned char ring[PACE_WIN]; /* retraces each of the last frames took */
+    unsigned int idx;
+    int on, seen; /* drawing them; frames since that changed */
+    int mids;     /* in-between pictures a frame */
+    int base;     /* the game's own pace: retraces in 16 frames */
+    int slowed;   /* the pace with them when they were stopped, 0 none */
+    int hold, back; /* frames to stay without; the next such stretch */
+    unsigned int stops; /* statistics */
+} pace;
+
+/* Retraces the last n frames took, each counted as `most` at most. */
+static int pace_sum(int n, int most) {
+    int i, sum = 0;
+    for (i = 1; i <= n; i++) {
+        int p = pace.ring[(pace.idx - i) % PACE_WIN];
+        sum += p < most ? p : most;
+    }
+    return sum;
+}
+
+static void pace_reset(void) {
+    pace.on = pace.seen = pace.mids = pace.slowed = pace.hold = 0;
+    pace.back = PACE_HOLD;
+}
+
+/* A frame that took `period` retraces is done: how many in-between pictures
+   does it get? One at 30 frames a second, two at 20, none at 60 or when the
+   game is slower than 20. */
+static int pace_frame(unsigned int period) {
+    int n, p, late;
+    pace.ring[pace.idx++ % PACE_WIN] = period > 255 ? 255 : (unsigned char)period;
+    pace.seen++;
+    if (pace.back == 0) pace.back = PACE_HOLD;
+    if (!pace.on) {
+        int now, usual;
+        if (pace.hold > 0) pace.hold--;
+        if (pace.seen <= PACE_OFF) return pace.mids = 0;
+        /* the usual frame's length: at least half took no longer */
+        for (usual = 1; usual < 255; usual++) {
+            int i, k = 0;
+            for (i = 1; i <= PACE_OFF; i++) k += pace.ring[(pace.idx - i) % PACE_WIN] <= usual;
+            if (2 * k >= PACE_OFF) break;
+        }
+        now = pace_sum(PACE_OFF, usual + 1) * PACE_WIN / PACE_OFF;
+        if (pace.slowed && now + 2 <= pace.slowed) {
+            pace.hold = pace.back;
+            pace.back = pace.back * 2 < PACE_HOLD_MAX ? pace.back * 2 : PACE_HOLD_MAX;
+            pace.stops++;
+        }
+        pace.slowed = 0;
+        if (pace.hold > 0) return pace.mids = 0;
+        pace.base = now;
+        pace.on = 1;
+        pace.seen = 0;
+    } else {
+        n = pace.seen < PACE_WIN ? pace.seen : PACE_WIN;
+        late = pace_sum(n, (pace.base + PACE_WIN / 2) / PACE_WIN + 1) - (pace.base * n + PACE_WIN / 2) / PACE_WIN;
+        if (late >= 3) {
+            pace.slowed = pace.mids > 0 ? pace.base + late * PACE_WIN / n : 0;
+            pace.on = pace.seen = 0;
+            return pace.mids = 0;
+        }
+        if (n == PACE_WIN && late <= -3) pace.base += late; /* faster again */
+        if (pace.seen > 4 * PACE_HOLD) pace.back = PACE_HOLD;
+    }
+    p = (pace.base + PACE_WIN / 2) / PACE_WIN;
+    return pace.mids = p == 2 || p == 3 ? p - 1 : 0;
+}
+
+#define IP_ABS(v) _Generic((v), double: __builtin_fabs, default: __builtin_fabsf)(v)
 
 static unsigned int ip_hash(unsigned int k) { return ((k >> 3) ^ (k >> 13) ^ (k >> 21)) & (IP_HASH - 1); }
 
 static void ip_setup(void) {
-    unsigned int frameBytes = IP_POS * 16 + IP_LOADS * sizeof(IpLoad) + 3 * IP_HASH * sizeof(int);
-    unsigned int total = 2 * frameBytes + IP_RECS * sizeof(IpRec) + IP_RVTX * (sizeof(PlatVtx) + sizeof(float *));
+    unsigned int frameBytes = IP_POS * 16 + IP_LOADS * sizeof(IpLoad) + 3 * IP_HASH * sizeof(int) + IP_MTX * 64;
+    unsigned int total = 2 * frameBytes + (IP_RVTX + 4) * sizeof(IpVtx) + IP_RECS * sizeof(IpRec);
     unsigned char *m = (unsigned char *)plat_alloc_mem2(total);
     int i;
     if (m == NULL) {
@@ -249,12 +382,12 @@ static void ip_setup(void) {
         m += IP_HASH * sizeof(int);
         ip.fr[i].headC = (int *)m;
         m += IP_HASH * sizeof(int);
+        ip.fr[i].mtx = (float (*)[16])m;
+        m += IP_MTX * 64;
     }
+    ip.rv = (IpVtx *)m;
+    m += (IP_RVTX + 4) * sizeof(IpVtx);
     ip.recs = (IpRec *)m;
-    m += IP_RECS * sizeof(IpRec);
-    ip.rv = (PlatVtx *)m;
-    m += IP_RVTX * sizeof(PlatVtx);
-    ip.rp = (const float **)m;
     ip.ready = 1;
     plat_log("n64rt gfx: in-between frames ready (%u KB)", total / 1024);
 }
@@ -267,83 +400,266 @@ static void ip_overflow(void) {
 
 static void ip_begin_frame(void) {
     IpFrame *c;
-    ip.on = n64rt_opt_interp && ip.ready > 0;
+    ip.on = n64rt_opt_interp && ip.ready > 0 && pace.mids > 0;
     if (!ip.on) {
         ip.prevOk = 0;
         return;
     }
     c = &ip.fr[ip.cur];
-    c->nPos = c->nLoads = 0;
+    c->nPos = c->nLoads = c->nMtx = 0;
+    ip.nLate = ip.still = ip.jumped = ip.cut = 0;
+    ip.last = -1;
     memset(c->headA, 0xFF, IP_HASH * sizeof(int));
     memset(c->headB, 0xFF, IP_HASH * sizeof(int));
     memset(c->headC, 0xFF, IP_HASH * sizeof(int));
     ip.nRecs = ip.nRv = 0;
+    ip.mtxSerial = 0;
     /* The GPU's viewport carries over from the last frame. */
     ip.recs[0].kind = IP_VIEWPORT;
     memcpy(ip.recs[0].a, ip.vp, sizeof(ip.vp));
     ip.nRecs = 1;
 }
 
-/* which: 0 by command address, 1 by data address, 2 by data contents */
+static float ip_apart(const float *a, const float *b) {
+    return IP_ABS(a[0] - b[0]) + IP_ABS(a[1] - b[1]) + IP_ABS(a[3] - b[3]);
+}
+
+/* How far load m of the last frame is from this one (IP_NEAR), and in *v the
+   same with two of its vertices counted too: a kart's left and right wheels
+   are the same sprite about the same middle, mirrored. */
+static float ip_dist(const IpFrame *p, const IpLoad *m, const IpLoad *l, float *v) {
+    const float (*now)[4] = (const float (*)[4])ip.fr[ip.cur].pos;
+    float k = ip.near;
+    float d = (IP_ABS(m->cx - l->cx) + IP_ABS(m->cy - l->cy) + IP_ABS(m->cw - l->cw)) * k;
+    int off = (int)(m - p->loads) - ip.last - 1;
+    *v = d + (ip_apart(p->pos[m->pos], now[l->pos]) +
+              ip_apart(p->pos[m->pos + l->n / 2], now[l->pos + l->n / 2])) * k;
+    /* Equally near (sprites, measured about their own middle): the one next
+       in the last frame's order. */
+    *v += 1e-5f * (off < 0 ? (off < -100 ? 100 : -off) : off > 100 ? 100 : off);
+    return d;
+}
+
+/* The same vertices, by which: 0 the command's address, 1 the vertices'
+   address, 2 their contents alone. */
 static int ip_find(const IpFrame *p, unsigned int key, int which, const IpLoad *l) {
     const int *heads = which == 0 ? p->headA : which == 1 ? p->headB : p->headC;
     int j = heads[ip_hash(key)];
     int best = -1, tries = 0, maxTries = which == 2 ? IP_SEARCH_DATA : IP_SEARCH;
-    float bestD = IP_NEAR;
+    float bestD = 1e9f, bestV = 1e9f;
     while (j >= 0 && tries < maxTries) {
         const IpLoad *m = &p->loads[j];
         unsigned int mk = which == 0 ? m->keyA : which == 1 ? m->keyB : m->keyC;
-        if (mk == key && m->n == l->n && !m->taken) {
-            float d = IP_ABS(m->cx - l->cx) + IP_ABS(m->cy - l->cy) +
-                      2.0f * IP_ABS(m->cw - l->cw) / (IP_ABS(m->cw) + IP_ABS(l->cw) + 1.0f);
+        if (mk == key && m->n == l->n && m->keyC == l->keyC) {
             tries++;
-            if (d < bestD) {
-                bestD = d;
-                best = j;
+            if (!m->taken) {
+                float v, d = ip_dist(p, m, l, &v);
+                if ((d < IP_NEAR) != (bestD < IP_NEAR) ? d < IP_NEAR : v < bestV) {
+                    bestV = v;
+                    bestD = d;
+                    best = j;
+                }
             }
         }
         j = which == 0 ? m->nextA : which == 1 ? m->nextB : m->nextC;
     }
+    if (best >= 0 && which < 2 && tries == 1 && p->loads[best].keyB == l->keyB) {
+        if (bestD < IP_NEAR) ip.still++;
+        else if (which == 1) {
+            /* Drawn once in the last frame, so this is it, however far. (By
+               the command's address it may have been drawn elsewhere too:
+               the arrow on Diddy Kong Racing's map and the racers' dots.) */
+            ip.jumped++;
+            return bestD < IP_FAR ? best : -1;
+        }
+    }
+    return bestD < IP_NEAR ? best : -1;
+}
+
+/* The game moved the vertices but not their texture, or the other way round. */
+static int ip_akin(const IpLoad *m, const IpLoad *l) {
+    return m->n == l->n && (m->texture == l->texture || m->shape == l->shape);
+}
+
+/* Other vertices than any in the last frame: the game moved them itself. The
+   nearest of what was at the same address, what the same command drew and
+   what came next in the last frame's order, which counts double: a game with
+   two copies of its moving models, used in turn (Diddy Kong Racing's karts),
+   has them at another address every frame. */
+static int ip_guess(const IpFrame *p, const IpLoad *l) {
+    int best = -1, k, j, tries;
+    float bestV = 1e9f, v;
+    for (k = 1; k <= 3; k++) {
+        const IpLoad *m = &p->loads[ip.last + k];
+        if (ip.last + k >= p->nLoads) break;
+        if (m->taken || !ip_akin(m, l) || ip_dist(p, m, l, &v) >= IP_NEAR * 0.5f) continue;
+        if (k == 1) v *= 0.5f;
+        if (v < bestV) {
+            bestV = v;
+            best = ip.last + k;
+        }
+    }
+    for (k = 0; k < 2; k++)
+        for (tries = 0, j = k ? p->headA[ip_hash(l->keyA)] : p->headB[ip_hash(l->keyB)]; j >= 0 && tries < IP_SEARCH;
+             j = k ? p->loads[j].nextA : p->loads[j].nextB) {
+            const IpLoad *m = &p->loads[j];
+            if (!ip_akin(m, l) || (k ? m->keyA != l->keyA : m->keyB != l->keyB)) continue;
+            tries++;
+            if (!m->taken && ip_dist(p, m, l, &v) < IP_NEAR * 0.5f && v < bestV) {
+                bestV = v;
+                best = j;
+            }
+        }
     return best;
 }
 
+/* The current matrix's place in the frame's table. */
+static unsigned int mvpSerial = 1; /* counts the changes of g.mvp */
+static int ip_find_matrix(IpFrame *c) {
+    int k, j;
+    for (k = c->nMtx - 1; k >= 0 && k >= c->nMtx - 16; k--) {
+        for (j = 0; j < 16 && c->mtx[k][j] == ((const float *)g.mvp)[j]; j++)
+            ;
+        if (j == 16) return k;
+    }
+    if (c->nMtx >= IP_MTX) return -1;
+    memcpy(c->mtx[c->nMtx], g.mvp, 64);
+    ip.mtxPrev[c->nMtx] = -1;
+    return c->nMtx++;
+}
+static int ip_matrix(IpFrame *c) {
+    if (ip.mtxSerial != mvpSerial) {
+        ip.mtxAt = ip_find_matrix(c);
+        ip.mtxSerial = mvpSerial;
+    }
+    return ip.mtxAt;
+}
+
+/* m = inverse(a) * b, for row vectors: from where a puts a point to where b
+   puts it. 0 if a has no inverse. */
+static int ip_carry(const float *a, const float *b, double m[4][4]) {
+    double t[4][8];
+    int i, j, k;
+    for (i = 0; i < 4; i++)
+        for (j = 0; j < 4; j++) {
+            t[i][j] = a[i * 4 + j];
+            t[i][j + 4] = b[i * 4 + j];
+        }
+    /* a * m = b, solved for m */
+    for (k = 0; k < 4; k++) {
+        int best = k;
+        for (i = k + 1; i < 4; i++)
+            if (IP_ABS(t[i][k]) > IP_ABS(t[best][k])) best = i;
+        if (IP_ABS(t[best][k]) < 1e-9) return 0;
+        if (best != k)
+            for (j = 0; j < 8; j++) {
+                double x = t[k][j];
+                t[k][j] = t[best][j];
+                t[best][j] = x;
+            }
+        for (i = 0; i < 4; i++) {
+            double f;
+            if (i == k) continue;
+            f = t[i][k] / t[k][k];
+            for (j = k; j < 8; j++) t[i][j] -= f * t[k][j];
+        }
+    }
+    for (i = 0; i < 4; i++)
+        for (j = 0; j < 4; j++) m[i][j] = t[i][j + 4] / t[i][i];
+    return 1;
+}
+
+/* The frame is complete: is it a camera cut, and where were the loads that
+   found no partner. */
+static void ip_finish(void) {
+    IpFrame *c = &ip.fr[ip.cur], *p = &ip.fr[ip.cur ^ 1];
+    int i, k, of = -1, ok = 0;
+    double m[4][4];
+    if (!ip.on || !ip.prevOk) return;
+    ip.cut = ip.jumped > ip.still;
+    if (ip.cut) {
+        ip.cuts++;
+        return;
+    }
+    for (i = 0; i < ip.nLate; i++) {
+        int mt = ip.late[i].mtx;
+        if (mt < 0 || ip.mtxPrev[mt] < 0) continue;
+        if (mt != of) {
+            of = mt;
+            ok = ip_carry(c->mtx[mt], p->mtx[ip.mtxPrev[mt]], m);
+        }
+        if (!ok) continue;
+        ip.byMtx++;
+        for (k = 0; k < ip.late[i].n; k++) {
+            const float *v = c->pos[ip.late[i].pos + k];
+            float *o = c->pos[ip.late[i].alt + k];
+            int j;
+            for (j = 0; j < 4; j++) o[j] = (float)(v[0] * m[0][j] + v[1] * m[1][j] + v[2] * m[2][j] + v[3] * m[3][j]);
+        }
+    }
+}
+
 /* After a G_VTX: remember where its vertices are, and find them last frame. */
-static unsigned int hash_bytes(unsigned int h, const unsigned char *p, unsigned int n);
-static void ip_load(unsigned int cmdAddr, const Vtx *data, int v0, int n) {
-    unsigned int dataAddr = (unsigned int)data, dataHash = hash_bytes(2166136261u, (const unsigned char *)data, n * sizeof(Vtx));
+static void ip_load(unsigned int cmdAddr, unsigned int dataAddr, const Vtx *data, int v0, int n) {
+    unsigned int dataHash, shape = 2166136261u, texture = 2166136261u;
     IpFrame *c = &ip.fr[ip.cur], *p = &ip.fr[ip.cur ^ 1];
     IpLoad *l;
-    float sx = 0.0f, sy = 0.0f, sw = 0.0f, aw = 0.0f;
+    float sx = 0.0f, sy = 0.0f, sz = 0.0f, sw = 0.0f, size = 0.0f, spin = 0.0f;
     int i, h, best = -1;
+    float (*pos)[4];
 
     if (n <= 0) return;
     if (c->nLoads >= IP_LOADS || c->nPos + n > IP_POS) {
         ip_overflow();
         return;
     }
+    pos = &c->pos[c->nPos];
+    /* Not their colours: a game's lights change those every frame, and
+       the walls were taken for their neighbours. */
+    for (i = 0; i < n; i++) {
+        const Vtx_t *v = &data[i].v;
+        const LoadedVtx *lv = &g.verts[v0 + i];
+        float *o = pos[i], x = lv->x, y = lv->y, z = lv->z, w = lv->w;
+        shape = (shape ^ *(const unsigned int *)&v->ob[0]) * 16777619u; /* x and y */
+        shape = ((shape ^ (shape >> 15)) ^ (unsigned short)v->ob[2]) * 16777619u;
+        texture = (texture ^ *(const unsigned int *)&v->tc[0]) * 16777619u;
+        texture ^= texture >> 15;
+        if (((unsigned int)o & 31) == 0) LINE_ZERO(o);
+        o[0] = x;
+        o[1] = y;
+        o[2] = z;
+        o[3] = w;
+        sx += x;
+        sy += y;
+        sz += z;
+        sw += w;
+    }
+    dataHash = shape ^ (texture * 31u);
     l = &c->loads[c->nLoads];
+    LINE_ZERO(l);
+    LINE_ZERO((char *)l + 32);
+    l->shape = shape;
+    l->texture = texture;
     l->keyA = cmdAddr;
     l->keyB = dataAddr;
     l->keyC = dataHash;
     l->pos = c->nPos;
     l->n = n;
     l->taken = 0;
-    for (i = 0; i < n; i++) {
-        const LoadedVtx *v = &g.verts[v0 + i];
-        float *o = c->pos[c->nPos + i];
-        o[0] = v->x;
-        o[1] = v->y;
-        o[2] = v->z;
-        o[3] = v->w;
-        sx += v->x;
-        sy += v->y;
-        sw += v->w;
-        aw += IP_ABS(v->w);
+    {
+        float cx = sx / n, cy = sy / n, cw = sw / n;
+        l->cx = cx;
+        l->cy = cy;
+        l->cz = sz / n;
+        l->cw = cw;
+        for (i = 0; i < n; i++) {
+            const float *o = pos[i];
+            size += __builtin_fabsf(o[0] - cx) + __builtin_fabsf(o[1] - cy) + __builtin_fabsf(o[3] - cw);
+        }
+        l->size = size / n;
+        ip.near = 1.0f / (__builtin_fabsf(cw) + l->size + 0.01f);
     }
-    if (aw <= 0.0f) aw = 1.0f;
-    l->cx = sx / aw;
-    l->cy = sy / aw;
-    l->cw = sw / n;
+    l->mtx = (short)ip_matrix(c);
     h = ip_hash(cmdAddr);
     l->nextA = c->headA[h];
     c->headA[h] = c->nLoads;
@@ -361,12 +677,68 @@ static void ip_load(unsigned int cmdAddr, const Vtx *data, int v0, int n) {
     best = ip_find(p, cmdAddr, 0, l);
     if (best < 0) best = ip_find(p, dataAddr, 1, l);
     if (best < 0) best = ip_find(p, dataHash, 2, l);
+    if (best < 0) best = ip_guess(p, l);
     if (best >= 0) {
         IpLoad *m = &p->loads[best];
         m->taken = 1;
+        ip.last = best;
         ip.matched++;
-        for (i = 0; i < n; i++) g.verts[v0 + i].prev = p->pos[m->pos + i];
+        if (l->mtx >= 0 && ip.mtxPrev[l->mtx] < 0) ip.mtxPrev[l->mtx] = m->mtx;
+        if (n > 1) {
+            float cx = l->cx, cy = l->cy, cw = l->cw, mx = m->cx, my = m->cy, mw = m->cw;
+            for (i = 0; i < n; i++) {
+                const float *o = pos[i], *q = p->pos[m->pos + i];
+                spin += __builtin_fabsf(o[0] - cx - q[0] + mx) + __builtin_fabsf(o[1] - cy - q[1] + my) +
+                        __builtin_fabsf(o[3] - cw - q[3] + mw);
+            }
+        }
+        if (n > 1 && spin > IP_SPIN * n * l->size && c->nPos + n <= IP_POS) {
+            for (i = 0; i < n; i++) {
+                const float *o = c->pos[l->pos + i];
+                float *w = c->pos[c->nPos + i];
+                w[0] = o[0] - l->cx + m->cx;
+                w[1] = o[1] - l->cy + m->cy;
+                w[2] = o[2] - l->cz + m->cz;
+                w[3] = o[3] - l->cw + m->cw;
+                g.verts[v0 + i].prev = w;
+            }
+            c->nPos += n;
+            ip.spun++;
+        } else
+            for (i = 0; i < n; i++) g.verts[v0 + i].prev = p->pos[m->pos + i];
+    } else if (ip.nLate < IP_LATE && c->nPos + n <= IP_POS) {
+        /* Where it was is worked out when the frame is complete (ip_finish);
+           until then, and if nothing is found, where it is. */
+        ip.late[ip.nLate].pos = l->pos;
+        ip.late[ip.nLate].alt = c->nPos;
+        ip.late[ip.nLate].n = (short)n;
+        ip.late[ip.nLate].mtx = l->mtx;
+        ip.nLate++;
+        memcpy(c->pos[c->nPos], c->pos[l->pos], n * 16);
+        for (i = 0; i < n; i++) g.verts[v0 + i].prev = c->pos[c->nPos + i];
+        c->nPos += n;
     }
+#ifdef N64RT_IP_LOG
+    /* Debug: the loads of the frames around test frame N64RT_IP_LOG that
+       found no partner, or one far off. */
+    {
+        extern unsigned int plat_test_frame(void);
+        unsigned int f = plat_test_frame();
+        if (f + 1 >= N64RT_IP_LOG && f <= N64RT_IP_LOG + 1) {
+            int j, same = 0;
+            float d = -1.0f;
+            for (j = 0; j < p->nLoads; j++) same += p->loads[j].keyC == dataHash && p->loads[j].n == n;
+            if (best >= 0)
+                d = (IP_ABS(p->loads[best].cx - l->cx) + IP_ABS(p->loads[best].cy - l->cy) +
+                     IP_ABS(p->loads[best].cw - l->cw)) / (IP_ABS(l->cw) + l->size + 0.01f);
+            if (best < 0 || d > 0.1f || n == 1)
+                plat_log("IPLOG %u load %d cmd %08x data %08x n %d mtx %d at %.2f %.2f %.2f size %.2f %s %d (%.2f %.2f %.2f) d %.3f same last frame %d",
+                         f, c->nLoads - 1, cmdAddr, dataAddr, n, l->mtx, l->cx, l->cy, l->cw, l->size,
+                         best < 0 ? "NONE" : "was", best, best < 0 ? 0.0f : p->loads[best].cx,
+                         best < 0 ? 0.0f : p->loads[best].cy, best < 0 ? 0.0f : p->loads[best].cw, d, same);
+        }
+    }
+#endif
 }
 
 static IpRec *ip_rec(int kind) {
@@ -482,6 +854,9 @@ static unsigned int shown_fb_at(unsigned int a, unsigned int size) {
    every frame, before it sets the frame buffer, and that is not a
    frame (counted, every such frame was copied out twice: black frames). */
 static unsigned int taskFb, prevTaskFb, trisBeforeTask;
+/* The frame buffer the picture on the GPU is for, and the one the last
+   picture copied out was for (0: not known); the one last swapped to. */
+static unsigned int pictureFb, copiedFb, swappedFb;
 void (*n64rt_gfx_frame_unshown)(void);
 /* See G_SETCIMG: a frame buffer whose picture is still only on the GPU, and
    the rows texture rectangles covered in other memory since (0: none). */
@@ -515,8 +890,11 @@ static int pictureBegun, screenCopyOld, screenLoads;
 static float drawnY0, drawnY1;
 static int screenRow = -1;
 
-static void out_draw(const PlatDrawState *st, const PlatVtx *v, const float *const *prev, int n) {
-    PlatDrawState again;
+/* v[n]: what to draw now. rv[rn]: what the in-between pictures draw from it
+   (whole triangles; v has them cut where they leave the view), NULL: those
+   already at ip.rv[ip.nRv] (rec_triangle). */
+static void out_draw(const PlatDrawState *st, const PlatVtx *v, int n, const PlatVtx *rv, int rn) {
+    PlatDrawState again UNINIT;
     if (n > 0) {
         if (!st->tex_screen) {
             float y0 = 0.0f, y1 = 1e6f;
@@ -542,70 +920,204 @@ static void out_draw(const PlatDrawState *st, const PlatVtx *v, const float *con
             screenCopyOld = 0;
         }
     }
-    plat_gfx_draw(st, v, n);
+    if (n > 0) plat_gfx_draw(st, v, n);
     if (st->z_write && n > 0) depthWritten = 1;
 #ifdef N64RT_KEEP_EMPTY
     if (n > 0) frameDrew = 1;
 #endif
-    if (ip.on && n > 0) {
+    if (ip.on && rn > 0) {
         IpRec *r;
         int i;
-        if (ip.nRv + n > IP_RVTX) {
+        if (ip.nRv + rn > IP_RVTX) {
             ip_overflow();
             return;
         }
         r = ip_rec(IP_DRAW);
         if (r == NULL) return;
         r->first = ip.nRv;
-        r->n = n;
+        r->n = rn;
         r->st = *st;
-        memcpy(&ip.rv[ip.nRv], v, n * sizeof(PlatVtx));
-        for (i = 0; i < n; i++) ip.rp[ip.nRv + i] = prev ? prev[i] : NULL;
-        ip.nRv += n;
+        if (rv)
+            for (i = 0; i < rn; i++) {
+                IpVtx *o = &ip.rv[ip.nRv + i];
+                LINE_ZERO(o);
+                o->v = rv[i];
+                o->prev = NULL;
+            }
+        ip.nRv += rn;
     }
 }
 
+/* In-between triangles are cut at the view's edges after they are moved
+   (clip_and_emit does the same for the game's own): cut first, the new
+   corners had no place in the last frame and stayed where they were while
+   the others moved, which stretched the piece into bars and lines
+   (Snowboard Kids 2's start gate, 2026-12-25), and a corner moved behind the
+   eye went to the GPU, which draws wild triangles from those on the Wii. */
+#define GUARD 2.0f
+static float plane_dist(const PlatVtx *v, int plane, float eye) {
+    switch (plane) {
+        case -1: return v->w - eye;
+        case 0: return v->z + v->w;
+        case 1: return GUARD * v->w + v->x;
+        case 2: return GUARD * v->w - v->x;
+        case 3: return GUARD * v->w + v->y;
+        case 4: return GUARD * v->w - v->y;
+        default: return v->w - v->z;
+    }
+}
+static int mid_outside(const PlatVtx *v, int far) {
+    float k = GUARD * v->w;
+    return v->w <= 0.0f || v->z + v->w < -0.001f * v->w || v->x < -k || v->x > k || v->y < -k || v->y > k ||
+           (far && v->z > v->w);
+}
+/* A triangle cut by the near plane (part 0), or the part between the eye and
+   that plane (part 1), as triangles into out (24 at most). */
+static int mid_cut(const PlatVtx *tri, int part, int far, float eye, PlatVtx *out) {
+    PlatVtx buf[2][10] UNINIT;
+    int n = 3, cur = 0, plane, i, k = 0;
+    memcpy(buf[0], tri, 3 * sizeof(PlatVtx));
+    for (plane = part ? -1 : 0; plane < (far ? 6 : 5); plane++) {
+        const PlatVtx *in = buf[cur];
+        PlatVtx *o = buf[cur ^ 1];
+        float d[10] UNINIT;
+        int m = 0, outside = 0;
+        for (i = 0; i < n; i++) {
+            d[i] = plane_dist(&in[i], plane, eye);
+            if (part && plane == 0) d[i] = -d[i];
+            if (d[i] < 0.0f) outside++;
+        }
+        if (outside == 0) continue;
+        if (outside == n) return 0;
+        for (i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            if (d[i] >= 0.0f) o[m++] = in[i];
+            if ((d[i] >= 0.0f) != (d[j] >= 0.0f)) {
+                /* from the inside end, so neighbours meet (clip_and_emit) */
+                const PlatVtx *a = d[i] >= 0.0f ? &in[i] : &in[j], *b = d[i] >= 0.0f ? &in[j] : &in[i];
+                float t = d[i] >= 0.0f ? d[i] / (d[i] - d[j]) : d[j] / (d[j] - d[i]);
+                o[m].x = a->x + (b->x - a->x) * t;
+                o[m].y = a->y + (b->y - a->y) * t;
+                o[m].z = a->z + (b->z - a->z) * t;
+                o[m].w = a->w + (b->w - a->w) * t;
+                o[m].s = a->s + (b->s - a->s) * t;
+                o[m].t = a->t + (b->t - a->t) * t;
+                o[m].r = (unsigned char)(a->r + (b->r - a->r) * t + 0.5f);
+                o[m].g = (unsigned char)(a->g + (b->g - a->g) * t + 0.5f);
+                o[m].b = (unsigned char)(a->b + (b->b - a->b) * t + 0.5f);
+                o[m].a = (unsigned char)(a->a + (b->a - a->a) * t + 0.5f);
+                m++;
+            }
+        }
+        n = m;
+        cur ^= 1;
+    }
+    for (i = 1; i + 1 < n; i++) {
+        out[k++] = buf[cur][0];
+        out[k++] = buf[cur][i];
+        out[k++] = buf[cur][i + 1];
+    }
+    return k;
+}
+
+extern int n64rt_no_flat_cut;
+static void mid_draw(const IpRec *r, float f) {
+    static PlatVtx tmp[BATCH_VERTS + 24];
+    int j, i, n = 0, ortho = r->st.ortho, far = g.fast3d && !ortho;
+    const IpVtx *v = &ip.rv[r->first];
+    for (j = 0; j + 3 <= r->n; j += 3, v += 3) {
+        PlatVtx *to = &tmp[n];
+        int cut = 0;
+        /* The next triangle but one, and where the next one was, on their
+           way from memory while this one is worked out. */
+        __builtin_prefetch(v + 6);
+        __builtin_prefetch(v + 7);
+        __builtin_prefetch(v + 8);
+        __builtin_prefetch(v[3].prev);
+        __builtin_prefetch(v[4].prev);
+        __builtin_prefetch(v[5].prev);
+        for (i = 0; i < 3; i++) {
+            const float *p = v[i].prev;
+            PlatVtx *o = &to[i];
+            float x = v[i].v.x, y = v[i].v.y, z = v[i].v.z, w = v[i].v.w;
+            if (p) {
+                x = p[0] + (x - p[0]) * f;
+                y = p[1] + (y - p[1]) * f;
+                z = p[2] + (z - p[2]) * f;
+                w = p[3] + (w - p[3]) * f;
+            }
+            if (ortho) {
+                float lim = w * 0.9999f;
+                if (p && z < -lim) z = -lim;
+            }
+            o->x = x;
+            o->y = y;
+            o->z = z;
+            o->w = w;
+            o->s = v[i].v.s;
+            o->t = v[i].v.t;
+            *(unsigned int *)&o->r = *(const unsigned int *)&v[i].v.r; /* and g, b, a */
+            if (!ortho && mid_outside(o, far)) cut = 1;
+        }
+        if (!cut) {
+            n += 3;
+        } else {
+            PlatVtx t[3] UNINIT;
+            memcpy(t, to, sizeof(t));
+            n += mid_cut(t, 0, far, 0.0f, &tmp[n]);
+#ifdef N64RT_UCODE_NON
+            /* the part past the near plane, its depth at the plane (draw_triangle) */
+            if (!n64rt_no_flat_cut && (t[0].z < -t[0].w || t[1].z < -t[1].w || t[2].z < -t[2].w)) {
+                PlatVtx part[24] UNINIT;
+                float wn = r->st.persp_a > -1.0f ? -r->st.persp_b / (r->st.persp_a + 1.0f) : 0.0f;
+                int m = mid_cut(t, 1, 0, wn > 0.0f && wn < 1e6f ? wn * 0.01f : 0.001f, part);
+                if (m > 0) {
+                    PlatDrawState st = r->st;
+                    if (n > 0) plat_gfx_draw(&r->st, tmp, n);
+                    n = 0;
+                    st.at_near = 1;
+                    plat_gfx_draw(&st, part, m);
+                }
+            }
+#endif
+        }
+        if (n + 24 > BATCH_VERTS) {
+            plat_gfx_draw(&r->st, tmp, n);
+            n = 0;
+        }
+    }
+    if (n > 0) plat_gfx_draw(&r->st, tmp, n);
+}
+
 /* Draw the recorded frame k/of of the way from the previous one to it. */
+static unsigned int usMidDraw;
 static void ip_draw_mid(int k, int of) {
-    static PlatVtx tmp[BATCH_VERTS];
-    float f = (float)k / (float)of;
-    int i, j;
+    float f = ip.cut ? 1.0f : (float)k / (float)of;
+    int i;
+    unsigned int from = plat_time_us();
     for (i = 0; i < ip.nRecs; i++) {
         const IpRec *r = &ip.recs[i];
         switch (r->kind) {
-            case IP_VIEWPORT:
-                plat_gfx_viewport(r->a[0], r->a[1], r->a[2], r->a[3]);
-                break;
-            case IP_SCISSOR:
-                plat_gfx_scissor((int)r->a[0], (int)r->a[1], (int)r->a[2], (int)r->a[3]);
-                break;
-            default: {
-                int n = r->n > BATCH_VERTS ? BATCH_VERTS : r->n;
-                for (j = 0; j < n; j++) {
-                    const float *p = ip.rp[r->first + j];
-                    tmp[j] = ip.rv[r->first + j];
-                    if (p) {
-                        tmp[j].x = p[0] + (tmp[j].x - p[0]) * f;
-                        tmp[j].y = p[1] + (tmp[j].y - p[1]) * f;
-                        tmp[j].z = p[2] + (tmp[j].z - p[2]) * f;
-                        tmp[j].w = p[3] + (tmp[j].w - p[3]) * f;
-                    }
-                }
-                plat_gfx_draw(&r->st, tmp, n);
-                break;
-            }
+            case IP_VIEWPORT: plat_gfx_viewport(r->a[0], r->a[1], r->a[2], r->a[3]); break;
+            case IP_SCISSOR: plat_gfx_scissor((int)r->a[0], (int)r->a[1], (int)r->a[2], (int)r->a[3]); break;
+            default: mid_draw(r, f); break;
         }
     }
     /* Leave the GPU's viewport as the game's frame left it. */
     plat_gfx_viewport(ip.vp[0], ip.vp[1], ip.vp[2], ip.vp[3]);
     ip.pictures++;
+    usMidDraw += plat_time_us() - from;
 }
 
 
+/* The batch's triangles whole, for the in-between pictures: how many
+   vertices, from ip.rv[ip.nRv] on. */
+static int recCount;
+
 static void flush_batch(void) {
-    if (g.batchCount > 0) {
-        out_draw(&g.draw, g.batch, g.batchPrev, g.batchCount);
-        g.batchCount = 0;
+    if (g.batchCount > 0 || recCount > 0) {
+        out_draw(&g.draw, g.batch, g.batchCount, NULL, recCount);
+        g.batchCount = recCount = 0;
     }
 }
 
@@ -624,12 +1136,16 @@ static void mtx_identity(float m[4][4]) {
 }
 
 static void mtx_mul(float out[4][4], float a[4][4], float b[4][4]) {
-    float tmp[4][4];
+    float tmp[4][4] UNINIT;
     int i, j;
-    for (i = 0; i < 4; i++)
-        for (j = 0; j < 4; j++)
-            tmp[i][j] = a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j] + a[i][3] * b[3][j];
-    memcpy(out, tmp, sizeof(tmp));
+    if (out == b) { /* (out may be a: it is read a row at a time) */
+        memcpy(tmp, b, sizeof(tmp));
+        b = tmp;
+    }
+    for (i = 0; i < 4; i++) {
+        float a0 = a[i][0], a1 = a[i][1], a2 = a[i][2], a3 = a[i][3];
+        for (j = 0; j < 4; j++) out[i][j] = a0 * b[0][j] + a1 * b[1][j] + a2 * b[2][j] + a3 * b[3][j];
+    }
 }
 
 /* N64 fixed-point matrix: 16 signed integer halves then 16 fraction halves. */
@@ -650,7 +1166,7 @@ static void mtx_from_n64(float out[4][4], const void *src) {
 
 /* TMEM is 4 KB: 8192 texels of 4 bits, the most one load can hold. */
 #define MAX_TEXELS 16384
-#define TEX_CACHE_SIZE 1024 /* power of two */
+#define TEX_CACHE_SIZE 4096 /* power of two; as many as gfx_gx.c has slots for */
 #define TEX_KEEP_FRAMES 120
 
 typedef struct {
@@ -663,6 +1179,18 @@ static TexEntry texCache[TEX_CACHE_SIZE];
 static unsigned char texRgba[MAX_TEXELS * 4];
 
 static unsigned int hash_bytes(unsigned int h, const unsigned char *p, unsigned int n) {
+    /* A cache line at a time, the next but one on its way from memory. */
+    while (n >= 32) {
+        const unsigned int *w = (const unsigned int *)p;
+        int i;
+        __builtin_prefetch(p + 64);
+        for (i = 0; i < 8; i++) {
+            h = (h ^ w[i]) * 0x01000193u;
+            h ^= h >> 15;
+        }
+        p += 32;
+        n -= 32;
+    }
     while (n >= 4) {
         h = (h ^ (((unsigned int)p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3])) * 0x01000193u;
         h ^= h >> 15;
@@ -809,14 +1337,23 @@ static int combiner_uses_texel1(unsigned int hi, unsigned int lo, int twoCycle) 
             cb = (lo >> 24) & 0xF; aa = (lo >> 21) & 7; ac = (lo >> 18) & 7;
             cd = (lo >> 6) & 7; ab = (lo >> 3) & 7; ad = lo & 7;
         }
-        if (ca == 2 || cb == 2 || cc == 2 || cc == 9 || cd == 2 || aa == 2 || ab == 2 || ac == 2 || ad == 2) return 1;
-        /* The second cycle of two-cycle mode reads the next tile as TEXEL0
-           (see setup_tev in gfx_gx.c). */
-        if (twoCycle && cyc == 1 &&
-            (ca == 1 || cb == 1 || cc == 1 || cc == 8 || cd == 1 || aa == 1 || ab == 1 || ac == 1 || ad == 1))
+        /* The second cycle of two-cycle mode reads the next tile as TEXEL0,
+           and as TEXEL1 the first tile again (see setup_tev in gfx_gx.c):
+           Tony Hawk brightens its surfaces with that, and the next tile then
+           holds whatever was in it. */
+        if (twoCycle && cyc == 1) {
+            if (ca == 1 || cb == 1 || cc == 1 || cc == 8 || cd == 1 || aa == 1 || ab == 1 || ac == 1 || ad == 1) return 1;
+        } else if (ca == 2 || cb == 2 || cc == 2 || cc == 9 || cd == 2 || aa == 2 || ab == 2 || ac == 2 || ad == 2) {
             return 1;
+        }
     }
     return 0;
+}
+
+/* Whether it reads PRIM_LOD_FRAC (C only: 14 for the colour, 6 for alpha). */
+static int combiner_uses_prim_lod(unsigned int hi, unsigned int lo, int twoCycle) {
+    if (twoCycle && (((hi >> 15) & 0x1F) == 14 || ((hi >> 9) & 7) == 6)) return 1;
+    return (hi & 0x1F) == 14 || ((lo >> 18) & 7) == 6;
 }
 
 /* Texture coordinate scale of a tile shift (as for vertices below). */
@@ -861,6 +1398,10 @@ static int mip_combiner(unsigned int *hi, unsigned int *lo, int twoCycle) {
             l = (l & ~(7u << 12)) | (7u << 12);
             blend = 1;
         }
+        /* TEXEL1's alpha beside blended colours (a game's walls): the next
+           level's, or in detail mode the texture's rather than its grain's.
+           The blend of the levels' alphas is as near. */
+        if (blend && aa == 6 && ab == 7 && ac == 2 && ad == 7) h = (h & ~(7u << 9)) | (1u << 9);
     }
     /* What is left may not read TEXEL1, nor TEXEL0 in the second cycle of
        two (the next level there, not a blend the GPU can give). */
@@ -884,6 +1425,11 @@ static unsigned int lookup_texture(const Tile *tile, int *outW, int *outH) {
         evict_older(0);
         full = 0;
         id = lookup_texture_once(tile, outW, outH, &full);
+        if (id == 0 && full) {
+            /* Drawn without it: a white or flat-coloured shape. */
+            static int told;
+            if (!told++) plat_log("n64rt gfx: no room for a texture at frame %u", g.frame);
+        }
     }
     return id;
 }
@@ -898,12 +1444,11 @@ static unsigned int lookup_texture_once(const Tile *tile, int *outW, int *outH, 
         asIntensity.fmt = G_IM_FMT_I;
         tile = &asIntensity;
     }
-#ifdef N64RT_TLUT_ANY_FORMAT
     /* The other way round: with TLUT mode on, the RDP looks every 4- and
-       8-bit texel up in the palette, whatever the tile's format (Elmo's
-       Letter Adventure's menu labels are I4 tiles drawn so; read as
-       intensities they came out grey). Opt-in until every game has been
-       checked with it (PORTING.md). */
+       8-bit texel up in the palette, whatever the tile's format (I4 menu
+       labels in Elmo's Letter Adventure, RGBA-marked 4-bit pictures in
+       Banjo-Kazooie and Perfect Dark; read by their format they came out grey
+       or all but invisible). */
     else if (tile->fmt != G_IM_FMT_CI && tile->fmt != G_IM_FMT_YUV &&
              (tile->siz == G_IM_SIZ_4b || tile->siz == G_IM_SIZ_8b) &&
              ((g.otherModeH >> G_MDSFT_TEXTLUT) & 3) != 0) {
@@ -911,11 +1456,49 @@ static unsigned int lookup_texture_once(const Tile *tile, int *outW, int *outH, 
         asIntensity.fmt = G_IM_FMT_CI;
         tile = &asIntensity;
     }
-#endif
     TmemLoad found;
     const TmemLoad *load = find_load(tile, &found);
     int w = tile_extent(tile->lrs, tile->uls, tile->masks, tile->cms);
     int h = tile_extent(tile->lrt, tile->ult, tile->maskt, tile->cmt);
+    /* 16-bit texels with TLUT mode on: the RDP looks their high byte up in
+       the palette. One game draws its sea so, an 8-bit image through 16-bit
+       tiles; read as colours it was green instead of navy (2026-12-25).
+       Turned into an 8-bit image of those bytes. */
+    static unsigned char highBytes[4096];
+    Tile asIndex;
+    int byHighByte = tile->siz == G_IM_SIZ_16b && tile->fmt != G_IM_FMT_YUV && tile->line != 0 && g.tlutLoaded &&
+                     ((g.otherModeH >> G_MDSFT_TEXTLUT) & 3) != 0 && load->valid && !load->screen && w > 0 && h > 0 &&
+                     w * h <= (int)sizeof(highBytes);
+    if (byHighByte) {
+        unsigned int line = tile->line * 8, row = load->stride ? load->stride : line;
+        unsigned int end = (load->tmem + load->words - tile->tmem) * 8;
+        int s, t;
+        for (t = 0; t < h; t++)
+            for (s = 0; s < w; s++) {
+                /* A tile wider than its line runs on into the next row. Odd
+                   rows are read with the halves of each word swapped, and
+                   were loaded so unless the load had dxt 0. */
+                unsigned int in = (unsigned int)t * line + (unsigned int)s * 2, at;
+                unsigned int swap = ((unsigned int)t ^ (load->noSwap ? 0 : in / line)) & 1;
+                at = in ^ (swap << 2);
+                highBytes[t * w + s] = at < end ? load->addr[at / line * row + at % line] : 0;
+            }
+        asIndex = *tile;
+        asIndex.fmt = G_IM_FMT_CI;
+        asIndex.siz = G_IM_SIZ_8b;
+        asIndex.line = 1; /* not 0; the stride below is what counts */
+        tile = &asIndex;
+        found.addr = highBytes;
+        found.stride = (unsigned int)w;
+        found.noSwap = 0;
+        load = &found;
+        {
+            static int told;
+            if (!told++)
+                plat_log("n64rt gfx: 16-bit texels looked up in the palette by their high byte at frame %u (%d x %d)",
+                         g.frame, w, h);
+        }
+    }
     unsigned int rowBytes, stride, hash, slot, i, palBytes = 0;
     static unsigned char unswapped[4096 + 64];
     const unsigned char *src = load->addr;
@@ -1001,7 +1584,7 @@ static unsigned int lookup_texture_once(const Tile *tile, int *outW, int *outH, 
         unsigned int tlut = (g.otherModeH >> G_MDSFT_TEXTLUT) & 3;
         unsigned int m = (((unsigned int)load->addr >> 3) ^ ((unsigned int)pal >> 5) ^ (unsigned int)w ^
                           ((unsigned int)h << 3)) & 255;
-        if (memo[m].frame == g.frame + 1 && memo[m].addr == load->addr && memo[m].pal == pal &&
+        if (!byHighByte && memo[m].frame == g.frame + 1 && memo[m].addr == load->addr && memo[m].pal == pal &&
             memo[m].w == w && memo[m].h == h && memo[m].stride == stride && memo[m].rowBytes == rowBytes &&
             memo[m].palBytes == palBytes && memo[m].fmt == tile->fmt && memo[m].siz == tile->siz &&
             memo[m].noSwap == load->noSwap && memo[m].tlut == tlut &&
@@ -1029,7 +1612,9 @@ static unsigned int lookup_texture_once(const Tile *tile, int *outW, int *outH, 
             memo[m].tlut = tlut;
             memo[m].tlutSerial = g.tlutSerial;
             memo[m].hash = hash;
-            memo[m].frame = g.frame + 1; /* + 1: never matches the zeroed table */
+            /* + 1: never matches the zeroed table. 0: highBytes has other
+               bytes the next time. */
+            memo[m].frame = byHighByte ? 0 : g.frame + 1;
         }
     }
 
@@ -1119,27 +1704,36 @@ static void update_mvp(void) {
     if (g.mvpDirty) {
         mtx_mul(g.mvp, g.modelview[g.mvTop], g.projection);
         g.mvpDirty = 0;
+        if (++mvpSerial == 0) mvpSerial = 1;
     }
 }
 
+static unsigned int texSerial = 1; /* counts the draw states */
 static void update_draw_state(void) {
     PlatDrawState *d = &g.draw;
     unsigned int oml = g.otherModeL;
     unsigned int cycle = g.otherModeH & (3 << G_MDSFT_CYCLETYPE);
-    int zb = (g.geometryMode & G_ZBUFFER) != 0;
+    int zprim = (g.otherModeL & G_ZS_PRIM) != 0;
+    int zb = zprim || (g.geometryMode & G_ZBUFFER) != 0;
     /* Blender inputs of the cycle that blends with the framebuffer: the only
        cycle in one-cycle mode, the second in two-cycle mode (where the first
        typically mixes in fog). */
     int bshift = (cycle == G_CYC_2CYCLE) ? 0 : 2;
     unsigned int combineHi, combineLo; /* g's, or as mip_combiner rewrote them */
+    int detail;
     unsigned int bp = (oml >> (28 + bshift)) & 3, ba = (oml >> (24 + bshift)) & 3, bm = (oml >> (20 + bshift)) & 3,
                  bb = (oml >> (16 + bshift)) & 3;
 
     d->tex_id = 0;
     d->tex1_id = 0;
     d->tex_screen = 0;
+    /* Detail mode (G_TD_DETAIL with texture LOD on): the first tile is a
+       fine grain, blended over the texture only where that is drawn larger
+       than life; the texture itself starts at the next tile. Drawn as the
+       texture, the grain covered a level's walls. */
+    detail = g.texOn && !g.inTexRect && (g.otherModeH & G_TL_LOD) && (g.otherModeH & (3 << 17)) == (2 << 17);
     if (g.texOn) {
-        const Tile *tile = &g.tiles[g.texTile];
+        const Tile *tile = &g.tiles[(g.texTile + detail) & 7];
         int w = 0, h = 0;
         TmemLoad from;
         float sw, sh, sx0, sy0;
@@ -1172,8 +1766,8 @@ static void update_draw_state(void) {
 #ifndef N64RT_NO_MIPMAPS
     /* Mipmaps (mip_combiner), when the levels are the plain halving chain:
        sharpen and detail modes, and a shifted first level, are not done. */
-    if (d->tex_id != 0 && !d->tex_screen && !g.inTexRect && g.texLevel > 0 && (g.otherModeH & G_TL_LOD) &&
-        (g.otherModeH & (3 << 17)) == 0 /* G_MDSFT_TEXTDETAIL */ && g.texShiftS == 0 && g.texShiftT == 0) {
+    if (d->tex_id != 0 && !d->tex_screen && !g.inTexRect && (g.texLevel > 0 || detail) && (g.otherModeH & G_TL_LOD) &&
+        (detail || (g.otherModeH & (3 << 17)) == 0) /* G_MDSFT_TEXTDETAIL */ && g.texShiftS == 0 && g.texShiftT == 0) {
         unsigned int hi = combineHi, lo = combineLo;
         int how = mip_combiner(&hi, &lo, cycle == G_CYC_2CYCLE);
         if (how != 0) {
@@ -1181,7 +1775,7 @@ static void update_draw_state(void) {
             int n = 1, w0 = (int)g.texW, h0 = (int)g.texH;
             ids[0] = d->tex_id;
             while (n <= g.texLevel && n < 8) {
-                const Tile *t = &g.tiles[(g.texTile + n) & 7];
+                const Tile *t = &g.tiles[(g.texTile + detail + n) & 7];
                 int wl = 0, hl = 0, ew = w0 >> n, eh = h0 >> n;
                 unsigned int id;
                 if (t->shifts != n || t->shiftt != n || (ew < 1 && eh < 1)) break;
@@ -1189,11 +1783,38 @@ static void update_draw_state(void) {
                 if (id == 0 || wl != (ew < 1 ? 1 : ew) || hl != (eh < 1 ? 1 : eh)) break;
                 ids[n++] = id;
             }
-            if (n > 1) {
-                unsigned int mip = plat_gfx_tex_mip(ids, n);
+            if (detail) {
+                /* With no smaller level the texture is drawn as it is. */
+                combineHi = hi;
+                combineLo = lo;
+            }
+            if (n > 1 || detail) {
+                unsigned int mip = 0;
+                if (detail && how == 2) {
+                    const Tile *t0 = &g.tiles[g.texTile];
+                    int gw = 0, gh = 0;
+                    PlatGrain gr;
+                    memset(&gr, 0, sizeof(gr));
+                    gr.id = lookup_texture(t0, &gw, &gh);
+                    if (gr.id != 0) {
+                        float h = d->tex_linear ? 0.5f : 0.0f;
+                        float ks = shift_factor(t0->shifts), kt = shift_factor(t0->shiftt);
+                        gr.scale[0] = g.texW * ks / gw;
+                        gr.scale[1] = g.texH * kt / gh;
+                        gr.offset[0] = ((g.texOffS - h) * ks + h - t0->uls * 0.25f) / gw;
+                        gr.offset[1] = ((g.texOffT - h) * kt + h - t0->ult * 0.25f) / gh;
+                        gr.wrap_s = wrap_mode_for(t0->lrs, t0->uls, t0->masks, t0->cms);
+                        gr.wrap_t = wrap_mode_for(t0->lrt, t0->ult, t0->maskt, t0->cmt);
+                        gr.tex_wrap_s = d->wrap_s;
+                        gr.tex_wrap_t = d->wrap_t;
+                        gr.least = (g.primMinLod & 31) / 32.0f;
+                        mip = plat_gfx_tex_grain(ids, n, &gr);
+                    }
+                }
+                if (mip == 0 && n > 1) mip = plat_gfx_tex_mip(ids, n);
                 if (mip != 0) {
                     d->tex_id = mip;
-                    d->tex_mip = how == 2 ? n - 1 : -(n - 1);
+                    d->tex_mip = how == 2 ? 1 : -1;
                     combineHi = hi;
                     combineLo = lo;
                 }
@@ -1207,11 +1828,21 @@ static void update_draw_state(void) {
         }
     }
 #endif
-    if (d->tex_id != 0 && combiner_uses_texel1(combineHi, combineLo, cycle == G_CYC_2CYCLE)) {
+    if (d->tex_id != 0 && combiner_uses_texel1(combineHi, combineLo, cycle == G_CYC_2CYCLE) &&
+        (g.otherModeH & G_TL_LOD) && !(g.otherModeH & (2 << 17)) && (g.texLevel == 0 || g.inTexRect)) {
+        /* Texture LOD on with one level (a rectangle has no more, whatever
+           G_TEXTURE said): the RDP is always at the last level, and reads
+           that for TEXEL1 too, not the next tile (angrylion's tcoord.c). The
+           game never set the next tile up for this surface: Elmo's undersea
+           levels drew their seaweed and ground with whatever was in it.
+           Without a second texture the TEV reads the first for both. */
+        static int told;
+        if (!told++) plat_log("n64rt gfx: one texture level, read for TEXEL1 too, from frame %u", g.frame);
+    } else if (d->tex_id != 0 && combiner_uses_texel1(combineHi, combineLo, cycle == G_CYC_2CYCLE)) {
         /* TEXEL1 is the next tile (Dr. Mario 64's panels: colour from one
            texture, transparency from another). Both tiles share the
            primitive's S,T; each applies its own shift and origin. */
-        const Tile *tile1 = &g.tiles[(g.texTile + 1) & 7];
+        const Tile *tile1 = &g.tiles[(g.texTile + detail + 1) & 7];
         int w1 = 0, h1 = 0;
         unsigned int id1 = lookup_texture(tile1, &w1, &h1);
         if (id1 != 0) {
@@ -1241,11 +1872,30 @@ static void update_draw_state(void) {
     d->two_cycle = (cycle == G_CYC_2CYCLE);
     memcpy(d->prim, g.prim, 4);
     memcpy(d->env, g.env, 4);
+    d->prim_lod = combiner_uses_prim_lod(combineHi, combineLo, d->two_cycle) ? g.primLod : 0;
+    if (d->prim_lod) {
+        static int told;
+        if (!told++) plat_log("n64rt gfx: PRIM_LOD_FRAC %d in the combiner at frame %u", d->prim_lod, g.frame);
+    }
 
     d->z_test = zb && (oml & Z_CMP);
     d->z_write = zb && (oml & Z_UPD);
     d->z_decal = (oml & ZMODE_DEC) == ZMODE_DEC;
     d->zmark = PLAT_ZMARK_NONE;
+    /* G_ZS_PRIM: every pixel of the primitive, a rectangle's too, has the
+       depth G_SETPRIMDEPTH gave (smoke, dust and rain drawn as rectangles;
+       the clouds of Hot Wheels Turbo Racing). */
+    if (g.otherModeH & G_CK_KEY) {
+        static int told;
+        if (!told++) plat_log("n64rt gfx: not done: chroma key on at frame %u", g.frame);
+    }
+    d->z_fixed = zprim && (d->z_test || d->z_write) && g.vpScale[2] > 0.0f;
+    if (d->z_fixed) {
+        static int told;
+        float at = ((float)g.primDepth * (1.0f / 128.0f) - g.vpTrans[2]) / g.vpScale[2];
+        d->z_at = at < -1.0f ? -1.0f : at > 1.0f ? 1.0f : at;
+        if (!told++) plat_log("n64rt gfx: primitive depth %u at frame %u", g.primDepth, g.frame);
+    }
     if (g.inTexRect) {
         /* triangles only */
     } else if (g.zimgAddr && g.cimgAddr == g.zimgAddr) {
@@ -1322,10 +1972,25 @@ static void update_draw_state(void) {
         /* Texture-edge modes: coverage comes from alpha. */
         d->alpha_test = 1;
         d->alpha_ref = d->blend ? 8 : 128;
-    } else if (d->blend) {
+    } else if (d->blend && !d->z_write) {
         d->alpha_test = 1;
         d->alpha_ref = 1;
     }
+    /* A blended surface that writes depth does so where it is all clear, too:
+       Hybrid Heaven hides the part of a new fighter that has not come up yet
+       behind an invisible box (dropped until 2026-12-27). */
+#ifdef N64RT_SCREENSHOTS
+    if (d->blend && d->z_write && !d->alpha_test) {
+        static unsigned int seen[8];
+        static int n;
+        int i;
+        for (i = 0; i < n && seen[i] != oml; i++) {}
+        if (i == n && n < 8) {
+            seen[n++] = oml;
+            plat_log("n64rt gfx: frame %u: blended and writing depth, other mode %08x", g.frame, oml);
+        }
+    }
+#endif
 #ifdef N64RT_EDGE_BLEND
     /* Texture-edge modes: the texel's alpha is the pixel's coverage, which
        the N64 mixes with what is behind it on the way to the screen. Drawn
@@ -1374,11 +2039,66 @@ static void update_draw_state(void) {
     }
 
     g.stateDirty = 0;
+    if (++texSerial == 0) texSerial = 1;
 }
 
 /* ------------------------------------------------------------------ */
 /* Geometry                                                             */
 /* ------------------------------------------------------------------ */
+
+/* Where a vertex is, once for all the triangles that use it: which planes
+   of the view it is outside of, and what else they ask about it. The same
+   for the point half way from where it was in the last frame (VC_MID and
+   the first five shifted), worked out when first asked for (mid_code). */
+#define VC_LEFT 1
+#define VC_RIGHT 2
+#define VC_BELOW 4
+#define VC_ABOVE 8
+#define VC_FAR 16     /* past the far plane */
+#define VC_NEAR 32    /* before the near plane */
+#define VC_CUT 64     /* before it by more than a rounding error, or behind the eye */
+#define VC_GUARD 128  /* GUARD times the view away */
+#define VC_ODD 256    /* not a number, or infinite */
+#define VC_MID 0x8000
+#define VC_MID_SHIFT 16
+#define VC_VIEW (VC_LEFT | VC_RIGHT | VC_BELOW | VC_ABOVE | VC_FAR)
+static unsigned int vtx_code(const LoadedVtx *v) {
+    float x = v->x, y = v->y, z = v->z, w = v->w, k, d, aw;
+    unsigned int c = 0;
+    if (w > 0.0f && w <= 3.4028234e38f && __builtin_fabsf(x) <= w && __builtin_fabsf(y) <= w && __builtin_fabsf(z) <= w)
+        return 0;
+    if (!(__builtin_isfinite(x) && __builtin_isfinite(y) && __builtin_isfinite(z) && __builtin_isfinite(w)))
+        return VC_ODD;
+    if (x < -w) c |= VC_LEFT;
+    if (x > w) c |= VC_RIGHT;
+    if (y < -w) c |= VC_BELOW;
+    if (y > w) c |= VC_ABOVE;
+    if (z > w) c |= VC_FAR;
+    if (z < -w) c |= VC_NEAR;
+    d = z + w;
+    aw = w < 0.0f ? -w : w;
+    if (d < -0.001f * aw || w <= 0.0f) c |= VC_CUT;
+    k = GUARD * w;
+    if (x < -k || x > k || y < -k || y > k) c |= VC_GUARD;
+    return c;
+}
+/* Its place, or its last one, was changed after loading. */
+static void vtx_moved(LoadedVtx *v) { v->code = vtx_code(v); }
+
+static unsigned int mid_code(LoadedVtx *v) {
+    if (!(v->code & VC_MID)) {
+        const float *p = v->prev;
+        float x = v->x + p[0], y = v->y + p[1], z = v->z + p[2], w = v->w + p[3];
+        unsigned int c = 0;
+        if (x < -w) c |= VC_LEFT;
+        if (x > w) c |= VC_RIGHT;
+        if (y < -w) c |= VC_BELOW;
+        if (y > w) c |= VC_ABOVE;
+        if (z > w) c |= VC_FAR;
+        v->code |= VC_MID | c << VC_MID_SHIFT;
+    }
+    return v->code >> VC_MID_SHIFT;
+}
 
 static void update_lights(void) {
     int i;
@@ -1429,30 +2149,101 @@ static int traceThis; /* debug: this display list is being logged */
 static unsigned int bigTriVtxCmd; /* debug: the last vertex load's command address */
 #endif
 
-static void load_vertices(const Vtx *src, int n, int v0, unsigned int cmdAddr) {
+/* sqrtf(x * x + y * y + z * z) of a normal's bytes, remembered: the C
+   library works it out bit by bit, and normals are nearly all 127 long. */
+static float normal_length(int x, int y, int z) {
+    static struct {
+        int of;
+        float len;
+    } known[256];
+    int n = x * x + y * y + z * z, k = n & 255;
+    if (known[k].of != n) {
+        known[k].len = sqrtf((float)n);
+        known[k].of = n;
+    }
+    return known[k].len;
+}
+
+/* Where n vertices are in the view and in their texture: (x y z 1) times the
+   matrix, and s, t times the texture scale. Two numbers at a time (paired
+   singles), in the order the C expressions x * m[0][k] + y * m[1][k] +
+   z * m[2][k] + m[3][k] have, so the results are the same to the bit. */
+static void transform_vertices(const Vtx *src, LoadedVtx *o, int n, float m[4][4], const float *scale) {
+    const char *in = (const char *)src;
+    char *out = (char *)o;
+    __asm__ volatile(
+        "mtctr   %[n]\n"
+        "lis     0,7\n" /* quantization register 7: 16-bit integers */
+        "mtspr   919,0\n"
+        "isync\n"
+        "psq_l   0,0(%[m]),0,0\n"
+        "psq_l   1,8(%[m]),0,0\n"
+        "psq_l   2,16(%[m]),0,0\n"
+        "psq_l   3,24(%[m]),0,0\n"
+        "psq_l   4,32(%[m]),0,0\n"
+        "psq_l   5,40(%[m]),0,0\n"
+        "psq_l   6,48(%[m]),0,0\n"
+        "psq_l   7,56(%[m]),0,0\n"
+        "psq_l   8,0(%[scale]),0,0\n"
+        "1:\n"
+        "dcbt    %[ahead],%[in]\n"
+        "psq_l   9,0(%[in]),0,7\n"  /* x y */
+        "psq_l   10,4(%[in]),1,7\n" /* z */
+        "psq_l   13,8(%[in]),0,7\n" /* s t */
+        "ps_muls0 11,0,9\n"
+        "ps_muls0 12,1,9\n"
+        "ps_mul  13,13,8\n"
+        "addi    %[in],%[in],16\n"
+        "psq_st  13,16(%[out]),0,0\n"
+        "ps_muls1 13,2,9\n"
+        "ps_muls1 9,3,9\n"
+        "ps_add  11,11,13\n"
+        "ps_muls0 13,4,10\n"
+        "ps_add  12,12,9\n"
+        "ps_muls0 9,5,10\n"
+        "ps_add  11,11,13\n"
+        "ps_add  12,12,9\n"
+        "ps_add  11,11,6\n"
+        "ps_add  12,12,7\n"
+        "psq_st  11,0(%[out]),0,0\n"
+        "psq_st  12,8(%[out]),0,0\n"
+        "addi    %[out],%[out],%[size]\n"
+        "bdnz    1b\n"
+        "li      0,0\n"
+        "mtspr   919,0\n"
+        : [in] "+b"(in), [out] "+b"(out)
+        : [n] "r"(n), [m] "b"(m), [scale] "b"(scale), [ahead] "b"(64), [size] "i"((int)sizeof(LoadedVtx))
+        : "r0", "ctr", "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7", "fr8", "fr9", "fr10", "fr11", "fr12",
+          "fr13", "memory");
+}
+
+/* dataAddr: where the game has them (src may be a copy unpacked from there;
+   by the copy's address every load looked like the same one, and Diddy Kong
+   Racing's sky was matched with its neighbours in the in-between pictures) */
+static void load_vertices(const Vtx *src, int n, int v0, unsigned int cmdAddr, unsigned int dataAddr) {
     int i;
     float (*m)[4];
 #ifdef N64RT_BIG_TRI_LOG
     bigTriVtxCmd = cmdAddr;
 #endif
 
+    float scale[2];
+
     update_mvp();
     m = g.mvp;
     if ((g.geometryMode & (G_LIGHTING | G_TEXTURE_GEN)) && g.lightsDirty) update_lights();
+    scale[0] = g.texScaleS;
+    scale[1] = g.texScaleT;
+    if (n > MAX_VERTS - v0) n = MAX_VERTS - v0;
+    if (n > 0) transform_vertices(src, &g.verts[v0], n, m, scale);
 
-    for (i = 0; i < n && v0 + i < MAX_VERTS; i++) {
+    for (i = 0; i < n; i++) {
         const Vtx_t *v = &src[i].v;
         LoadedVtx *o = &g.verts[v0 + i];
-        float x = v->ob[0], y = v->ob[1], z = v->ob[2];
-
-        o->x = x * m[0][0] + y * m[1][0] + z * m[2][0] + m[3][0];
-        o->y = x * m[0][1] + y * m[1][1] + z * m[2][1] + m[3][1];
-        o->z = x * m[0][2] + y * m[1][2] + z * m[2][2] + m[3][2];
-        o->w = x * m[0][3] + y * m[1][3] + z * m[2][3] + m[3][3];
 
         o->prev = NULL;
-        o->s = v->tc[0] * g.texScaleS;
-        o->t = v->tc[1] * g.texScaleT;
+        o->code = vtx_code(o);
+        o->made = 0;
         if ((g.geometryMode & (G_LIGHTING | G_TEXTURE_GEN)) == (G_LIGHTING | G_TEXTURE_GEN)) {
             /* Environment mapping: the texture coordinates come from the
                normal's direction against the look-at vectors, as the
@@ -1461,7 +2252,7 @@ static void load_vertices(const Vtx *src, int n, int v0, unsigned int cmdAddr) {
                by gSPTexture like given coordinates. (Perfect Dark's guns.) */
             const Vtx_tn *vn = &src[i].n;
             float nx = vn->n[0], ny = vn->n[1], nz = vn->n[2];
-            float len = sqrtf(nx * nx + ny * ny + nz * nz), dx, dy;
+            float len = normal_length(vn->n[0], vn->n[1], vn->n[2]), dx, dy;
             if (len > 0.0f) {
                 nx /= len;
                 ny /= len;
@@ -1521,7 +2312,7 @@ static void load_vertices(const Vtx *src, int n, int v0, unsigned int cmdAddr) {
             o->a = o->w <= 0.0f || f <= 0.0f ? 0 : f >= 255.0f ? 255 : (unsigned char)f;
         }
     }
-    if (ip.on) ip_load(cmdAddr, src, v0, i);
+    if (ip.on) ip_load(cmdAddr, dataAddr, src, v0, i);
 #ifdef N64RT_DL_TRACE
     if (traceThis && n > 0)
         plat_log("VTX @%08x n %d first ob %d %d %d clip %.1f %.1f %.1f %.1f", cmdAddr, n, src[0].v.ob[0], src[0].v.ob[1],
@@ -1529,9 +2320,30 @@ static void load_vertices(const Vtx *src, int n, int v0, unsigned int cmdAddr) {
 #endif
 }
 
-static void emit_vertex(const LoadedVtx *v) {
-    PlatVtx *o = &g.batch[g.batchCount];
-    g.batchPrev[g.batchCount++] = v->prev;
+static void make_texcoords(LoadedVtx *v) {
+    float s = v->s * (1.0f / 32.0f), t = v->t * (1.0f / 32.0f);
+    /* With texture perspective correction off, triangle texture
+       coordinates count half as much (Dr. Mario 64's menu mascot,
+       drawn this way, matches the original only so). */
+    if ((g.otherModeH & (1 << G_MDSFT_TEXTPERSP)) == 0) {
+        s *= 0.5f;
+        t *= 0.5f;
+    }
+    if (g.texShiftS) s = (g.texShiftS <= 10) ? s / (float)(1 << g.texShiftS) : s * (float)(1 << (16 - g.texShiftS));
+    if (g.texShiftT) t = (g.texShiftT <= 10) ? t / (float)(1 << g.texShiftT) : t * (float)(1 << (16 - g.texShiftT));
+    /* The N64 puts texel centres on whole coordinates; GX puts them half a
+       texel in. Without this, filtered textures are shifted by half a
+       texel and their edges pick up the neighbouring or wrapped texels. */
+    if (g.draw.tex_linear) {
+        s += 0.5f;
+        t += 0.5f;
+    }
+    v->ms = (s - g.texOffS) / g.texW;
+    v->mt = (t - g.texOffT) / g.texH;
+    v->made = texSerial;
+}
+
+static void make_vertex(PlatVtx *o, const LoadedVtx *v) {
     o->x = v->x;
     o->y = v->y;
     o->z = v->z;
@@ -1544,33 +2356,80 @@ static void emit_vertex(const LoadedVtx *v) {
         float lim = v->w * 0.9999f;
         if (o->z < -lim) o->z = -lim;
     }
-    o->r = v->r;
-    o->g = v->g;
-    o->b = v->b;
-    o->a = v->a;
+    *(unsigned int *)&o->r = *(const unsigned int *)&v->r; /* and g, b, a */
     if (g.draw.tex_id != 0) {
-        float s = v->s * (1.0f / 32.0f), t = v->t * (1.0f / 32.0f);
-        /* With texture perspective correction off, triangle texture
-           coordinates count half as much (Dr. Mario 64's menu mascot,
-           drawn this way, matches the original only so). */
-        if ((g.otherModeH & (1 << G_MDSFT_TEXTPERSP)) == 0) {
-            s *= 0.5f;
-            t *= 0.5f;
-        }
-        if (g.texShiftS) s = (g.texShiftS <= 10) ? s / (float)(1 << g.texShiftS) : s * (float)(1 << (16 - g.texShiftS));
-        if (g.texShiftT) t = (g.texShiftT <= 10) ? t / (float)(1 << g.texShiftT) : t * (float)(1 << (16 - g.texShiftT));
-        /* The N64 puts texel centres on whole coordinates; GX puts them half a
-           texel in. Without this, filtered textures are shifted by half a
-           texel and their edges pick up the neighbouring or wrapped texels. */
-        if (g.draw.tex_linear) {
-            s += 0.5f;
-            t += 0.5f;
-        }
-        o->s = (s - g.texOffS) / g.texW;
-        o->t = (t - g.texOffT) / g.texH;
+        /* Once for all the triangles that share it: two divisions. */
+        if (v->made != texSerial) make_texcoords((LoadedVtx *)v);
+        o->s = v->ms;
+        o->t = v->mt;
     } else {
         o->s = 0.0f;
         o->t = 0.0f;
+    }
+}
+
+static void emit_vertex(const LoadedVtx *v) { make_vertex(&g.batch[g.batchCount++], v); }
+
+/* A triangle for the in-between pictures. A corner that was not found in
+   the last frame moves with the others. */
+static void rec_triangle(const LoadedVtx *a, const LoadedVtx *b, const LoadedVtx *c) {
+    const LoadedVtx *v[3];
+    int i, j, known = 0;
+    IpVtx *o;
+    if (recCount + 3 > BATCH_VERTS) flush_batch();
+    if (ip.nRv + recCount + 3 > IP_RVTX) ip_overflow();
+    if (!ip.on) {
+        recCount = 0;
+        return;
+    }
+    o = &ip.rv[ip.nRv + recCount];
+    recCount += 3;
+    v[0] = a, v[1] = b, v[2] = c;
+    for (i = 0; i < 3; i++) known += v[i]->prev != NULL;
+    for (i = 0; i < 3; i++) {
+        const float *p = v[i]->prev;
+        if (p == NULL && known > 0) {
+            IpFrame *fr = &ip.fr[ip.cur];
+            if (fr->nPos < IP_POS) {
+                float *o = fr->pos[fr->nPos++], k = 1.0f / known;
+                o[0] = v[i]->x, o[1] = v[i]->y, o[2] = v[i]->z, o[3] = v[i]->w;
+                for (j = 0; j < 3; j++)
+                    if (v[j]->prev != NULL) {
+                        o[0] += (v[j]->prev[0] - v[j]->x) * k;
+                        o[1] += (v[j]->prev[1] - v[j]->y) * k;
+                        o[2] += (v[j]->prev[2] - v[j]->z) * k;
+                        o[3] += (v[j]->prev[3] - v[j]->w) * k;
+                    }
+                p = o;
+            }
+        }
+        LINE_ZERO(&o[i]);
+        make_vertex(&o[i].v, v[i]);
+        o[i].prev = p;
+    }
+}
+
+/* A triangle out of view now that was in view half way from the last frame
+   (the edges of a turning view), facing the right way there. */
+static int mid_in_view(const LoadedVtx *a, const LoadedVtx *b, const LoadedVtx *c) {
+    const LoadedVtx *v[3];
+    float m[3][4] UNINIT, det;
+    int i;
+    if (a->prev == NULL || b->prev == NULL || c->prev == NULL) return 0;
+    if (mid_code((LoadedVtx *)a) & mid_code((LoadedVtx *)b) & mid_code((LoadedVtx *)c) & VC_VIEW) return 0;
+    if ((g.geometryMode & G_CULL_BOTH) == 0) return 1;
+    if ((g.geometryMode & G_CULL_BOTH) == G_CULL_BOTH) return 0;
+    v[0] = a, v[1] = b, v[2] = c;
+    for (i = 0; i < 3; i++) {
+        m[i][0] = v[i]->x + v[i]->prev[0];
+        m[i][1] = v[i]->y + v[i]->prev[1];
+        m[i][3] = v[i]->w + v[i]->prev[3];
+    }
+    det = m[0][0] * (m[1][1] * m[2][3] - m[2][1] * m[1][3]) - m[1][0] * (m[0][1] * m[2][3] - m[2][1] * m[0][3]) +
+          m[2][0] * (m[0][1] * m[1][3] - m[1][1] * m[0][3]);
+    switch (g.geometryMode & G_CULL_BOTH) {
+        case G_CULL_FRONT: return det < 0.0f;
+        default: return det > 0.0f;
     }
 }
 
@@ -1586,6 +2445,7 @@ static void lerp_vtx(LoadedVtx *o, const LoadedVtx *p, const LoadedVtx *q, float
     o->b = (unsigned char)(p->b + (q->b - p->b) * t + 0.5f);
     o->a = (unsigned char)(p->a + (q->a - p->a) * t + 0.5f);
     o->prev = NULL;
+    o->made = 0;
 }
 
 /* Clipping in software. A triangle that crosses the near plane is cut
@@ -1601,7 +2461,6 @@ static void lerp_vtx(LoadedVtx *o, const LoadedVtx *p, const LoadedVtx *q, float
    ground: Wii only). Neighbouring triangles run along a shared edge in
    opposite directions, so each cut is worked out from the edge's inside end
    whichever way the triangle runs. */
-#define GUARD 2.0f
 static float eyeW; /* the smallest w drawn past the near plane (clip_and_emit's near 2) */
 static float clip_dist(const LoadedVtx *v, int plane) {
     switch (plane) {
@@ -1615,13 +2474,8 @@ static float clip_dist(const LoadedVtx *v, int plane) {
     }
 }
 
-static int beyond_guard(const LoadedVtx *v) {
-    float k = GUARD * v->w;
-    return v->x < -k || v->x > k || v->y < -k || v->y > k;
-}
-
 static void clip_and_emit(const LoadedVtx *a, const LoadedVtx *b, const LoadedVtx *c, int near, int far) {
-    LoadedVtx buf[2][10];
+    LoadedVtx buf[2][10] UNINIT;
     int n = 3, i, plane, cur = 0;
     buf[0][0] = *a;
     buf[0][1] = *b;
@@ -1630,7 +2484,7 @@ static void clip_and_emit(const LoadedVtx *a, const LoadedVtx *b, const LoadedVt
         const LoadedVtx *in = buf[cur];
         LoadedVtx *out = buf[cur ^ 1];
         int m = 0, outside = 0;
-        float d[10];
+        float d[10] UNINIT;
         /* near 2: the part past the near plane instead (its other side), as
            far as the eye */
         int flip = plane == 0 && near == 2;
@@ -1662,11 +2516,6 @@ static void clip_and_emit(const LoadedVtx *a, const LoadedVtx *b, const LoadedVt
         emit_vertex(&buf[cur][i]);
         emit_vertex(&buf[cur][i + 1]);
     }
-}
-
-static int past_near(const LoadedVtx *v) {
-    float d = v->z + v->w, aw = v->w < 0.0f ? -v->w : v->w;
-    return d < -0.001f * aw || v->w <= 0.0f;
 }
 
 #ifdef N64RT_SMALL_TARGETS
@@ -1770,8 +2619,55 @@ int n64rt_no_flat_cut;
 
 static int drawingLine; /* draw_line's own two triangles */
 
+/* How far a decal may be from the surface it lies on, as the N64 has it:
+   by the change of the triangle's depth from a pixel to the next (|dz/dx| +
+   |dz/dy|, the RDP's delta z), the next power of two up, and more in the
+   nearer part of the depth range, where the stored depth is finer
+   (angrylion's zbuffer.c; the surface's own delta z, which counts too, is
+   taken as the decal's: they lie on each other). The result is 1 + the
+   power, in steps of 2^-14 of z/w (plat.h, z_decal). A fixed distance
+   (0.004, until 2026-12-27) was 16 times that on a wall seen from the front:
+   Hybrid Heaven's light on the wall was drawn over the ladder before it. */
+#define DECAL_MAX 9
+extern const int n64rt_decals_both_sides __attribute__((weak)); /* gfx_gx.c */
+static int decal_reach(const LoadedVtx *a, const LoadedVtx *b, const LoadedVtx *c) {
+    /* z = A x + B y + C w through the three corners, also for a corner
+       behind the eye. */
+    float ma = b->y * c->w - c->y * b->w, mb = a->y * c->w - c->y * a->w, mc = a->y * b->w - b->y * a->w;
+    float det = a->x * ma - b->x * mb + c->x * mc, dx, dy, units, near;
+    int n, k = 0, least;
+    if (!(__builtin_fabsf(det) > 1e-12f)) return g.draw.z_decal;
+    dx = (a->z * ma - b->z * mb + c->z * mc) / det;
+    dy = (a->x * (b->z * c->w - c->z * b->w) - b->x * (a->z * c->w - c->z * a->w) +
+          c->x * (a->z * b->w - b->z * a->w)) / det;
+    units = (__builtin_fabsf(dx) * (2.0f / SCREEN_W) + __builtin_fabsf(dy) * (2.0f / SCREEN_H)) * 16384.0f;
+    near = a->w > 0.0f && b->w > 0.0f && c->w > 0.0f ? a->z / a->w : -1.0f;
+    if (near > -1.0f && b->z < near * b->w) near = b->z / b->w;
+    if (near > -1.0f && c->z < near * c->w) near = c->z / c->w;
+    if (&n64rt_decals_both_sides && n64rt_decals_both_sides && near > -1.0f) {
+        /* These games' decals also stand off the surface they mark, and a
+           reach too far shows: the middle corner's depth, not the nearest's,
+           which can be far outside the picture (Hybrid Heaven's box in the
+           VS menu: a line across all of it, where the N64 draws the part at
+           the figure). */
+        float za = a->z / a->w, zb = b->z / b->w, zc = c->z / c->w;
+        float low = za < zb ? za : zb, high = za < zb ? zb : za;
+        near = zc < low ? low : zc > high ? high : zc;
+    }
+    least = near < 0.0f ? 4 : near < 0.5f ? 3 : near < 0.75f ? 2 : 0;
+    n = units < 32768.0f ? (int)units : 32768;
+    if (least > 0) n *= 2;
+    while (n > 0) {
+        n >>= 1;
+        k++;
+    }
+    if (k < least) k = least;
+    return 1 + (k < DECAL_MAX ? k : DECAL_MAX);
+}
+
 static void draw_triangle(int i0, int i1, int i2) {
     const LoadedVtx *a, *b, *c;
+    unsigned int any, all; /* what is true of a corner, of every corner */
     int far;
     if (i0 >= MAX_VERTS || i1 >= MAX_VERTS || i2 >= MAX_VERTS) return;
     a = &g.verts[i0];
@@ -1784,10 +2680,9 @@ static void draw_triangle(int i0, int i1, int i2) {
        to the GPU, which Dolphin's renderers quietly drop but the Wii's own
        draws as a huge triangle across the screen. The RSP's fixed point
        never makes one. Dropped. */
-    if (!(__builtin_isfinite(a->x) && __builtin_isfinite(a->y) && __builtin_isfinite(a->z) &&
-          __builtin_isfinite(a->w) && __builtin_isfinite(b->x) && __builtin_isfinite(b->y) &&
-          __builtin_isfinite(b->z) && __builtin_isfinite(b->w) && __builtin_isfinite(c->x) &&
-          __builtin_isfinite(c->y) && __builtin_isfinite(c->z) && __builtin_isfinite(c->w))) {
+    any = a->code | b->code | c->code;
+    all = a->code & b->code & c->code;
+    if (any & VC_ODD) {
         static unsigned int told;
         stats.nonFinite++;
         if (told < 20) {
@@ -1802,10 +2697,12 @@ static void draw_triangle(int i0, int i1, int i2) {
        plane: the microcode rejects a triangle wholly past it, but draws one
        that only crosses it, with depth saturated (the GX side keeps room for
        that part). */
-    if ((a->x < -a->w && b->x < -b->w && c->x < -c->w) || (a->x > a->w && b->x > b->w && c->x > c->w) ||
-        (a->y < -a->w && b->y < -b->w && c->y < -c->w) || (a->y > a->w && b->y > b->w && c->y > c->w) ||
-        (a->z > a->w && b->z > b->w && c->z > c->w)) {
+    if (all & VC_VIEW) {
         stats.clipped++;
+        if (ip.on && ip.prevOk && g.cimgWidth > 64 && mid_in_view(a, b, c)) {
+            if (g.stateDirty) update_draw_state();
+            rec_triangle(a, b, c);
+        }
         return;
     }
 
@@ -1858,6 +2755,13 @@ static void draw_triangle(int i0, int i1, int i2) {
     }
 #endif
     if (g.stateDirty) update_draw_state();
+    if (g.draw.z_decal && !g.draw.ortho && !g.draw.z_fixed) {
+        int reach = decal_reach(a, b, c);
+        if (reach != g.draw.z_decal) {
+            flush_batch();
+            g.draw.z_decal = reach;
+        }
+    }
     stats.drawn++;
 #ifdef N64RT_BIG_TRI_LOG
     /* Debug (Perfect Dark's stray triangles, Wii only): from the test
@@ -1890,24 +2794,25 @@ static void draw_triangle(int i0, int i1, int i2) {
         }
     }
 #endif
-    if (a->z < -a->w || b->z < -b->w || c->z < -c->w) stats.pastNear++;
-    if (a->z > a->w || b->z > b->w || c->z > c->w) stats.pastFar++;
+    if (any & VC_NEAR) stats.pastNear++;
+    if (any & VC_FAR) stats.pastFar++;
     /* Fast3D cuts triangles at the far plane: Pilotwings 64's sea ends
        there, and from high up all of it in view lies past it (the sky shows
        instead). F3DEX2 does not: depth saturates there (Snowboard Kids 2,
        Harvest Moon 64), so the GX side keeps room past it. */
-    far = g.fast3d && !g.draw.ortho && (a->z > a->w || b->z > b->w || c->z > c->w);
+    far = g.fast3d && !g.draw.ortho && (any & VC_FAR);
     if (g.texOn && g.draw.tex_id == 0) stats.texMissing++;
     /* Triangles into a small image in other memory (a texture the game
        renders, 32 x 32 say) would land on the screen's
        corner: the GPU draws into the one picture. Left out. */
     if (g.cimgWidth <= 64 && shownFb[1] != 0 && !is_shown_fb(g.cimgAddr)) return;
+    if (ip.on) rec_triangle(a, b, c);
     /* Not for flat (orthographic) draws, nor what is only a rounding error
        past the plane: Perfect Dark draws its menu pieces on the near plane,
        and cut there they vanished (the menu background's blur). */
 /* N64RT_NO_NEAR_CLIP (debug): leave the cutting to the GPU, to compare. */
 #ifndef N64RT_NO_NEAR_CLIP
-    if (!g.draw.ortho && (past_near(a) || past_near(b) || past_near(c))) {
+    if (!g.draw.ortho && (any & VC_CUT)) {
 #else
     if (0) {
 #endif
@@ -1942,7 +2847,7 @@ static void draw_triangle(int i0, int i1, int i2) {
         clip_and_emit(a, b, c, 1, far);
         return;
     }
-    if (!g.draw.ortho && (far || beyond_guard(a) || beyond_guard(b) || beyond_guard(c))) {
+    if (!g.draw.ortho && (far || (any & VC_GUARD))) {
         clip_and_emit(a, b, c, 0, far);
         return;
     }
@@ -1986,7 +2891,7 @@ static void depth_clear(int ulx, int uly, int lrx, int lry) {
     st.zmark = PLAT_ZFAR;
     st.ortho = 1;
     out_viewport(0, 0, SCREEN_W, SCREEN_H);
-    out_draw(&st, q, NULL, 6);
+    out_draw(&st, q, 6, q, 6);
     out_viewport(g.vpTrans[0] - g.vpScale[0], g.vpTrans[1] - g.vpScale[1], g.vpScale[0] * 2.0f, g.vpScale[1] * 2.0f);
     depthWritten = 0;
 }
@@ -2074,14 +2979,14 @@ static void fill_rect(int ulx, int uly, int lrx, int lry) {
         update_draw_state();
         g.texOn = savedTexOn;
         g.stateDirty = 1;
-        g.draw.z_test = g.draw.z_write = g.draw.z_decal = 0;
+        if (!g.draw.z_fixed) g.draw.z_test = g.draw.z_write = g.draw.z_decal = 0;
         g.draw.fog = 0;
     }
     g.draw.zmark = PLAT_ZMARK_NONE;
     g.draw.ortho = 1;
 
     out_viewport(0, 0, SCREEN_W, SCREEN_H);
-    out_draw(&g.draw, q, NULL, 6);
+    out_draw(&g.draw, q, 6, q, 6);
     out_viewport(g.vpTrans[0] - g.vpScale[0], g.vpTrans[1] - g.vpScale[1], g.vpScale[0] * 2.0f,
                       g.vpScale[1] * 2.0f);
 
@@ -2110,7 +3015,7 @@ static float rdp_attr(const unsigned int *w, int wi, int wf, int k) {
 
 static void rdp_triangle(const unsigned int *w) {
     enum { N = 8 };
-    static PlatVtx q[3 * 3 * N * N];
+    static PlatVtx q[4 * 3 * N * N];
     int type = (w[0] >> 24) & 0x3F, shade = type & 4, tex = type & 2, i, j, f, n = 0;
     int tile = (w[0] >> 16) & 7;
     float yl = (float)(((int)(w[0] << 18)) >> 18) * 0.25f;
@@ -2120,19 +3025,29 @@ static void rdp_triangle(const unsigned int *w) {
     float xh = (int)w[4] * (1.0f / 65536.0f), dxhdy = (int)w[5] * (1.0f / 65536.0f);
     float xm = (int)w[6] * (1.0f / 65536.0f), dxmdy = (int)w[7] * (1.0f / 65536.0f);
     const unsigned int *sh = w + 8, *tx = w + 8 + (shade ? 16 : 0);
-    float px[5], py[5], c[8], dcdx[8], dcde[8];
+    /* The major edge, M and all the start values are given for the top of the
+       scanline yh is in (the walker starts there), not for yh itself; only xl
+       is at its vertex. Taken at yh, a nearly level edge (hundreds of pixels
+       a line: a sky's horizon) was that much of a line off sideways, and one
+       player's sky covered part of another's view (2026-12-25). */
+    float y0 = __builtin_floorf(yh);
+    float trap[2][4], c[8], dcdx[8], dcde[8];
     PlatDrawState saved;
     int savedTexOn = g.texOn, savedTile = g.texTile, fill;
     unsigned char rgba[4] = { 0, 0, 0, 0 };
 
     if (yl <= yh) return;
-    /* The outline: the major edge H from the top to the bottom, the other
-       side M then L. */
-    px[0] = xh;                       py[0] = yh;
-    px[1] = xm;                       py[1] = yh;
-    px[2] = xl;                       py[2] = ym;
-    px[3] = xl + dxldy * (yl - ym);   py[3] = yl;
-    px[4] = xh + dxhdy * (yl - yh);   py[4] = yl;
+    /* The outline as the RDP fills it, line by line between two edges: the
+       major edge H and M from the top to ym, H and L from there to the
+       bottom. Two trapezoids, two triangles each: a fan from the top corner
+       filled a wedge outside the shape where L is nearly level: at up to
+       1878 pixels a line it ends far off sideways within a quarter line. */
+    if (ym < yh) ym = yh;
+    if (ym > yl) ym = yl;
+    trap[0][0] = xh + dxhdy * (yh - y0), trap[0][1] = xm + dxmdy * (yh - y0);
+    trap[0][2] = xh + dxhdy * (ym - y0), trap[0][3] = xm + dxmdy * (ym - y0);
+    trap[1][0] = trap[0][2], trap[1][1] = xl;
+    trap[1][2] = xh + dxhdy * (yl - y0), trap[1][3] = xl + dxldy * (yl - ym);
     for (i = 0; i < 4; i++) {
         c[i] = shade ? rdp_attr(sh, 0, 4, i) : 0.0f;
         dcdx[i] = shade ? rdp_attr(sh, 2, 6, i) : 0.0f;
@@ -2163,9 +3078,13 @@ static void rdp_triangle(const unsigned int *w) {
     g.draw.zmark = PLAT_ZMARK_NONE;
     g.draw.ortho = 1;
 
-    /* Three triangles of the outline (some may be empty), each a grid. */
-    for (f = 0; f < 3; f++) {
-        float ax = px[0], ay = py[0], bx = px[f + 1], by = py[f + 1], cx = px[f + 2], cy = py[f + 2];
+    /* The four triangles, each a grid. */
+    for (f = 0; f < 4; f++) {
+        const float *t = trap[f >> 1];
+        float top = f < 2 ? yh : ym, bottom = f < 2 ? ym : yl;
+        float ax = t[0], ay = top, bx = (f & 1) ? t[3] : t[1], by = (f & 1) ? bottom : top;
+        float cx = (f & 1) ? t[2] : t[3], cy = bottom;
+        if (bottom <= top) continue;
         for (i = 0; i < N; i++)
             for (j = 0; j < N - i; j++) {
                 int tri, nt = (i + j < N - 1) ? 2 : 1;
@@ -2176,7 +3095,7 @@ static void rdp_triangle(const unsigned int *w) {
                     for (k = 0; k < 3; k++) {
                         float u = (float)(i + ui[tri][k]) / N, v = (float)(j + vi[tri][k]) / N;
                         float x = ax + (bx - ax) * u + (cx - ax) * v, y = ay + (by - ay) * u + (cy - ay) * v;
-                        float a[8], dx = x - (xh + dxhdy * (y - yh)), dy = y - yh;
+                        float a[8], dx = x - (xh + dxhdy * (y - y0)), dy = y - y0;
                         PlatVtx *o = &q[n++];
                         int m;
                         for (m = 0; m < 8; m++) a[m] = c[m] + dcde[m] * dy + dcdx[m] * dx;
@@ -2221,7 +3140,7 @@ static void rdp_triangle(const unsigned int *w) {
             }
     }
     out_viewport(0, 0, SCREEN_W, SCREEN_H);
-    out_draw(&g.draw, q, NULL, n);
+    out_draw(&g.draw, q, n, q, n);
     out_viewport(g.vpTrans[0] - g.vpScale[0], g.vpTrans[1] - g.vpScale[1], g.vpScale[0] * 2.0f,
                  g.vpScale[1] * 2.0f);
     stats.drawn += n / 3;
@@ -2339,7 +3258,7 @@ static void tex_rect(unsigned int w0, unsigned int w1, unsigned int st, unsigned
     }
 
     g.draw.ortho = 1;
-    g.draw.z_test = g.draw.z_write = g.draw.z_decal = 0;
+    if (!g.draw.z_fixed || copy) g.draw.z_test = g.draw.z_write = g.draw.z_decal = g.draw.z_fixed = 0;
     if (copy) {
         /* Copy mode bypasses the combiner and blender: texels go straight to
            the screen, with alpha compare deciding which are drawn. */
@@ -2366,7 +3285,7 @@ static void tex_rect(unsigned int w0, unsigned int w1, unsigned int st, unsigned
     }
 #endif
     out_viewport(0, 0, SCREEN_W, SCREEN_H);
-    out_draw(&g.draw, q, NULL, 6);
+    out_draw(&g.draw, q, 6, q, 6);
     out_viewport(g.vpTrans[0] - g.vpScale[0], g.vpTrans[1] - g.vpScale[1], g.vpScale[0] * 2.0f,
                       g.vpScale[1] * 2.0f);
     stats.drawn += 2;
@@ -2520,6 +3439,9 @@ static void cmd_load(unsigned int op, unsigned int w0, unsigned int w1) {
     if (pendingFb && g.timgAddr && op != G_LOADTLUT) {
         unsigned int a = (unsigned int)g.timgAddr & 0x00FFFFFF;
         if (a >= pendingFb && a < pendingFb + pendingFbWidth * SCREEN_H * 2) {
+            static int logged;
+            if (logged++ < 4)
+                plat_log("n64rt gfx: frame buffer %06x read back for a texture at %06x", pendingFb, a);
             flush_batch();
             plat_gfx_read_back((unsigned short *)(0x80000000u | pendingFb),
                                pendingFbWidth < (unsigned)SCREEN_W ? (int)pendingFbWidth : SCREEN_W,
@@ -2713,9 +3635,31 @@ static void modify_vertex(unsigned int w0, unsigned int w1) {
         case G_MWO_POINT_ST:
             v->s = (float)(short)(w1 >> 16);
             v->t = (float)(short)(w1 & 0xFFFF);
+            v->made = 0;
             break;
-        default: /* screen-space position edits are not used by this game */
+        case G_MWO_POINT_XYSCREEN: {
+            /* A new place on the screen, in quarter pixels; depth and w stay
+               (flames and light flashes: four vertices at one point, each
+               then moved to a corner of the sprite). The
+               microcode judged by the first place whether the vertex is in
+               view: one that was not stays, so a triangle wholly off the
+               screen is still dropped. */
+            float sx = (float)(short)(w1 >> 16) * 0.25f, sy = (float)(short)(w1 & 0xFFFF) * 0.25f;
+            static int told;
+            if (!told++) plat_log("n64rt gfx: vertex moved on the screen at frame %u", g.frame);
+            if (!(v->w > 0.0f) || g.vpScale[0] == 0.0f || g.vpScale[1] == 0.0f) break;
+            if (v->x < -v->w || v->x > v->w || v->y < -v->w || v->y > v->w) break;
+            v->x = (sx - g.vpTrans[0]) / g.vpScale[0] * v->w;
+            v->y = (g.vpTrans[1] - sy) / g.vpScale[1] * v->w;
+            v->prev = NULL;
+            vtx_moved(v);
             break;
+        }
+        default: { /* G_MWO_POINT_ZSCREEN: no game here is known to use it */
+            static int told;
+            if (!told++) plat_log("n64rt gfx: not done: vertex word %02x changed at frame %u", where, g.frame);
+            break;
+        }
     }
 }
 
@@ -2764,7 +3708,7 @@ static void pd_vertices(unsigned int w0, unsigned int w1, unsigned int cmdAddr) 
         v->cn[3] = c[3];
     }
     if (v0 + n > 16) n = 16 - v0;
-    if (n > 0) load_vertices(tmp, n, v0, cmdAddr);
+    if (n > 0) load_vertices(tmp, n, v0, cmdAddr, (unsigned int)seg_addr(w1));
 #ifdef N64RT_DL_TRACE
     if (traceThis) {
         for (i = 0; i < n; i++)
@@ -2832,7 +3776,7 @@ static void dkr_vertices(unsigned int w0, unsigned int w1, unsigned int cmdAddr)
     }
     if (v0 + n > MAX_VERTS) n = MAX_VERTS - v0;
     if (n <= 0) return;
-    load_vertices(tmp, n, v0, cmdAddr);
+    load_vertices(tmp, n, v0, cmdAddr, (unsigned int)seg_addr(w1));
 #ifdef N64RT_DL_TRACE
     if (traceThis) {
         char al[100];
@@ -2861,7 +3805,19 @@ static void dkr_vertices(unsigned int w0, unsigned int w1, unsigned int cmdAddr)
             g.verts[i].y += ay;
             g.verts[i].z += az;
             g.verts[i].w += aw;
-            g.verts[i].prev = NULL;
+            {
+                /* the same for where they were, for the in-between pictures */
+                const float *own = g.verts[i].prev, *anchor = g.verts[0].prev;
+                IpFrame *fr = &ip.fr[ip.cur];
+                g.verts[i].prev = NULL;
+                if (ip.on && own != NULL && anchor != NULL && fr->nPos < IP_POS) {
+                    float *was = fr->pos[fr->nPos++];
+                    int k;
+                    for (k = 0; k < 4; k++) was[k] = own[k] + anchor[k];
+                    g.verts[i].prev = was;
+                }
+            }
+            vtx_moved(&g.verts[i]);
         }
     }
     g.dkrNextVtx = v0 + n;
@@ -2888,6 +3844,7 @@ static void dkr_triangles(unsigned int w0, unsigned int w1) {
             v = &g.verts[idx[k]];
             v->s = (short)((t[4 + k * 4] << 8) | t[5 + k * 4]) * g.texScaleS;
             v->t = (short)((t[6 + k * 4] << 8) | t[7 + k * 4]) * g.texScaleT;
+            v->made = 0;
         }
         if (k < 3) continue;
 #ifdef N64RT_DL_TRACE
@@ -3140,6 +4097,8 @@ static void draw_line(int i0, int i1, int wd) {
         v->x += dx * side * v->w;
         v->y += dy * side * v->w;
         v->prev = NULL;
+        v->made = 0;
+        vtx_moved(v);
     }
     g.geometryMode &= ~G_CULL_BOTH; /* a line has no back */
     drawingLine = 1;
@@ -3150,7 +4109,17 @@ static void draw_line(int i0, int i1, int wd) {
 }
 #endif
 
+/* Where a frame's time goes, for the log: microseconds in display lists and
+   in in-between pictures (both CPU, other threads' share included). */
+static unsigned int usLists;
+static void run_list(Gfx *list);
 void n64rt_gfx_run(Gfx *list) {
+    unsigned int from = plat_time_us();
+    run_list(list);
+    usLists += plat_time_us() - from;
+}
+
+static void run_list(Gfx *list) {
     static int initialised;
     const Gfx *stack[DL_STACK];
     const Gfx *cmd = list, *dlFrom = NULL;
@@ -3163,7 +4132,9 @@ void n64rt_gfx_run(Gfx *list) {
     taskFb = 0;
     trisBeforeTask = stats.tris;
     if (!initialised) {
+        int i;
         initialised = 1;
+        for (i = 0; i < MAX_VERTS; i++) vtx_moved(&g.verts[i]);
         g.screenW = 320;
         g.screenH = 240;
     }
@@ -3329,10 +4300,17 @@ void n64rt_gfx_run(Gfx *list) {
             case G_SETKEYR:
             case G_SETKEYGB:
             case G_SETCONVERT:
-            case G_SETPRIMDEPTH:
             case G_RDPHALF_1:
                 g.rdpHalf1 = w1;
                 break;
+            case G_SETPRIMDEPTH: {
+                unsigned int depth = (w1 >> 16) & 0x7FFF;
+                if (depth != g.primDepth) {
+                    if (g.otherModeL & G_ZS_PRIM) state_changed();
+                    g.primDepth = depth;
+                }
+                break;
+            }
             case G_BRANCH_Z: {
                 /* gSPBranchLessZ: jump to the display list given by the
                    preceding G_RDPHALF_1 when the vertex's screen depth is at
@@ -3356,7 +4334,7 @@ void n64rt_gfx_run(Gfx *list) {
             case G_VTX: {
                 int n = (w0 >> 12) & 0xFF;
                 int v0 = ((w0 >> 1) & 0x7F) - n;
-                if (v0 >= 0) load_vertices((const Vtx *)seg_addr(w1), n, v0, (unsigned int)(cmd - 1));
+                if (v0 >= 0) load_vertices((const Vtx *)seg_addr(w1), n, v0, (unsigned int)(cmd - 1), (unsigned int)seg_addr(w1));
                 break;
             }
             case G_MODIFYVTX:
@@ -3403,7 +4381,17 @@ void n64rt_gfx_run(Gfx *list) {
 
             case G_DL:
                 if (((w0 >> 16) & 0xFF) == G_DL_PUSH) {
-                    if (sp < DL_STACK) stack[sp++] = cmd;
+                    if (sp < DL_STACK) {
+                        stack[sp++] = cmd;
+                    } else {
+                        /* Most likely a list that ran past the end of its
+                           buffer into the one that calls it (BattleTanx
+                           with four players): drawn again and again. */
+                        static int logged;
+                        if (logged++ < 4)
+                            plat_log("n64rt gfx: display lists nested deeper than %d (call from %08x to %08x)", DL_STACK,
+                                     (unsigned)(cmd - 1), (unsigned)w1);
+                    }
                 }
                 left[sp] = -1;
                 dlFrom = cmd - 1;
@@ -3506,6 +4494,8 @@ void n64rt_gfx_run(Gfx *list) {
                 break;
             case G_SETPRIMCOLOR:
                 set_color(g.prim, w1);
+                g.primMinLod = (w0 >> 8) & 0xFF;
+                g.primLod = w0 & 0xFF;
                 break;
             case G_SETENVCOLOR:
                 set_color(g.env, w1);
@@ -3531,7 +4521,13 @@ void n64rt_gfx_run(Gfx *list) {
                        restored: such copies cover it with the same picture. */
                     if (to != g.cimgAddr && shownFb[1] != 0 && g.cimgAddr != 0) {
                         if (is_shown_fb(g.cimgAddr) && !is_shown_fb(to)) {
-                            pendingFb = g.cimgSiz == G_IM_SIZ_16b ? g.cimgAddr : 0;
+                            /* (Only while the GPU has that picture. Once it is
+                               shown the memory may be something else: after
+                               a level change in Perfect Dark, the new
+                               level's first texture from the old frame
+                               buffer's place had a picture written over the
+                               models there, 2026-12-26.) */
+                            pendingFb = g.cimgSiz == G_IM_SIZ_16b && pictureFb == g.cimgAddr ? g.cimgAddr : 0;
                             pendingFbWidth = g.cimgWidth;
                             offscreenDrawn = 0;
                         } else if (!is_shown_fb(g.cimgAddr) && is_shown_fb(to)) {
@@ -3552,6 +4548,7 @@ void n64rt_gfx_run(Gfx *list) {
                             flush_batch();
                             n64rt_gfx_frame_unshown();
                         }
+                        pictureFb = to;
                     }
                 }
                 g.cimgWidth = (w0 & 0xFFF) + 1;
@@ -3573,8 +4570,31 @@ void n64rt_gfx_run(Gfx *list) {
     }
 }
 
+/* The game shows a frame buffer whose picture was copied out already, and has
+   started no display task since (`tasks` of them): the N64 goes on showing
+   it. Here it is gone from the GPU, and the copy came out black. Both
+   BattleTanx games show their last picture again when the next one is not
+   ready in time (2026-12-26). A picture of another buffer drawn meanwhile is
+   shown early, at this swap, as before: only its own swap then finds nothing
+   new. (Leaving it for its own swap put every picture up when the next task
+   started, not at the game's even swaps.) */
+int n64rt_gfx_is_repeat(const void *fb, unsigned int tasks) {
+    static int told;
+    unsigned int a = (unsigned int)fb & 0x00FFFFFF, last = swappedFb;
+    swappedFb = a;
+    if (tasks != 0 || copiedFb == 0) return 0;
+    if (a == copiedFb || a == last) return 1;
+    if (told++ < 5)
+        plat_log("n64rt gfx: frame %u: frame buffer %06x shown with nothing drawn since %06x (last swap to %06x)", g.frame, a,
+                 copiedFb, last);
+    return 0;
+}
+
 void n64rt_gfx_swap(int wait) {
     flush_batch();
+    copiedFb = pictureFb;
+    pictureFb = 0;
+    pendingFb = 0;
     pictureBegun = screenLoads = 0;
     screenCopyOld = 1;
 #ifdef N64RT_KEEP_EMPTY
@@ -3582,16 +4602,13 @@ void n64rt_gfx_swap(int wait) {
     frameDrew = 0;
 #endif
     if (n64rt_opt_interp && ip.ready == 0) ip_setup();
+    if (!n64rt_opt_interp) pace_reset();
     if (ip.ready > 0 && (n64rt_opt_interp || ip.on)) {
-        /* How many retraces the game takes per frame, over the last four:
-           one in-between picture at 30 frames a second, two at 20, none at
-           60 or when the game is slower than 20. */
-        unsigned int now = plat_gfx_retrace_count(), sum, i, mids = 0;
-        ip.periods[ip.periodIdx++ & 3] = now - ip.lastSwap;
+        unsigned int now = plat_gfx_retrace_count();
+        int mids = n64rt_opt_interp ? pace_frame(now - ip.lastSwap) : 0;
         ip.lastSwap = now;
-        for (sum = 0, i = 0; i < 4; i++) sum += ip.periods[i];
-        sum = (sum + 2) / 4;
-        if (ip.on && ip.prevOk && n64rt_opt_interp && (sum == 2 || sum == 3)) mids = sum - 1;
+        if (!ip.on || !ip.prevOk) mids = 0;
+        ip_finish();
         plat_gfx_end_frame_interp(wait, mids, ip_draw_mid);
         ip.prevOk = ip.on;
         ip.cur ^= 1;
@@ -3600,7 +4617,10 @@ void n64rt_gfx_swap(int wait) {
     }
     depthWritten = 0;
     g.frame++;
-    if ((g.frame % 300) == 150) {
+#ifndef N64RT_STATS_EVERY
+#define N64RT_STATS_EVERY 300 /* frames per line; 1 to see where a slow stretch comes from */
+#endif
+    if ((g.frame % N64RT_STATS_EVERY) == N64RT_STATS_EVERY / 2) {
         char line[200];
         unsigned int i, n = 0;
         static const char hex[] = "0123456789abcdef";
@@ -3626,10 +4646,26 @@ void n64rt_gfx_swap(int wait) {
         }
         line[n] = 0;
         plat_log("n64rt gfx: ops %s", line);
+        {
+            static unsigned int behind0, wait0;
+            unsigned int behind = plat_gpu_behind_us, waited = plat_gpu_wait_us;
+            plat_log("n64rt gfx: time a frame (us): lists %u, in-between %u, GPU done %u after the CPU, waited for it %u",
+                     usLists / N64RT_STATS_EVERY, usMidDraw / N64RT_STATS_EVERY,
+                     (behind - behind0) / N64RT_STATS_EVERY, (waited - wait0) / N64RT_STATS_EVERY);
+            usLists = usMidDraw = 0;
+            behind0 = behind;
+            wait0 = waited;
+        }
+        if (pace.stops) {
+            plat_log("n64rt gfx: in-between: stopped %u times to keep the game's pace (last 300 frames)", pace.stops);
+            pace.stops = 0;
+        }
         if (ip.on || ip.pictures) {
             plat_log("n64rt gfx: in-between: %u of %u loads matched, %u pictures (last 300 frames)", ip.matched,
                      ip.loads, ip.pictures);
-            ip.matched = ip.loads = ip.pictures = 0;
+            plat_log("n64rt gfx: in-between: %u loads moved as their matrix, %u camera cuts, %u spinning", ip.byMtx,
+                     ip.cuts, ip.spun);
+            ip.matched = ip.loads = ip.pictures = ip.byMtx = ip.cuts = ip.spun = 0;
         }
     }
     memset(&stats, 0, sizeof(stats));

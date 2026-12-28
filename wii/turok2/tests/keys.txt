@@ -1,0 +1,87 @@
+# covers: the keys: every level key, talisman and nuke part given to the player (poked), the pause menu's inventory with them; the hub: into the ring of gates and up to one, which takes the keys ("Access to Level 4 granted")
+pak
+refclock
+poke 3 8011ad40 0
+poke 50 8011ac80 41280000
+poke 1500 gEngineApp_m_Settings_unlockedCheats 07ff0000
+press 1600 4 START
+press 1660 4 DD
+press 1680 4 DD
+press 1700 4 A
+press 1760 4 DU
+press 1780 4 A
+poke 2150 gScene_m_WarpTime 0
+poke 2150 gScene_m_WarpFade 1
+poke 2150 gScene_m_WarpID 63
+poke 2150 gScene_m_WarpState 1
+shot 2260
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 658 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 65c 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 660 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 664 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 668 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 66c 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 670 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 674 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 678 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 67c 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 680 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 684 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 688 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 68c 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 690 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 694 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 698 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 69c 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 6a0 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 6a4 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 6a8 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 6ac 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 6b0 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 6b4 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 6b8 33333333
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead 9fc 01010101
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead a00 01010303
+pokep 2300 gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_pHead a04 03030303
+press 2330 4 START
+press 2350 4 DD
+press 2360 4 DD
+press 2370 4 A
+shot 2390
+press 2400 4 DR
+shot 2420
+press 2440 4 DD
+press 2460 4 A
+shot 2480
+press 2500 4 START
+shot 2540
+poke 2560 gScene_m_WarpTime 0
+poke 2560 gScene_m_WarpFade 1
+poke 2560 gScene_m_WarpID 7cf
+poke 2560 gScene_m_WarpState 1
+press 2650 105 CU
+stick 2756 20 50 0
+press 2777 220 CU
+shot 2640
+shot 2660
+shot 2680
+shot 2700
+shot 2720
+shot 2740
+shot 2760
+shot 2780
+shot 2800
+shot 2820
+shot 2840
+shot 2860
+shot 2880
+shot 2900
+shot 2920
+shot 2940
+shot 2960
+shot 2980
+shot 3000
+shot 3020
+shot 3040
+shot 3060
+shot 3080

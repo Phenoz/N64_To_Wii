@@ -6,6 +6,7 @@ press 1300 3 A
 press 1500 3 A
 press 1650 3 A
 press 1800 3 A
+poke 1900 gGameState+0x28 0000076c
 pokeb 2000 gGameState+0x22 2
 poke 2000 gGameWork+0x98 2
 poke 2000 gGameWork+0x80 0000000a

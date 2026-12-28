@@ -31,6 +31,7 @@ largest difference):
 | players | 35 | 3.2 | 38.6 | the wheel on screen; round 2's opening cut |
 | threeplayer | 44 | 3.3 | 24.6 | the opening; the wheel's close-ups (1-2 degrees apart) |
 | bonuslose | 19 | 3.1 | 25.9 | the title (from 10100) |
+| threebonus | 44 | 3.8 | 41.0 | from the credits on (21770) |
 | jackpot | 83 | 3.6 | 42.0 | the wheel's close-ups; 17800: the jackpot win's cut, at different moments |
 
 The three new ones (2026-12-20) pass with `N64RT_STRICT=1` too, with the
@@ -133,6 +134,20 @@ point into it, and data pointers into it are rewritten.
 - `N64RT_CONT_EVENT_ONLY`: the controller thread reads the controllers with
   the queue it gave the SI event (`func_8000420C`).
 
+## A byte of a number under its own name (2026-12-27)
+
+`D_800B998A` of `D_800B9988` (`func_80031A54`).
+
+Each is a variable that begins in the middle of another. GCC takes them for
+two, and read the part before the whole was written: the value of the frame
+before. One name under `TARGET_WII` (`#define PART (((u8 *)&WHOLE)[3])`);
+`static_checks.py`'s two-names finds them.
+
+`func_80089490` reads the time as two locals, seconds and the fraction, and
+gives the address of the first to the function that fills both. GCC does not
+put them side by side: the fraction was always 0. An array under `TARGET_WII`
+(`static_checks.py`, side-by-side).
+
 ## Next
 
 1. The real Wii (`hw-test.sh net wof round`, `wii/HARDWARE-TESTS.md`): the
@@ -141,6 +156,25 @@ point into it, and data pointers into it are rewritten.
    `tests/README.md`, "Sound"): the same sounds, loudness and tone.
 3. Done 2026-12-20: three human players, Bankrupt, Lose a Turn, Free Spin,
    the jackpot won, a lost bonus round (tests threeplayer, jackpot,
-   bonuslose). Still open: a full-length game to its bonus round.
+   bonuslose). Done 2026-12-26: a whole game to its bonus round (test
+   threebonus: three puzzles, the bonus round won by player 3).
 4. Done 2026-12-14: README status row, `setup.sh`, out of
    `HELD_UNLISTED` in `wii/tools/export-public.py`.
+
+## The function check (2026-12-27; PORTING.md, step 3)
+
+253 functions run with made-up arguments beside the original's, 6 different,
+each looked at: values the game never has.
+
+In real frames 92 functions run. 17 of them differ in the third word of a
+returned struct that neither sets nor anyone reads, and one was a fault:
+
+- `func_8000C50C`, the 24 wedges of the wheel as it comes apart in the titles,
+  before the street scene: a matrix declared as 12 numbers with `x`, `y` and `z` behind it,
+  which are its last row on the N64. GCC does not put them there: the wedges
+  stayed at 0, 0, 0. One array of 16 under `TARGET_WII`.
+- `func_8000ADEC` (found with `wii/tools/uninit_check.sh`, not by the frames):
+  ends every other task and passes on a variable nothing sets, which says
+  whether their objects are freed too. On the N64 it is the frame pointer the
+  call before saved in that place, so always yes; it was 0 on the Wii. 1 under
+  `TARGET_WII`.

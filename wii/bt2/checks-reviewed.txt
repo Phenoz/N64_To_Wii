@@ -21,3 +21,5 @@ param-type src/code/world/800E713C_crate_contents_spawn.c func_800B1898:9
 # libultra's sprintf is not built (ULTRA_KEEP in the Makefile): the C
 # library's sprintf is used.
 stack-varargs src/libultra/sprintf.c sprintf
+# hit is a macro for the struct the function fills (hitbuf.ptr), no call.
+arg-count src/code/collision/80081EA4_collision_hit_query.c hit

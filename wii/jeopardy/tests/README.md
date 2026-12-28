@@ -11,6 +11,11 @@
 | twoplayer | two human players (a second controller at power-on): player 2 buzzes in and types with controller 2, controller 1 cannot move player 2's cursor, player 2 picks with controller 2, player 1 buzzes in and answers wrong, the correct response, player 2 picks again |
 | threeplayer | three human players: player 3 buzzes in with controller 3 and lets the 60-second answer clock run out, nobody else buzzes, the correct response, player 1 picks again |
 | nofinal | Double Jeopardy!'s last clue with nobody above $0: "Sorry, no human players qualify for Final Jeopardy!", the menu after the show, Continue With Same Settings: a second show and its categories |
+| configure | the same end of a show, then Configure New Game: the options menu again, Exact Spelling set there, On With The Show, the second show's host and categories |
+| quit | the same end of a show, then Quit: the board dims, the credits roll over it, then black |
+| exact | Exact Spelling Required and Does Not Display Correct Response set before the show; HERSHY typed for HERSHEY is wrong, -$200; the others may still answer |
+| loose | Loose Spelling Accepted: HERSHY typed for HERSHEY is right, +$200 |
+| hard | the computer opponents on Easy; Easy, Average, and Expert Questions: other categories and clues, nobody buzzes, the correct response shown |
 
 Every test that starts a show seeds the game's random numbers and sets the
 countdowns of the two tasks that run every few steps (NOTES.md, "Against
@@ -46,11 +51,8 @@ lists the values the tests reached: 56 of the 78 named (2026-12-20; 55 on 2026-1
 
 Covered: everything in the table above. Not covered yet:
 
-- Configure New Game and Quit in the menu after the show (nofinal picks
-  Continue With Same Settings).
-- What the settings change in a show (exact spelling, no correct response
-  shown, the computer players' skill, the questions' difficulty), beyond
-  the categories drawn.
+- The computer opponents on Expert, and Easy & Average Questions (the two
+  settings in between; `hard` covers the ends).
 
 Strict and software-renderer passes (2026-12-19): every test (7) passes with `N64RT_STRICT=1`, logs clean; `round` passes with `N64RT_GPU=sw` (33 screenshots, diff 2.1 / 32.2). Frame 3900 is the same frame apart from the original under both renderers (32.1, 32.2): known before, not a GPU difference.
 
@@ -71,3 +73,16 @@ again at player 2's pick, as double does.
 | nofinal | 28/28 | 2.3 / 34.3 | 7900-9500: the second show's board flying in and its categories, the port ahead as in round |
 
 The three pass with `N64RT_STRICT=1` too, with the same scores (2026-12-20).
+
+Settings and the menu after a show (2026-12-26):
+
+| test | screenshots | median / max difference | frames that differ, and why |
+|---|---|---|---|
+| configure | 19/19 | 4.6 / 32.0 | 8700, 9700-10300: the second show's board and categories, the port ahead as in round |
+| quit | 18/18 | 1.4 / 9.1 | none; from 9400 on black on both sides, for as long as looked (2200 frames): the original has to be switched off there |
+| exact | 21/21 | 4.3 / 49.0 | from 6570: a computer player buzzes in after the wrong response at another moment, and right in the port, wrong in the original (random draws after a clock-timed wait) |
+| loose | 16/16 | 2.0 / 4.5 | none |
+| hard | 24/24 | 1.9 / 32.0 | 3400-3800: the categories, the port ahead |
+
+The menu cursor blinks every 5 steps, so screenshots 10 frames apart all
+catch it lit, or all dark: configure takes two at an odd frame.

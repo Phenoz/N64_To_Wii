@@ -44,8 +44,11 @@ N64_INCS := -I$(DECOMP) -I$(DECOMP)/include -I$(DECOMP)/include/PR -I$(DECOMP)/s
 # -fno-tree-pta: some loops run until a pointer into one variable reaches the
 # next variable's address (initMenuAssetHandles); without it GCC decides they
 # never meet and compiles endless loops (static_checks.py: endless-loop).
-N64_BASE := -g -O2 -std=gnu89 -funsigned-char -fno-strict-aliasing -fno-common -w \
-            -ftrivial-auto-var-init=zero -ffp-contract=off -fno-tree-pta $(MACHDEP) $(N64_INCS)
+# -fwrapv: signed sums and products wrap round, as on the N64.
+# -fno-aggressive-loop-optimizations: some loops run past an array's declared
+# end into its neighbour, and GCC would take the declared size to bound them.
+N64_BASE := -g -O2 -std=gnu89 -funsigned-char -fno-strict-aliasing -fno-aggressive-loop-optimizations -fwrapv -fno-common -w \
+            -ftrivial-auto-var-init=zero -ffp-contract=off $(N64_OWN_MATH) -fno-tree-pta $(MACHDEP) $(N64_INCS)
 N64_CFLAGS := $(N64_BASE) $(N64_DEFS)
 # The runtime (interpreter, libultra shim) is written against F3DEX2's
 # numbers; it translates F3DEX 1 lists itself.

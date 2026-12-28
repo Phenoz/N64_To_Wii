@@ -36,6 +36,12 @@ bits and the hero never reached it (wii/hh/NOTES.md). Also stops when such a
 name is one of the library's matrix functions (LIBRARY) declared with other
 float parameters: those have no body here to wrap, and Hybrid Heaven's
 guOrtho, called as func_80031F84, made an empty projection.
+
+A struct passed by value is a pointer on the PowerPC, but its words on MIPS:
+a file that calls such a function declared with a number there would hand it
+an address made of that number. Hybrid Heaven's `itemLoadModel(u8)`, defined
+with a one-word struct, read address 3 + the item. These stop the build:
+give the definition the number under TARGET_WII.
 """
 import collections
 import re
@@ -74,6 +80,31 @@ DECL = re.compile(r"(?:^|[;}\n])\s*((?:[A-Za-z_][\w]*[\s\*]+)+)(\(\s*\*\s*)?(fun
                   r"(?:__asm__\s*\(\s*\"(func_8[0-9A-F]{7})\"\s*\)\s*)?([;{])")
 
 
+# A definition in the old style, `s32 f(a, b) T *a; s32 b; {`: rewritten with
+# its parameters in the parentheses. Without this it was no definition here:
+# Hybrid Heaven's objIsPlayerNear took the distance to talk or to set off an
+# event as an integer, and no caller that passed a float was ever near.
+OLDSTYLE = re.compile(r"(\b\w+\s*\()\s*([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*\)\s*"
+                      r"((?:(?!return\b|goto\b)[A-Za-z_][^;{}()=]*;\s*)+)\{")
+
+
+def new_style(m):
+    types = {}
+    for decl in m[3].split(";"):
+        first, *more = decl.split(",")
+        got = re.match(r"\s*(.*?)([\s\*]+)(\w+)\s*((?:\[[^\]]*\]\s*)*)$", first, re.S)
+        if not got:
+            continue
+        types[got[3]] = first.strip()
+        for d in more:
+            d = d.strip()
+            types[re.sub(r"\[.*|\W", "", d)] = f"{got[1]} {d}"
+    params = [p.strip() for p in m[2].split(",")]
+    if not types or any(p not in params for p in types):
+        return m[0]
+    return m[1] + ", ".join(types.get(p, "int " + p) for p in params) + ") {"
+
+
 def split_params(params):
     out, depth, cur = [], 0, ""
     for c in params:
@@ -84,6 +115,34 @@ def split_params(params):
         else:
             cur += c
     return out + [cur.strip()]
+
+
+TYPEDEF = re.compile(r"\btypedef\s+(?:const\s+|volatile\s+)*(?:struct|union)\b\s*\w*\s*")
+
+
+def aggregates(text):
+    """The names a file's typedefs give to structs and unions (not to pointers to them)."""
+    names = set()
+    for m in TYPEDEF.finditer(text):
+        i, depth = m.end(), 0
+        while text[i:i + 1] == "{" or depth:
+            depth += (text[i] == "{") - (text[i] == "}")
+            i += 1
+            if not depth or i >= len(text):
+                break
+        names.update(w.strip() for w in text[i:text.find(";", i)].split(",") if re.fullmatch(r"\s*\w+\s*", w))
+    names.update(re.findall(r"\b(?:struct|class|union)\s+(\w+)\s*(?::[^{;()]*)?\{", text))  # C++'s own
+    for m in re.finditer(r"\btypedef\s+(\w+)\s+(\w+)\s*;", text):
+        if m[1] in names:
+            names.add(m[2])
+    return names
+
+
+def by_value(t):
+    """A struct or union passed by value."""
+    if "*" in t or "[" in t:
+        return False
+    return bool(re.search(r"\b(struct|union)\b", t) or structs & set(re.findall(r"\w+", t)))
 
 
 def kind(t):
@@ -99,6 +158,9 @@ def kind(t):
 
 decls = collections.defaultdict(list)  # function -> [(source, return kind, [param kinds], has body)]
 failed = []  # sources the preprocessor could not read
+structs = set()  # the struct types of the source being read
+values = {}  # (function, source, has body) -> [which parameters are structs by value]
+called = set()  # (function, source): called there
 for src in sources:
     r = subprocess.run([cpp, *cflags, "-E", "-P", "-DTARGET_WII", "-I" + src.rsplit("/", 1)[0], src],
                        cwd=decomp, capture_output=True, text=True)
@@ -111,6 +173,10 @@ for src in sources:
     # this, func_800A4350 (the camera's field of view) had no definition here
     # and the split-screen cameras passed their float table as integers.
     text = re.sub(r'\bextern\s+"C"\s*', "", text)
+    text = OLDSTYLE.sub(new_style, text)
+    structs = aggregates(text)
+    names = collections.Counter(re.findall(r"\b(\w+)\s*\(", text))
+    declared = collections.Counter()
     for m in DECL.finditer(text):
         ret, arrayptr, name, params, label, end = m.groups()
         fn = label or name
@@ -127,13 +193,19 @@ for src in sources:
             continue  # a call, not a declaration
         decls[fn].append((src, kind(ret) if ret.strip() != "void" else "v", [kind(p) for p in ps], end == "{",
                           ret.strip(), name))
+        values.setdefault((fn, src, end == "{"), [by_value(p) for p in ps])
+        declared[name] += 1
+        if names[name] > declared[name]:
+            called.add((fn, src))
+        else:
+            called.discard((fn, src))
 
 # --aliases: each function or untyped symbol's address in the N64 build.
 sym_addr = {}
 if aliases_file:
     for line in open(aliases_file):
         f = line.split()
-        if len(f) >= 8 and f[3] in ("FUNC", "NOTYPE") and re.fullmatch(r"[0-9a-fA-F]{8}", f[1]):
+        if len(f) >= 8 and f[3] in ("FUNC", "NOTYPE", "OBJECT") and re.fullmatch(r"[0-9a-fA-F]{8}", f[1]):
             sym_addr.setdefault(f[7], int(f[1], 16))
     by_addr = collections.defaultdict(set)  # address -> functions defined (with a body) here
     for name, ds in decls.items():
@@ -162,6 +234,7 @@ if aliases_file:
                  "(correct them under TARGET_WII):\n" + "\n".join(sorted(set(wrong))))
 
 wrappers, mk, n = [], [], 0
+byvalue = []  # calls that pass a number for a struct by value, or the reverse
 TYPES = {"p": "void *", "i": "s32", "f": "f32", "d": "f64", "v": "void"}
 for fn, ds in sorted(decls.items()):
     defs = [d for d in ds if d[3]]
@@ -176,9 +249,22 @@ for fn, ds in sorted(decls.items()):
         if len(owners) == 1:
             defs = [d for d in decls[next(iter(owners))] if d[3]]
             renamed = True
+    if len(defs) > 1:
+        # A static copy serves its own file only, and copies that agree on
+        # their parameters (inlined in several files) are as good as one.
+        defs = [d for d in defs if not re.search(r"\bstatic\b", d[4])] or defs
+        if len({(d[1], tuple(d[2])) for d in defs}) == 1 and not any(d[0] == s[0] for d in defs for s in ds if not s[3]):
+            defs = defs[:1]
     if len(defs) != 1:
         continue
     dsrc, dret, dparams, _, _, dname = defs[0]
+    dvalues = values.get((dname if (dname, dsrc, True) in values else fn, dsrc, True), [])
+    for src, _, params, body, _, _ in ds:
+        there = values.get((fn, src, False), [])
+        if not body and (fn, src) in called and any(
+                a != b and "p" not in (k, dk) for a, b, k, dk in zip(there, dvalues, params, dparams)):
+            byvalue.append(f"  {fn}: {src} ({', '.join('struct' if v else TYPES[k] for v, k in zip(there, params))}), "
+                           f"defined in {dsrc} ({', '.join('struct' if v else TYPES[k] for v, k in zip(dvalues, dparams))})")
     for src, ret, params, body, _, _ in ds:
         # (in the definition's own file only under another name: the same
         # name could not be declared otherwise there)
@@ -234,6 +320,10 @@ if failed:
     for src, err in failed[:3]:
         sys.stderr.write(f"gen_float_wrappers: cannot preprocess {src}:\n  " + "\n  ".join(err) + "\n")
     sys.exit(f"gen_float_wrappers: {len(failed)} source(s) could not be preprocessed")
+
+if byvalue:
+    sys.exit("gen_float_wrappers: structs by value declared as numbers, or the reverse (PORTING.md, step 3):\n" +
+             "\n".join(sorted(set(byvalue))))
 
 with open(out_c, "w") as f:
     f.write("/* Generated by gen_float_wrappers.py - do not edit. */\n")

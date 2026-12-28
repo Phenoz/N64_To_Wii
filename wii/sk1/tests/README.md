@@ -14,15 +14,17 @@ reaches it and its screenshots match. See `PORTING.md`, step 4.
 | Characters | bonus character Shinobin (unlocked with `pokeb`: `characterFlags` bit 0) | `character-shinobin` | covered (selected, and a Rookie Mountain race) |
 | Skill Game | Trick Game on Animal Land (the course this mode uses) | `trick-animal-land` | covered |
 | Battle Race | 2-, 3- and 4-player split screen, Rookie Mountain | `race-2p`, `race-3p`, `race-4p` | covered (start and first stretch) |
-| Battle Race | items in use, finishing a race, results | | not yet |
+| Battle Race, option | the 4-player race with `split=smooth` | `race-4p-smooth` | passes, log clean (2026-12-25): 30 pictures a second instead of 15, in step with the original (diff 10.0 / 28.1; without the option 23.7 at most) |
+| Battle Race, speed | the 4-player race with `split=smooth`, the computer riding for all four (`isCpu` poked), three screenshots: for the frame rate on the Wii (`hw-batch.sh`) | `speed-4p` | port only; 30 a second throughout, in Dolphin and on the Wii (2026-12-26) |
+| Battle Race | a race of one lap (`gRaceLapCount`) ridden by the computer in the player's place: items and shots in use, the goal, rank and prize money, back through the menus to the next race | `race-finish` | passes, log clean (2026-12-25); the riders drift apart, the goal comes at the same frame |
 | Skill Game | Speed Game on Rookie Mountain | `skill-game` | covered |
-| Skill Game | Shot Game | | not yet |
+| Skill Game | Shot Game on Rookie Mountain: shots at the snowmen (Z), the goal, the prize money, the best list, back to the course menu. The computer steers but for the moment of each shot (`isCpu` poked) | `shot-game` | passes, log clean (2026-12-25); median 14.6, the ride and the goal alike |
 | Time Attack | Rookie Mountain against the clock | `time-attack` | covered |
 | Training | cornering lesson, practice run | `training` | covered |
 | Board Shop | the shop and its board list | `board-shop` | covered |
 | Board Shop | buying a board (money and stock set with `poke`, so the port only) | `buy-board` | covered |
 | Options | multiplayer settings | `options` | covered |
-| Ending | credits | | not yet |
+| Ending | the last cup's race won (`progressionLevel`, `cupPlacements` poked): Congratulations, the gold pass, the staff roll (its first 4000 frames) | `credits` | passes, log clean (2026-12-25); median 4.7. The trophy picture behind Congratulations is missing in the reference (Glide64mk2); with the accurate renderer (`REF_GFX=angrylion`) it is there, as in the port |
 | Saves | Controller Pak: blank pak, save from the game menu, the game finds it and loads it | `save-pak` | covered |
 | Wii options | 60 fps (in-between pictures) in a Battle Race (port only; the screenshots are in-between pictures) | `fps60-race` | covered |
 

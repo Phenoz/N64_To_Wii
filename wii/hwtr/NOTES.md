@@ -168,13 +168,53 @@ the port goes from `Ai_Init` to the race's first step with no controller
 read between. `race` now matches to frame 3000 (was 2400; worst frame
 29.3, was 56.7).
 
+2026-12-25, what is left of it: not a fault of the port. The physics runs in
+fixed steps of 10 ms (race.c), but a car's crash, spin and self-righting
+(car.c: `(*rnd)(24) - 12` on each axis) draw from the same `rand()` as the
+particles, which draw per picture; the two sides draw a different number of
+pictures, so the first bump that uses it (3200) goes differently. Up to there
+the player's car is within one 60 Hz step of the original's path. With
+`__rand_seed` held at one value through the whole race on both sides, 3200
+matches (10.5, was 18.4) and the cars part at 3400. `race` keeps holding it
+only until GO, as holding it changes the race itself.
+
+## Objects that move the track (2026-12-26)
+
+`TrackObj_Update` calls `Track_SetLinkTransform` through a pointer declared
+with three floats; the function takes one structure of three. On the N64 those
+are the same registers, on the Wii a structure goes by address. The patch
+declares the pointer as the function is. No track object of the tracks tested
+gets there; found by `wii/tools/static_checks.py` (struct-pointer).
+
+## The function check (2026-12-27; PORTING.md, step 3)
+
+194 functions run beside the original's in frames of the tests, none different
+(`Cars_CollideObstacles` skipped, reason in `shadow.conf`); 1,550 with made-up
+arguments, 30 different: one fault ("Every driver had the number 0", below),
+values the game never has, and the last bit of its sine and cosine, whose
+original library rounds towards zero.
+
+## 8 and 16-bit results and arguments (2026-12-27)
+
+A function that gives a `u8` or `s16` leaves the rest of the register as it
+is: its compiler (a GCC) let the caller cut the result down, by the caller's own
+declaration, and the function its own narrow parameters. GCC on the Wii relies
+on the other side having done it, and where a file declares a function
+otherwise than its definition nobody does. 41 such results and 81 arguments
+in the source here; `narrow.mk` (`wii/tools/narrow_calls.py`) cuts each at the
+call while the game is built. None is known to have shown.
+
+## Every driver had the number 0 (2026-12-27)
+
+`Save_NewId` draws the random number that tells one driver, and one Controller
+Pak's save, from another. The decomp defines it `void` and its three callers
+take what is left in the register; GCC put it in line and stored 0 in all
+three. So the game could not tell two drivers apart when it looked for those
+of last time (`playerIds`), nor which pak a driver came from (`saveId`). It
+returns the number under `TARGET_WII`. The function check had shown it
+(`SaveSlot_Add`, 33 of 60 made-up calls) and it was passed over at first.
+Saves made before keep their 0.
+
 ## Next
 
-1. The race after its first bumps: with the seeds held (below) the cars
-   match to about 13 s into `race` (frame 3000) and part at a bump with
-   the car ahead (3200: the player's speed 93 on the original, 120 on
-   the port). The AI's seed sequence is the same on both sides then;
-   what is left is the physics of the contact (floats, or `rand()` draws
-   made per drawn frame, which the two sides make a different number of
-   times: particles, `Debris_Update`'s `svcRandRange`).
-2. The Wii (`wii/HARDWARE-TESTS.md`).
+1. The Wii (`wii/HARDWARE-TESTS.md`).

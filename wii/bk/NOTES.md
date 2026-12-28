@@ -92,6 +92,44 @@ Native Wii build of the Banjo-Kazooie decompilation
 - [ ] Static checks, playing (Spiral Mountain's moves), saving (EEPROM),
       the levels, hardware.
 
+## Bit-fields without a sign, and the function check (2026-12-27)
+
+`wii/tools/bitfield_check.py`: IDO takes a `u32 x : 8` as unsigned in a sum,
+GCC as a signed number, which differs once the sum goes below zero. Two places
+here: the snowman's button (`src/FP/ch/snowmanbutton.c`) and the ice cube
+(`src/core2/ch/icecube.c`), written out under `TARGET_WII`. With the values
+the game has, neither shows.
+
+`wii/tools/shadow/shadow_sweep.sh`: 1,726 functions run beside the original's
+in frames of the tests, none different (one skipped, with its reason in
+`shadow.conf`); 6,401 with made-up arguments, 56 different, each looked at:
+values the game never has.
+
+## Calls with arguments left out (2026-12-27)
+
+Seven calls of functions their file never declares lacked arguments the
+function takes: the particles' and dialogue's drawing (`commonParticle.c`),
+the drone's emitter, the bonus puzzle's cursor, the exit's direction, two
+level functions in `code_956B0.c` and the zoom camera (`dynamicCam11.c`). On
+the N64 the value is still in its register; in the Wii's normal build it was
+too, by luck, so nothing showed. The build of `number_check.sh`, which calls
+its checks in between, drew sprites through address 0. The patch passes them;
+`static_checks.py` finds such calls now (arg-count).
+
+## The bee swarm's stack (2026-12-26)
+
+`chBeeSwarm_802CF434` gave `chBeeSwarm_802CF1C8` the address of one float for
+a vector of three (`wii/tools/bounds_check.sh`): each bee's step overwrote two
+words of the caller's frame. An array of three under `TARGET_WII`.
+
+## The counters' pictures (2026-12-25)
+
+The blue egg, gold feather and Mumbo token beside their counters were all but
+invisible: 4-bit sprites drawn through tiles marked RGBA with the palette on.
+The RDP looks every 4- and 8-bit texel up then, whatever the tile's format;
+the runtime does so for every game now. Too small a picture for the scores
+to show: seen in the sheets of `moves` and `rooms-1`.
+
 ## The pause menu's background (2026-12-01)
 
 On pausing, the game stops drawing the world and copies the last frame into

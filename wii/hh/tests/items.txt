@@ -1,0 +1,77 @@
+# covers: the pause menu's items: a New Game as in newgame, five of each of the first 30 items given (poked), the pause menu, Items: the pages of icons, the cursor to other columns and rows (each item's name, count and turning picture), an item used, back to play
+# D_8017E000 + 8 * id: how many of an item the hero has (itemGetCount).
+# The menus take the stick, not the D-pad.
+pak
+press 1800 6 START
+press 1900 6 A
+press 2000 6 A
+press 2100 6 A
+press 2250 6 A
+press 2400 6 A
+press 2550 6 A
+press 2750 6 START
+press 2950 6 START
+press 3150 6 START
+press 3350 6 START
+pokeb 3400 8017e008 5
+pokeb 3400 8017e010 5
+pokeb 3400 8017e018 5
+pokeb 3400 8017e020 5
+pokeb 3400 8017e028 5
+pokeb 3400 8017e030 5
+pokeb 3400 8017e038 5
+pokeb 3400 8017e040 5
+pokeb 3400 8017e048 5
+pokeb 3400 8017e050 5
+pokeb 3400 8017e058 5
+pokeb 3400 8017e060 5
+pokeb 3400 8017e068 5
+pokeb 3400 8017e070 5
+pokeb 3400 8017e078 5
+pokeb 3400 8017e080 5
+pokeb 3400 8017e088 5
+pokeb 3400 8017e090 5
+pokeb 3400 8017e098 5
+pokeb 3400 8017e0a0 5
+pokeb 3400 8017e0a8 5
+pokeb 3400 8017e0b0 5
+pokeb 3400 8017e0b8 5
+pokeb 3400 8017e0c0 5
+pokeb 3400 8017e0c8 5
+pokeb 3400 8017e0d0 5
+pokeb 3400 8017e0d8 5
+pokeb 3400 8017e0e0 5
+pokeb 3400 8017e0e8 5
+pokeb 3400 8017e0f0 5
+press 3550 4 START
+shot 3600
+stick 3620 3 0 80
+shot 3650
+press 3670 4 A
+shot 3720
+shot 3760
+stick 3780 3 80 0
+shot 3810
+stick 3830 3 0 -80
+shot 3860
+stick 3880 3 80 0
+shot 3910
+stick 3930 3 0 -80
+shot 3960
+stick 3980 3 0 -80
+shot 4010
+stick 4030 3 -80 0
+shot 4060
+stick 4080 3 0 80
+shot 4110
+press 4130 4 A
+shot 4160
+shot 4200
+press 4220 4 A
+shot 4260
+press 4280 4 B
+shot 4320
+press 4340 4 B
+shot 4380
+press 4400 4 START
+shot 4450

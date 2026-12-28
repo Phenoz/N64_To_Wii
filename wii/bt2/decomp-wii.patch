@@ -1,17 +1,19 @@
 diff --git a/src/code/collision/80081EA4_collision_hit_query.c b/src/code/collision/80081EA4_collision_hit_query.c
-index a245b31..5d7784a 100644
+index a245b31..9c9f8cb 100644
 --- a/src/code/collision/80081EA4_collision_hit_query.c
 +++ b/src/code/collision/80081EA4_collision_hit_query.c
-@@ -12,8 +12,18 @@ int func_8007D484(int);
+@@ -12,8 +12,20 @@ int func_8007D484(int);
  void func_8007D558(Buf *, Hit **);
  int func_80081C78(Ent *, Buf *);
  
 +#ifdef TARGET_WII
 +int func_80081EA4(Ent *e) {
-+    /* func_800B49E0 writes a whole 0x24-byte contact through &hit; the code
-+       here reads only its first word, a pointer. The N64's frame had room
-+       after the pointer; on the Wii the write ran over the saved registers
-+       (the caller's object became null). Give it the room. */
++    /* func_800B49E0 writes a whole 0x24-byte contact through &hit. On the N64
++       the frame had room after the pointer, and info.id, which nothing sets,
++       is the contact's code at 0x20 (sp+0x40, hit at sp+0x20). On the Wii the
++       write ran over the saved registers (the caller's object became null),
++       and with room given to it alone the code stayed 0: a computer's tank
++       never looked for a way around what it had run into. */
 +    union { Hit *ptr; char room[0x28]; } hitbuf;
 +#define hit (hitbuf.ptr)
 +#else
@@ -21,7 +23,7 @@ index a245b31..5d7784a 100644
      int base = e->res->base;
      int r = 0;
      void *m;
-@@ -21,7 +31,11 @@ int func_80081EA4(Ent *e) {
+@@ -21,7 +33,11 @@ int func_80081EA4(Ent *e) {
      u16 t;
      int b0;
  
@@ -33,12 +35,25 @@ index a245b31..5d7784a 100644
      if (m != 0) {
          k = e->b94;
          t = func_8007D69C(e, 1);
-@@ -42,3 +56,6 @@ int func_80081EA4(Ent *e) {
+@@ -32,7 +48,11 @@ int func_80081EA4(Ent *e) {
+         } else if (e->b120 != 0 && hit != 0 && e->b120 == hit->id) {
+             r = 1;
+         } else {
++#ifdef TARGET_WII
++#define info (*(Info *)&hitbuf.room[8])
++#else
+             Info info;
++#endif
+             if (func_8007D484(info.id) != 0 && hit != 0 && hit->type == 4) {
+                 Buf buf;
+                 func_8007D558(&buf, &hit);
+@@ -42,3 +62,7 @@ int func_80081EA4(Ent *e) {
      }
      return r;
  }
 +#ifdef TARGET_WII
 +#undef hit
++#undef info
 +#endif
 diff --git a/src/code/collision/800B3748_grid_contact_query.c b/src/code/collision/800B3748_grid_contact_query.c
 index d89e4a8..242f78b 100644
@@ -252,6 +267,22 @@ index 543e0bc..6d69449 100644
      }
  
      {
+diff --git a/src/code/gameplay/800D942C_trigger_particles_update.c b/src/code/gameplay/800D942C_trigger_particles_update.c
+index e43b48f..050df02 100644
+--- a/src/code/gameplay/800D942C_trigger_particles_update.c
++++ b/src/code/gameplay/800D942C_trigger_particles_update.c
+@@ -29,7 +29,11 @@ void func_800D942C(Flame *s, unsigned char *buf) {
+   idx = (int)s->x + ((int)s->y << 6);
+   t = buf[idx] + s->life;
+   if (t >= 256) buf[idx] = 255; else buf[idx] = t;
++#ifdef TARGET_WII
++  n1 = s->life * 3.0f / 4.0f; /* the original's constant (800752E8) */
++#else
+   n1 = s->life * 3.0f / 64.0f;
++#endif
+   n2 = s->life / 3.0f;
+   CLAMPADD(1, n1)
+   CLAMPADD(-1, n1)
 diff --git a/src/code/gameplay/800F1900_wave_mesh_copy.c b/src/code/gameplay/800F1900_wave_mesh_copy.c
 index 54cdfa4..2f92b4c 100644
 --- a/src/code/gameplay/800F1900_wave_mesh_copy.c
@@ -284,6 +315,41 @@ index e9534d2..1bb16e0 100644
      if (g == 0) return;
      e->s120 = e->bb8;
      if (func_8007E2D4(e, g) == 0) return;
+diff --git a/src/code/render/80079C00_graphics_task_init.c b/src/code/render/80079C00_graphics_task_init.c
+index fc79e67..5652efb 100644
+--- a/src/code/render/80079C00_graphics_task_init.c
++++ b/src/code/render/80079C00_graphics_task_init.c
+@@ -81,6 +81,16 @@ void func_80079C5C(unsigned char *r, unsigned char *g, unsigned char *b) {
+     *b = D_801144F6;
+ }
+ 
++#ifdef TARGET_WII
++/* The frame's two lists of commands, about four times the N64's room (0xAEE0
++   and 0x400 bytes). Nothing checks them, and the second main list is followed
++   by the lists that start a frame: in BattleTanx, laid out the same way, a
++   busy place with four players ran on into those and drew the frame 17 times
++   over. */
++static unsigned char sWiiListB[2][0x2C000] __attribute__((aligned(32)));
++static unsigned char sWiiListC[2][0x1000] __attribute__((aligned(32)));
++#endif
++
+ void func_80079CB8(void) {
+     unsigned short i;
+     unsigned int len;
+@@ -112,8 +122,13 @@ void func_80079CB8(void) {
+         t->yield_data_size = 3072;
+         b = &gs->bufs[i];
+         b->a = D_80157E80[i];
++#ifdef TARGET_WII
++        b->b = sWiiListB[i];
++        b->c = sWiiListC[i];
++#else
+         b->b = D_801420C0[i];
+         b->c = D_801418C0[i];
++#endif
+         b->d = D_801298C0[i];
+         guMtxIdent(b->d);
+     }
 diff --git a/src/code/render/800EBA98_model_vertex_offset_copy.c b/src/code/render/800EBA98_model_vertex_offset_copy.c
 index 6ec124c..f7a4563 100644
 --- a/src/code/render/800EBA98_model_vertex_offset_copy.c

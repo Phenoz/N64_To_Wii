@@ -1,0 +1,221 @@
+# covers: the Free Spin used: three human players as in jackpot up to player 3's Free Spin in the jackpot round (L called), then a letter not in the puzzle (B): the token offered, used, player 3 spins again
+press 700 6 START
+press 900 6 L 2
+press 930 6 L 3
+poke 1090 xseed.0 a6b9acd
+press 1100 6 A
+# Player 1: Spin, $400 (round.txt), S. Solve and Buy a Vowel unlock once a letter is called.
+press 2100 6 A
+poke 2390 xseed.0 5abf8c60
+press 2400 6 A
+press 2750 6 DD
+press 2800 6 DL
+press 2850 6 A
+# Solve (down twice), the cursor on G: U N D E R P A into the blanks, A.
+press 3300 6 DD
+press 3350 6 DD
+press 3400 6 A
+press 3500 6 DD
+press 3525 6 DR
+press 3550 6 A
+press 3575 6 DR
+press 3600 6 DR
+press 3625 6 DR
+press 3650 6 DR
+press 3675 6 DR
+press 3700 6 DR
+press 3725 6 A
+press 3750 6 DU
+press 3775 6 DR
+press 3800 6 DR
+press 3825 6 DR
+press 3850 6 A
+press 3875 6 DR
+press 3900 6 A
+press 3925 6 DD
+press 3950 6 A
+press 3975 6 DL
+press 4000 6 DL
+press 4025 6 A
+press 4050 6 DU
+press 4075 6 DL
+press 4100 6 DL
+press 4125 6 A
+press 4150 6 A
+# The second puzzle as in round.txt (REDWOOD NATIONAL PARK, category LANDMARK).
+poke 4350 xseed.0 1234567
+# Player 2 opens round 2: Spin, 123/122: $350 (wedge 12), N (down, left 6): two.
+press 4850 6 A 2
+poke 5140 xseed.0 c8d4a1ab
+press 5150 6 A 2
+press 5550 6 DD 2
+press 5580 6 DL 2
+press 5610 6 DL 2
+press 5640 6 DL 2
+press 5670 6 DL 2
+press 5700 6 DL 2
+press 5730 6 DL 2
+press 5780 6 A 2
+# Solve: R E D W O O D, A T I O A L, P A R K into the blanks.
+press 6250 6 DD 2
+press 6300 6 DD 2
+press 6350 6 A 2
+press 6450 6 DD 2
+press 6475 6 DL 2
+press 6500 6 DL 2
+press 6525 6 A 2
+press 6550 6 DU 2
+press 6575 6 A 2
+press 6600 6 DL 2
+press 6625 6 A 2
+press 6650 6 DD 2
+press 6675 6 DR 2
+press 6700 6 DR 2
+press 6725 6 DR 2
+press 6750 6 DR 2
+press 6775 6 DR 2
+press 6800 6 DR 2
+press 6825 6 A 2
+press 6850 6 DR 2
+press 6875 6 DR 2
+press 6900 6 DR 2
+press 6925 6 DR 2
+press 6950 6 DR 2
+press 6975 6 A 2
+press 7000 6 A 2
+press 7025 6 DU 2
+press 7050 6 DR 2
+press 7075 6 DR 2
+press 7100 6 A 2
+press 7125 6 DL 2
+press 7150 6 DL 2
+press 7175 6 DL 2
+press 7200 6 A 2
+press 7225 6 DD 2
+press 7250 6 DR 2
+press 7275 6 DR 2
+press 7300 6 DR 2
+press 7325 6 DR 2
+press 7350 6 DR 2
+press 7375 6 DR 2
+press 7400 6 A 2
+press 7425 6 DU 2
+press 7450 6 DR 2
+press 7475 6 DR 2
+press 7500 6 A 2
+press 7525 6 DD 2
+press 7550 6 DR 2
+press 7575 6 DR 2
+press 7600 6 DR 2
+press 7625 6 DR 2
+press 7650 6 DR 2
+press 7675 6 DR 2
+press 7700 6 A 2
+press 7725 6 DU 2
+press 7750 6 DL 2
+press 7775 6 A 2
+press 7800 6 DL 2
+press 7825 6 DL 2
+press 7850 6 A 2
+press 7875 6 DD 2
+press 7900 6 DR 2
+press 7925 6 DR 2
+press 7950 6 DR 2
+press 7975 6 DR 2
+press 8000 6 A 2
+press 8025 6 DU 2
+press 8050 6 DL 2
+press 8075 6 DL 2
+press 8100 6 A 2
+press 8125 6 DD 2
+press 8150 6 DR 2
+press 8175 6 DR 2
+press 8200 6 DR 2
+press 8225 6 DR 2
+press 8250 6 A 2
+press 8275 6 DU 2
+press 8300 6 DR 2
+press 8325 6 DR 2
+press 8350 6 DR 2
+press 8375 6 DR 2
+press 8400 6 DR 2
+press 8425 6 DR 2
+press 8450 6 A 2
+press 8475 6 A 2
+poke 8675 xseed.0 7654321
+# Player 3 opens round 3 (POCKET FULL OF POSIES; the wheel at 235-240
+# degrees at player 3's pointer): four spins, each followed by a letter
+# (the cursor on G). The original opens the letter board later after a
+# long spin (it called D for C when pressed 650 frames after the spin):
+# letters 850 frames after, spins 1600 apart.
+# Spin, 119/118: $800 (wedge 19), S.
+press 9175 6 A 3
+poke 9465 xseed.0 10a27cc9
+press 9475 6 A 3
+press 10025 6 DD 3
+press 10055 6 DL 3
+press 10105 6 A 3
+# Spin, 107/108: Free Spin (wedge 8), L.
+press 10775 6 A 3
+poke 11065 xseed.0 23342cff
+press 11075 6 A 3
+press 11625 6 DR 3
+press 11655 6 DR 3
+press 11685 6 DR 3
+press 11715 6 DR 3
+press 11745 6 DR 3
+press 11795 6 A 3
+# Spin, 141/140: $400 (wedge 6), and B, which POCKET FULL OF POSIES does not
+# have (the cursor on G: left five times). The game asks about the token.
+press 12375 6 A 3
+poke 12665 xseed.0 9755900d
+press 12675 6 A 3
+press 13225 6 DL 3
+press 13255 6 DL 3
+press 13285 6 DL 3
+press 13315 6 DL 3
+press 13345 6 DL 3
+press 13395 6 A 3
+# FREE lights up beside the letters for about 200 frames (from 13430), then
+# the turn passes: A uses the token. The menu is player 3's again: Spin.
+press 13500 6 A 3
+press 13900 6 A 3
+poke 14190 xseed.0 a2c583bd
+press 14200 6 A 3
+# C (the cursor on G: left four times).
+press 14750 6 DL 3
+press 14780 6 DL 3
+press 14810 6 DL 3
+press 14840 6 DL 3
+press 14890 6 A 3
+# The round, whose turn, the wedge and angle/5.
+peek 9165 800fb808 1
+peek 11575 800beda8 1
+peek 13175 800beda8 1
+peek 13880 800fb808 1
+peek 14700 800beda8 1
+peek 14600 800fb808 1
+peek 15500 800fb808 1
+shot 9165
+shot 10050
+shot 11575
+shot 11750
+shot 12300
+shot 13175
+shot 13300
+shot 13450
+shot 13550
+shot 13650
+shot 13750
+shot 13850
+shot 13950
+shot 14050
+shot 14150
+shot 14300
+shot 14500
+shot 14690
+shot 14800
+shot 14950
+shot 15200
+shot 15500
+shot 15900

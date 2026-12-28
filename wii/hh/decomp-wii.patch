@@ -14,6 +14,26 @@ index 000000000..f961476fc
 +.section .text, "ax"
 +.include "asm/nonmatchings/main/800350D0/func_800350D0.s"
 +.include "asm/nonmatchings/main/800350D0/func_800350D8.s"
+diff --git a/src/file008/80108280.c b/src/file008/80108280.c
+index 7c8cbd6d4..3647082ed 100644
+--- a/src/file008/80108280.c
++++ b/src/file008/80108280.c
+@@ -754,6 +754,15 @@ extern f32 D_801BBF6C;
+ extern f32 D_801BBF70;
+ extern f32 D_801BBF74;
+ extern f32 D_801BBF78;
++#ifdef TARGET_WII
++/* the hit point is in gGameWork: under names of its own GCC writes it after G_->f374..f37C were read */
++#undef D_801BBF64
++#undef D_801BBF68
++#undef D_801BBF6C
++#define D_801BBF64 (G_->f374)
++#define D_801BBF68 (G_->f378)
++#define D_801BBF6C (G_->f37C)
++#endif
+ extern f32 mathSinTbl13(s16);
+ extern f32 mathCosTbl13(s16);
+ extern void colPushOutOfPlane(colHitPointBackoff_Struct *, f32 *, f32 *, f32 *);
 diff --git a/src/file008/8010E680.c b/src/file008/8010E680.c
 index 4917624ff..b23622679 100644
 --- a/src/file008/8010E680.c
@@ -80,6 +100,23 @@ index c7eebab6f..e8dc55248 100644
      if (colLineTestCamera(spC4, spC0, spBC, spAC, spA8, spA4) != 0) {
          spC4 += G->unk380 - spAC;
          spC0 += G->unk384 - spA8;
+diff --git a/src/file008/80119C20.c b/src/file008/80119C20.c
+index d80fdbf2e..61ad68fc6 100644
+--- a/src/file008/80119C20.c
++++ b/src/file008/80119C20.c
+@@ -908,7 +908,12 @@ s32 camera_changeEX(void *arg0, s32 arg1, s32 arg2, u8 arg3, s32 arg4, f32 arg5,
+     extern f32 D_80163EEC;
+     extern f32 D_80163EF0;
+     extern f32 D_80163EE8[];
++#ifdef TARGET_WII
++/* arg5 and arg9: the N64's arguments lie side by side in the caller's frame, the Wii's do not */
++#define ARG_FROM_HOME(i) ((i) == 5 ? arg5 : arg9)
++#else
+ #define ARG_FROM_HOME(i) (((f32 *)&arg4)[(i)-4])
++#endif
+     do {
+         if (gGameWork.unk2B0 != 0 && arg2 != gGameWork.unk2B0) return 2;
+     } while (0);
 diff --git a/src/file008/80124ED0.c b/src/file008/80124ED0.c
 index a3d2e4429..384449a0d 100644
 --- a/src/file008/80124ED0.c
@@ -118,6 +155,145 @@ index c48b301db..ebfa6940c 100644
          id = (u16)((arg1->x & 0xFFFF0000) >> 16);
      }
      p = D_801636B0;
+diff --git a/src/file008/8013B130.c b/src/file008/8013B130.c
+index 532cd92ff..6c631055f 100644
+--- a/src/file008/8013B130.c
++++ b/src/file008/8013B130.c
+@@ -794,7 +794,12 @@ u16 modelPlayVoice(s32 arg0, volatile u16 arg1) {
+             if (id == gPlayerVoiceTable[i][0]) break;
+             i++;
+         }
++#ifdef TARGET_WII
++        /* arg1: the N64's arguments lie side by side in the caller's frame, the Wii's do not */
++        src = (u16 *)&arg1;
++#else
+         src = (u16 *)&arg0 + 3;
++#endif
+         result = gPlayerVoiceTable[i][*src];
+     }
+     if (result != 0) {
+diff --git a/src/file008/801451C0.c b/src/file008/801451C0.c
+index 4dff8ef22..ebac4bb0d 100644
+--- a/src/file008/801451C0.c
++++ b/src/file008/801451C0.c
+@@ -675,7 +675,11 @@ typedef struct dobjCreateSprite2Tex_Arg {
+     u16 unk2;
+ } dobjCreateSprite2Tex_Arg;
+ 
++#ifdef TARGET_WII /* the caller passes a number, which a struct by value is not on the PowerPC */
++void dobjCreateSprite2Tex(s32 arg0, s32 arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, u16 arg8, u16 arg9, u8 arg10, u16 arg11, u16 arg12, u16 arg13, u16 arg14) {
++#else
+ void dobjCreateSprite2Tex(s32 arg0, dobjCreateSprite2Tex_Arg arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, u16 arg8, u16 arg9, u8 arg10, u16 arg11, u16 arg12, u16 arg13, u16 arg14) {
++#endif
+     dobjCreateSprite2Tex_Struct sp;
+ 
+     sp.unk4 = arg4;
+@@ -686,7 +690,11 @@ void dobjCreateSprite2Tex(s32 arg0, dobjCreateSprite2Tex_Arg arg1, s16 arg2, s16
+     sp.unk0 = arg2;
+     sp.unk8 = sp.unk9 = sp.unkA = 0xFF;
+     sp.unkB = arg10;
++#ifdef TARGET_WII
++    sp.unk10 = (u16)arg1 | 4;
++#else
+     sp.unk10 = arg1.unk2 | 4;
++#endif
+     sp.unk12 = 0;
+     sp.unk18 = *(u16 *)TAB(arg11)[0];
+     sp.unk1C = *(s32 *)((u8 *)TAB(arg11)[1] + arg12 * 4);
+diff --git a/src/file008/80147D60.c b/src/file008/80147D60.c
+index 52aaaf378..4310fce9b 100644
+--- a/src/file008/80147D60.c
++++ b/src/file008/80147D60.c
+@@ -368,7 +368,12 @@ void pauseMenuUpdateHighlight(u8 *arg0)
+ 
+ s32 itemMenuGridIndex(s32 arg0, s32 arg1) {
+     s32 *p = &arg0;
++#ifdef TARGET_WII
++    /* the N64's arguments lie side by side in the caller's frame, the Wii's do not */
++    return (arg1 * 4 + p[0]) & 0xFF;
++#else
+     return (p[1] * 4 + p[0]) & 0xFF;
++#endif
+ }
+ 
+ extern u8 *D_8008D8F8[];
+@@ -1237,8 +1242,13 @@ typedef struct itemLoadModel_Struct {
+     s32 w0;
+ } itemLoadModel_Struct;
+ 
++#ifdef TARGET_WII /* the callers pass the item's number, which a struct by value is not on the PowerPC */
++s32 itemLoadModel(u8 item) {
++    if (fileLoadThrottled(0, (u16)itemGetModelKind(item), 0) == 0) {
++#else
+ s32 itemLoadModel(itemLoadModel_Struct arg0) {
+     if (fileLoadThrottled(0, (u16)itemGetModelKind(arg0.w0 & 0xFF), 0) == 0) {
++#endif
+         return 0;
+     }
+     return 1;
+diff --git a/src/file009/801C8060.c b/src/file009/801C8060.c
+index 53e7c8f77..ec52dece6 100644
+--- a/src/file009/801C8060.c
++++ b/src/file009/801C8060.c
+@@ -1034,6 +1034,11 @@ typedef struct obj046Main_StructParams48 {
+ extern s32 camera_changeEX(char *, s32, void *, s32, u8, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, s32, s32);
+ extern f32 D_801E4060;
+ extern f32 D_801E4064;
++#ifdef TARGET_WII
++/* the speeds have two and three names: GCC passed them on before they were set */
++#define D_801E4060 (((obj046Main_StructParams58 *)&D_801E4058)->speed1)
++#define D_801E4064 (((obj046Main_StructParams54 *)&D_801E4054)->speed2)
++#endif
+ 
+ void obj046Main(obj046Main_Struct0 *arg0, s32 arg1) {
+     obj046Main_Struct1 *e;
+@@ -1093,7 +1098,11 @@ loop:
+             }
+         } else {
+             D_801E4064 = 1.0f;
++#ifdef TARGET_WII
++            D_801E4060 = 1.0f;
++#else
+             ((obj046Main_StructParams48 *)&D_801E4048)->speed1 = 1.0f;
++#endif
+         }
+         if (camera_changeEX("/hdisk1/u/nu64/rz011_usa/main/game/source/player/p1.c", 0x37C, arg0, 0, type,
+                           ((obj046Main_StructParams58 *)&D_801E4058)->speed1, x1, y1, z1, ((obj046Main_StructParams54 *)&D_801E4054)->speed2, x2, y2, z2, 0.0f, 35.0f, -1, -1) == 0) {
+diff --git a/src/file009/801CD500.c b/src/file009/801CD500.c
+index 5e62d8416..8e5b04bc6 100644
+--- a/src/file009/801CD500.c
++++ b/src/file009/801CD500.c
+@@ -12,7 +12,11 @@ const u8 D_801E3440[0x130] =
+ #undef efLerpU8
+ 
+ u8 efLerpU8(u8 arg0, u8 arg1, f32 arg2) {
++#ifdef TARGET_WII /* below zero 0xFF, as IDO made it (ido_unsigned.py sees casts only) */
++    return (u8)((u32)arg0 + (arg1 - arg0) * arg2);
++#else
+     return (u32)arg0 + (arg1 - arg0) * arg2;
++#endif
+ }
+ #define efLerpU8 efLerpU8__decl
+ 
+diff --git a/src/file010/801E4AA0.c b/src/file010/801E4AA0.c
+index 921a0d6b8..5e211ef65 100644
+--- a/src/file010/801E4AA0.c
++++ b/src/file010/801E4AA0.c
+@@ -108,7 +108,14 @@ extern u8 D_801BCC21;
+ typedef struct { obj004Init_A base; u8 pad[4]; f32 f90; } obj004Main_StructA;
+ typedef struct { obj004Init_D **out; } obj004Main_StructOut;
+ 
++#ifdef TARGET_WII
++/* The object system passes the list itself, which on the N64 is the same register as a structure
++ * holding it. On the Wii a structure goes as the address of a copy. */
++void obj004Main(obj004Main_StructA *arg0, obj004Init_D **arg1_out) {
++    obj004Main_StructOut arg1 = { arg1_out };
++#else
+ void obj004Main(obj004Main_StructA *arg0, obj004Main_StructOut arg1) {
++#endif
+     f32 sp44;
+     f32 sp40;
+     f32 sp28;
 diff --git a/src/file010/801FF180.c b/src/file010/801FF180.c
 index 80d6b4628..1ffd3968b 100644
 --- a/src/file010/801FF180.c
@@ -135,6 +311,56 @@ index 80d6b4628..1ffd3968b 100644
    }
    if (!(arg0->unkA8 & 2))
    {
+diff --git a/src/file010/80216550.c b/src/file010/80216550.c
+index 6f700f0d6..8c5dced64 100644
+--- a/src/file010/80216550.c
++++ b/src/file010/80216550.c
+@@ -330,7 +330,11 @@ u8 dobjCreateSpriteLocal(s32 arg0, s32 arg1, s32 arg2, s16 arg3, s16 arg4, s16 a
+     s32 id;
+ 
+     id = arg10;
++#ifdef TARGET_WII
++    /* arg2 back in its own place in the N64's frame; past the end of s here */
++#else
+     *(s32 *)((u8 *)&s + (0x70 - 0x2C)) = arg2;
++#endif
+     s.f0 = arg3;
+     s.f2 = arg4;
+     s.f4 = arg5;
+diff --git a/src/file011/8022B640.c b/src/file011/8022B640.c
+index f9c610537..cd05315f0 100644
+--- a/src/file011/8022B640.c
++++ b/src/file011/8022B640.c
+@@ -3041,7 +3041,12 @@ extern s32 battleLevelFromStat52();
+ 
+ 
+ typedef struct battleUnk52LevelBonus_Struct { s32 w[0x19]; } battleUnk52LevelBonus_Struct;
++#ifdef TARGET_WII
++/* the table's 25 words, all of which are copied */
++typedef struct battleUnk52LevelBonus_Struct2 { s32 w[0x19]; } battleUnk52LevelBonus_Struct2;
++#else
+ typedef struct battleUnk52LevelBonus_Struct2 { s32 w[0x18]; } battleUnk52LevelBonus_Struct2;
++#endif
+ extern battleUnk52LevelBonus_Struct D_8023E324;
+ 
+ u8 battleUnk52LevelBonus(void) {
+diff --git a/src/file014/80242890.c b/src/file014/80242890.c
+index a538b691d..dd41cbe93 100644
+--- a/src/file014/80242890.c
++++ b/src/file014/80242890.c
+@@ -1923,7 +1923,12 @@ void obj035Motion(arg0, arg1)
+     s32 arg1;
+     obj035Motion_StructA0 *arg0;
+ {
++#ifdef TARGET_WII
++    /* with arg0, which the N64 has right after it (obj035Motion_Arg0) */
++    obj035Motion_StructExtendedStack s;
++#else
+     struct obj035Motion_StructStack { f32 v[3]; obj035Motion_StructC *p; } s;
++#endif
+     obj035CamLine496_Sub *q;
+     obj035Motion_StructA0 *o;
+     f32 a, b, c;
 diff --git a/src/file016/802473E0.c b/src/file016/802473E0.c
 index c393aecb3..7ab6ab52f 100644
 --- a/src/file016/802473E0.c
@@ -152,6 +378,23 @@ index c393aecb3..7ab6ab52f 100644
  #define F1 D_8024F51E[1]
  #define F2 D_8024F51F
  #define F3 D_8024F51E[1]
+diff --git a/src/file017/80253A80.c b/src/file017/80253A80.c
+index 8667b6d45..c338385e2 100644
+--- a/src/file017/80253A80.c
++++ b/src/file017/80253A80.c
+@@ -1167,7 +1167,12 @@ void obj078ChangeRoom(obj078Sound_Ctx *arg0, u16 arg1) {
+ extern void obj078ChildAPlayerAct3(void *arg0);
+ void obj078ChildAInit(obj078ChildAInit_Struct *arg0, obj078ChildAInit_Args *arg1) {
+     f32 k;
++#ifdef TARGET_WII
++    /* the descriptor's 4 words, all of which are copied and read */
++    struct { s32 a[4]; } sp20;
++#else
+     struct { s32 a[3]; } sp20;
++#endif
+ 
+     *(obj079Init_V *)&sp20 = gSdataModelDobjDesc;
+     sp20.a[1] = 0x80000300;
 diff --git a/src/file024/801CA640.c b/src/file024/801CA640.c
 index 65dc289c7..024506666 100644
 --- a/src/file024/801CA640.c
@@ -170,6 +413,43 @@ index 65dc289c7..024506666 100644
  extern u8 D_801CFDF0[];
  extern u16 D_801CE604[][5];
  
+diff --git a/src/file025/801C2980.c b/src/file025/801C2980.c
+index d16e26e68..46864658f 100644
+--- a/src/file025/801C2980.c
++++ b/src/file025/801C2980.c
+@@ -2294,7 +2294,16 @@ s32 demo27Sprite1139Create(f32 arg0, f32 arg1, s32 arg2, s32 arg3, f32 arg4, f32
+     demo27Sprite1139Create_Struct *temp_v0;
+     f32 *args;
+ 
++#ifdef TARGET_WII
++    /* the N64's arguments lie side by side in the caller's frame, the Wii's do not */
++    f32 all[6];
++
++    all[0] = arg0; all[1] = arg1; all[2] = *(f32 *)&arg2;
++    all[3] = *(f32 *)&arg3; all[4] = arg4; all[5] = arg5;
++    args = all;
++#else
+     args = &arg0;
++#endif
+     temp_v0 = gobjCreateChild(*(void **) (func_8038D8B8 + 0x14), D_801DA53C);
+     if (temp_v0 == NULL) {
+         return 0;
+diff --git a/src/file057/8037AAC0.c b/src/file057/8037AAC0.c
+index dab101fa3..38fd310df 100644
+--- a/src/file057/8037AAC0.c
++++ b/src/file057/8037AAC0.c
+@@ -236,7 +236,11 @@ void battleDownMarkAddSprite(arg0, arg1, arg2, arg3, arg4)
+ 
+     s.unk0 = arg1;
+     s.unk2 = arg2;
++#ifdef TARGET_WII
++    /* arg3 back in its own place in the N64's frame; past the end of s here */
++#else
+     *(s32 *)((u8 *)&s + 0x50) = arg3;
++#endif
+     s.unk30 = s.unk4 = s.unk28 = 8;
+     s.unk32 = s.unk6 = s.unk2A = 8;
+     s.unk9 = s.unk8 = 0xFF;
 diff --git a/src/main/80000460.c b/src/main/80000460.c
 index 0161f834d..6a2751097 100644
 --- a/src/main/80000460.c
@@ -214,6 +494,23 @@ index 0161f834d..6a2751097 100644
  } mainFaultPrintData_Struct;
  
  void mainFaultPrintData(mainFaultPrintData_Struct *arg0) {
+diff --git a/src/main/80001060.c b/src/main/80001060.c
+index 53b477d43..b59652a17 100644
+--- a/src/main/80001060.c
++++ b/src/main/80001060.c
+@@ -232,7 +232,12 @@ extern u8 D_8004A2F0[];
+ extern u8 D_8004A520[];
+ extern u8 gGameWork[];
+ extern u8 D_801BBD54;
++#ifdef TARGET_WII
++/* CLOCK->timeC below: under two names GCC reads it before the store to the other. */
++#define D_801BBBFC (*(u16 *)(gGameWork + 12))
++#else
+ extern u16 D_801BBBFC;
++#endif
+ typedef struct mainGameFrame_StructClock {
+     u8 pad[10];
+     u16 timeA, timeC;
 diff --git a/src/main/800036D0.c b/src/main/800036D0.c
 index df217a2ca..e7c726e00 100644
 --- a/src/main/800036D0.c
@@ -318,6 +615,90 @@ index ec2b1b741..b798bae51 100644
  extern u8 D_800433E0[];
  
  void dobjCamFrustumAnglesDraw(dobjCamFrustumAnglesDraw_Struct *arg0) {
+diff --git a/src/main/8000DDB0.c b/src/main/8000DDB0.c
+index 883b4cdfc..e872167f0 100644
+--- a/src/main/8000DDB0.c
++++ b/src/main/8000DDB0.c
+@@ -303,11 +303,18 @@ struct motionGetLength_Struct {
+     f32 unk8;
+ };
+ extern u16 D_800631EA;
++#ifdef TARGET_WII
++/* in gMotionHeader: as a variable of its own GCC reads it before the load (the last motion's length) */
++#define D_800631EA (((u16 *)&gMotionHeader)[5])
++#endif
+ 
+ u16 motionGetLength(struct motionGetLength_Struct *arg0) {
+     motionLoadHeader(arg0->unk0);
+     return (u32)(((f64)((f32)(u32)(D_800631EA & 0xFFFF7FFF & 0xFFFF) * arg0->unk8) / 1.0) + 0.5) - 1;
+ }
++#ifdef TARGET_WII
++#undef D_800631EA
++#endif
+ 
+ #define gMotionHeader gMotionHeader__motionCalcKey
+ #define motionLoadHeader motionLoadHeader__motionCalcKey
+diff --git a/src/main/80015370.c b/src/main/80015370.c
+index 5339ae5dc..a5b3bd99f 100644
+--- a/src/main/80015370.c
++++ b/src/main/80015370.c
+@@ -283,7 +283,11 @@ typedef struct picDecode16_Arg {
+ } picDecode16_Arg;
+ 
+ /* GGA: picDecode16 */
++#ifdef TARGET_WII /* picDecode passes the address itself, which a struct by value is not on the PowerPC */
++s32 picDecode16(s32 arg0, s32 arg1, picDecode16_Struct *arg2) {
++#else
+ s32 picDecode16(s32 arg0, picDecode16_Arg arg1, picDecode16_Struct *arg2) {
++#endif
+     s32 allocated;
+     s32 src;
+     s32 bytes;
+@@ -294,7 +298,11 @@ s32 picDecode16(s32 arg0, picDecode16_Arg arg1, picDecode16_Struct *arg2) {
+     s32 prev;
+ 
+     allocated = 0;
++#ifdef TARGET_WII
++    src = arg1;
++#else
+     src = arg1.p;
++#endif
+     arg2->unk1C = D_8008DFAC = src;
+     pixels = arg2->unk0 * arg2->unk4;
+     half = pixels / 8;
+@@ -311,7 +319,11 @@ s32 picDecode16(s32 arg0, picDecode16_Arg arg1, picDecode16_Struct *arg2) {
+     if (allocated != 0) {
+         heapFree(D_8008DFB4);
+     }
++#ifdef TARGET_WII
++    return arg1;
++#else
+     return arg1.p;
++#endif
+ }
+ #undef D_8008DFB4
+ #undef picDecode16_Arg
+@@ -2683,6 +2695,10 @@ extern u16 pakCreateFileByPort(s32);
+ extern u16 pakReadDirCheckEmpty(u8);
+ extern u8 D_8008EBC5;
+ extern u8 D_8008EBC7;
++#ifdef TARGET_WII /* the low bytes of D_8008EBC4 and D_8008EBC6 */
++#define D_8008EBC5 (((u8 *)&D_8008EBC4)[1])
++#define D_8008EBC7 (((u8 *)&D_8008EBC6)[1])
++#endif
+ 
+ void msgPakOp(u32 arg0) {
+     u8 sp1F;
+@@ -3118,6 +3134,9 @@ s32 fontGlyphIndex(u8, u16);
+ extern msgPutChar_Struct D_800441C8;
+ extern u8 *D_8008EE90;
+ extern u8 D_8008EBE7;
++#ifdef TARGET_WII /* the low byte of D_8008EBE6 */
++#define D_8008EBE7 (((u8 *)&D_8008EBE6)[1])
++#endif
+ extern s16 D_8008EE98;
+ 
+ void msgPutChar(u16 arg0) {
 diff --git a/src/main/8001A490.c b/src/main/8001A490.c
 index e73bc450e..3202a90ba 100644
 --- a/src/main/8001A490.c

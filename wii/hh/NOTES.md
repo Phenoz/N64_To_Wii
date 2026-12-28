@@ -50,8 +50,8 @@ logs clean. Four bugs found on the way:
   harmless. The original passed `self` (argfix.txt).
 
 Sound (`AUDIO=1`, `battle`): the same music and effects at the original's
-pitch and level. Strict mode passes both tests the same. Not tested yet:
-a save to the pak from the game itself, and loading it.
+pitch and level. Strict mode passes both tests the same. Saving to the
+pak from the game and loading it: "Save points" below.
 
 Fixed on the way (each in PORTING.md's failure signatures):
 - The boot loaded overlay file008 to `D_80107830`, which gen_syms.py had
@@ -197,6 +197,19 @@ N64 address).
   passed as integer bits: he stopped in the doorway and the save never
   came (tests/README.md). Now 125 wrappers. static_checks.py's param-type
   still matches by name (or `__asm__` label) only.
+  2026-12-27: 8 more, which nothing had seen. **`objIsPlayerNear` takes its
+  distance as an s32 (the bits of a float) and every caller passes an f32**,
+  so on the Wii it compared with whatever r4 held and never found the hero
+  near: nobody could be talked to with A (the man with the Code Key behind
+  the first door), and no wall panel, sign or event trigger
+  (80135980.c) ever answered. The story ended at its first gate. Its
+  definition is in the old style (`s32 f(a, b) T *a; s32 b; {`), of which
+  this decomp has 104 and which neither the generator nor the check read;
+  both do now. The other two: `efSpawn` and `efSpawnColorFade` under names
+  the symbol table marks as data (OBJECT), a battle item's effects spawned at
+  a junk place. Now 133 wrappers. Every declaration with a float that still
+  finds no definition was listed: only the library's, all right. Tests
+  `opening` (nothing poked) and `panel`.
 - no-return (51): harmless. No caller reads these; the two used through
   tables are mid-routines, which are `void` (`GObjProc`).
 - arg-count (166): calls that pass fewer arguments than the function takes,
@@ -211,6 +224,34 @@ N64 address).
   file). The ones whose missing argument is never read are listed there as
   checked. static_checks.py counts 8001A490.c without the patch's lines, so
   its line numbers there are off.
+- arg-count again (2026-12-26): static_checks.py had reported only the first
+  such call of each file and function. Counting them all gave 128 more: 84
+  settled by argregs.py, the rest read from the original's machine code
+  (the list by hand at the end of `argfix.txt`; six need nothing). They
+  were real: seven `motionModel...` functions (set, read or turn a model's
+  place) called without their model were compiled to `return 0`,
+  `efKind45Main` to a certain crash, the script runners of ten objects and
+  the lights of rooms 74 to 77 read whatever the register held, and the
+  computer opponents' choices of evasion and attack were made from it.
+- Calls through tables of handlers (2026-12-27, `wii/tools/ptrcall_check.py`):
+  doors, items, item boxes, effects (`obj054Run`), sounds and the motions of
+  models call the handler for their kind without the object it takes. The
+  original left it in a0; here it was still in r3 by luck, which another
+  compiler version or option could have ended. Passed now (end of
+  `argfix.txt`, which can also change a pointer's declaration).
+- **Numbers passed where a struct is taken by value** (2026-12-27): the
+  same register on MIPS, but the PowerPC passes a struct by address, so the
+  number was used as one. `itemLoadModel` (the item's model as a character
+  gives the hero item 0x27, behind the first door of the first room, or as he
+  takes something from an item box; the 20 boxes in the rooms' lists are all
+  save booths, so only the first happens in the game) read
+  address 3 + the item, `dobjCreateSprite2Tex` (VS Mode's stage select)
+  address 0x2006: nothing is there on a real Wii, which stops at such a read
+  where Dolphin logs it and goes on.
+  `picDecode16` (16-bit compressed pictures) took the data's first word for
+  its address. All three take the number under `TARGET_WII`; tests
+  `opening`, `pickup` and `versus`. `../bt2/gen_float_wrappers.py` stops the build at such a pair
+  now.
 - two-names (2026-12-21, 33 at first): four fixed in the patch (writes
   under one name, then a read or another write under the other, with no
   call between); the rest are safe shapes, listed in checks-reviewed.txt.
@@ -270,6 +311,106 @@ code for ids 0-47 (before: 0-7; now: all but 38, which the game leaves out)
 and in the game: test `winfight` makes the title's recorded fight one of the
 story's and wins it against creature 11; both sides set the same bit. A save made before keeps its gaps: a creature
 beaten again is recorded.
+
+## Reads and writes past a function's own variables (2026-12-26)
+
+`wii/tools/bounds_check.sh hh` (GCC's analyser) found nine functions that
+lean on how the N64's compiler laid out the stack; all fixed under
+`TARGET_WII`:
+
+- A later argument read by stepping past an earlier one. The N64 passes
+  arguments through neighbouring words of the caller's frame; the Wii has
+  them in registers. `itemMenuGridIndex` (the row of the item menu's cursor:
+  GCC read the column twice, so the row was ignored and item `5 * column`
+  was shown and used; test `items`), `modelPlayVoice`
+  (which cry or shout the kinds from 0x24 up give), `camera_changeEX`
+  (whether the camera's speed had changed), `demo27Sprite1139Create` (six
+  values of a sprite in cutscene 27).
+- A store past the end of a local structure, where the N64 puts an argument
+  back in its own place: `dobjCreateSpriteLocal`, `battleDownMarkAddSprite`.
+  Here it overwrote whatever the frame had there.
+- A structure copied into a shorter variable: `battleUnk52LevelBonus` (25
+  words into 24), `obj078ChildAInit` (a descriptor's 4 words into 3),
+  `obj035Motion` (its argument kept behind a local of 16 bytes).
+
+## Room two's haze and the ladder (2026-12-27)
+
+- The room's haze (`obj004Main`, 801E4AA0.c) went wrong: the function takes a
+  structure holding its list of children, the object system passes the list
+  itself. The same register on the N64; on the Wii a structure goes as the
+  address of a copy. The patch takes the list.
+- The light on the wall was drawn over the ladder in front of it. A light is a
+  decal, and the runtime let decals through at too great a distance from their
+  surface; it follows the N64's rule now (`decal_reach`, `gfx_f3dex2.c`).
+- One variable under several names: `hh_fix.py` gives those of the same type
+  one name before GCC sees them. What it cannot see (one name through a
+  pointer or a macro) the shadow check finds: the play clock's minute
+  (`mainGameFrame`: `D_801BBBFC` is `gGameWork + 12`) came a frame late.
+
+## Negative numbers into unsigned (2026-12-27)
+
+IDO turns any negative float into all ones when the target is unsigned; GCC on
+the Wii keeps the low bits of the negative integer. `obj018Pulse` (files 13
+and up) sets a colour to `(u16)(u32)(sin(a) * 40.0f) + 0x96`: on the N64 it rests at
+0x95 for half of the wave, here it went down to 0x6E. The build's last
+rewriting step, `wii/tools/ido_unsigned.py`, gives every written-out cast the
+original's rule. The conversions without a cast are listed by
+`wii/tools/number_check.sh hh`: one, `efLerpU8` (a colour between two others,
+which overshoots in the fights), has the cast in the patch now.
+
+## The VS menu's coloured box (2026-12-27, tests `versus` and `vsmenu`)
+
+When a fighter is chosen a coloured line moves up the body, which appears
+behind it. The game draws a box around the fighter as a decal, so that it shows
+only where it meets the body, and a second, invisible box that writes depth and
+so hides what has not appeared yet. The port showed a solid block of colour and
+the whole body at once. Two rules of the N64 were missing in the runtime:
+
+- A decal is drawn within its reach on both sides of a surface, not only in
+  front of it. The GPU of the Wii has one depth test only, so this takes a
+  second pass; Hybrid Heaven alone asks for it (`n64rt_decals_both_sides`,
+  `hh_stubs.c`). Its frame buffer has an alpha channel for that, with six bits
+  a colour instead of eight. The reach is judged by a triangle's middle corner:
+  with the nearest one the line went across the whole box.
+- A blended surface that writes depth writes it where it is fully see-through
+  too (all games).
+
+## The function check (2026-12-27)
+
+`wii/tools/shadow/shadow_check.py hh` compares 458 functions on real frames
+and, with `--frames 1 --fuzz 60`, 4,401: none differs. With made-up arguments
+4,396 get through and 65 differ in some calls, all read: values the game never
+has. The rest of the 15,736 names are data, short pieces of other functions or
+wait for something the check cannot give them.
+
+## One place under two names, second part (2026-12-27)
+
+`wii/tools/shadow/alias_check.py` looks at the Wii's own code instead of the
+source. It found three places where GCC read a variable before writing it
+under its other name:
+
+- `motionGetLength` (`8000DDB0.c`): `D_800631EA` is a field of
+  `gMotionHeader`, which is loaded just before. Every motion got the length of
+  the one loaded before it (the scripts of the wire puppets and the computer's
+  fighters, the grapples).
+- `colPointTestMovingCore` (`80108280.c`): `D_801BBF64/68/6C` are `gGameWork`'s
+  `f374` to `f37C`, the point of a hit: the distance to a hit on something that
+  moves was measured from the hit before.
+- `obj046Main` (`801C8060.c`): the speeds of a cutscene's camera,
+  `D_801E4060/4064`: last time's instead of 1.0.
+
+`cam_free2_main`, the developers' free camera, has some thirty more names for
+one structure; it is never started and is left as it is.
+
+## 8 and 16-bit results and arguments (2026-12-27)
+
+Many files declare a function otherwise than its definition: 63 such results
+and 919 arguments. IDO's functions cut their own narrow parameters down, and
+GCC on the Wii relies on the caller to have done it; `narrow.mk`
+(`wii/tools/narrow_calls.py`) cuts each at the call while the game is built.
+IDO's callers use a result as it is in the register, whatever they declared
+(`s8 randInt()` gives 0 to 199 in a sum, `fxType3Init`), so there the step
+only makes the declaration an `int`. None is known to have shown.
 
 ## Next
 

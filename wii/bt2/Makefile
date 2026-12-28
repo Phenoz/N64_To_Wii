@@ -47,7 +47,7 @@ N64_DEFS += -DgspF3DEX_fifoTextStart=bt2_ucode_text -DgspF3DEX_fifoDataStart=bt2
 N64_BASE := -g -O2 -std=gnu89 -fno-strict-aliasing -fno-common -fwrapv -w -fsigned-char \
             -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-function-declaration \
             -Wno-error=return-mismatch -Wno-error=implicit-int \
-            -ftrivial-auto-var-init=zero -ffp-contract=off -fno-aggressive-loop-optimizations $(MACHDEP)
+            -ftrivial-auto-var-init=zero -ffp-contract=off $(N64_OWN_MATH) -fno-aggressive-loop-optimizations $(MACHDEP)
 N64_CFLAGS := $(N64_BASE) $(N64_INCS) $(N64_DEFS)
 RT_CFLAGS := $(N64_BASE) -I$(ULTRALIB)/include -I$(ULTRALIB)/include/PR -I$(ULTRALIB)/include/compiler/gcc \
              -D_LANGUAGE_C -D_FINALROM -DNDEBUG -D_MIPS_SZLONG=32 -D_MIPS_SZINT=32 -DBUILD_VERSION=VERSION_J \
@@ -139,15 +139,18 @@ $(BUILD)/layout.o: $(BUILD)/layout.c
 $(BUILD)/tramp.o: $(BUILD)/tramp.c
 	@$(CC) $(MACHDEP) -O2 -c $< -o $@
 
+include ../narrow.mk
+
 # MIPS register pinning (`register s32 i __asm__("$3")`, there to match the
 # original allocation) is stripped; NOTES.md lists the files where two
 # variables share a register.
 # (shift_count.py: shift counts past 31, as MIPS reads them)
-$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/shift_count.py
+$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/shift_count.py ../tools/narrow_calls.py $(BUILD)/narrow.tsv
 	@mkdir -p $(dir $@)
 	@echo CC $*.c
 	@sed -E 's/(__asm__|asm) ?\("\$$[a-z0-9]+"\)//g' $< | \
 	  python3 $(abspath ../tools/shift_count.py) - - | \
+	  $(NARROW) - - | \
 	  $(CC) $(N64_CFLAGS) $(WRAPDEFS) $(if $(STACKCHECK),-fstack-protector-all) -I$(dir $<) -fdata-sections -mno-sdata \
 	  -x c -c - -o $(abspath $@)
 

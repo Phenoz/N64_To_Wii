@@ -11,6 +11,7 @@
 | park | the park on foot, Ernie (level 9) |
 | bumpercars | the bumper cars, Ernie (level 10) |
 | machine | the bonus game: feed the number machine the right count (level 11) |
+| level-end | a level won: the bumper cars with eleven of the twelve right numbers counted already (800ACFB0 poked), driven round until the next is taken (a number is taken with A or B, close to it); Elmo's dance, and the number machine it leads to (2026-12-25: passes, log clean, median 2.3; the drive itself differs by timing) |
 
 Known differences from the original: at frame 1000 the port is a little
 ahead in a logo fade (difference 18.8), as in Letter Adventure; the level
@@ -32,6 +33,7 @@ steps (without it `undersea` was 126 steps out, the emulated N64 reading the
 controller less than once a step there).
 The usual reference (Glide64) draws hedges and walls blocky; the N64 does
 not (`REF_GFX=angrylion`), and the port matches the N64.
-Not covered yet: a level played to its end, saving.
+There is no saving to cover: nothing in the game calls the library's
+EEPROM or Controller Pak functions.
 
 Strict and software-renderer passes (2026-12-19): every test (2) passes with `N64RT_STRICT=1`, logs clean; `walk` passes with `N64RT_GPU=sw` (26 screenshots, diff 3.3 / 8.6).

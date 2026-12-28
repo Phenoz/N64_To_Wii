@@ -6,6 +6,8 @@
 # "<function>:= <arguments>" replaces the call's whole argument list.
 # "<function>(): <parameters>" replaces a definition's parameter list (a
 # function decompiled with fewer than it receives and passes on).
+# "(*<pointer>): <parameters>" the same for a function pointer's declaration
+# (nothing: any arguments).
 
 src/file011/80234450.c:4167 battleCmdMoveCursorEnabled: arg0
 src/file058/8038CFC0.c:18 battleCpuMoveReset: arg0
@@ -62,12 +64,12 @@ src/file008/8012A0F0.c:1123 colObjResolve: arg0
 src/file100/8038C8D0.c:49 demoRumbleInitAll: arg0, arg1
 src/main/8000AFE0.c:586 dobjFlagsToDisplayList: arg0
 src/main/80005270.c:1236 dobjUnlink: arg0
-src/file009/801CD500.c:6622 efFadeColorsByAge: arg0, arg1
+src/file009/801CD500.c:6626 efFadeColorsByAge: arg0, arg1
 src/file011/8021D8D0.c:6189 func_802408F0: arg1
 src/file011/80234450.c:144 gobjCollectDobjs: arg0
 src/file056/8037D3A0.c:112 gobjCollectDobjs: arg0
 src/file008/80150D70.c:184 gobjDestroy: arg0
-src/file009/801CD500.c:1451 gobjDestroy: arg0
+src/file009/801CD500.c:1455 gobjDestroy: arg0
 src/file010/801FCBE0.c:692 gobjDestroy: arg0
 src/file010/801FEAE0.c:320 gobjDestroy: arg0
 src/file010/801FF180.c:299 gobjDestroy: arg0
@@ -104,14 +106,14 @@ src/file008/8012C3A0.c:1700 objPreCheckSignal: arg0
 # by hand
 src/file011/8022B640.c:282 battleHitCheckItem(): s32 hh_a0  # its caller passes arg0
 src/file011/8022B640.c:297 battleApplyHit: hh_a0
-src/file011/8022B640.c:3047 battleUnk52LevelBonus(): s32 hh_a0  # its callers pass arg1
-src/file011/8022B640.c:3091 battleUnk52LevelBonus(): s32 hh_a0
-src/file011/8022B640.c:3053 battleLevelFromStat52: hh_a0
+src/file011/8022B640.c:3052 battleUnk52LevelBonus(): s32 hh_a0  # its callers pass arg1
+src/file011/8022B640.c:3096 battleUnk52LevelBonus(): s32 hh_a0
+src/file011/8022B640.c:3058 battleLevelFromStat52: hh_a0
 src/file011/8021B150.c:1163 battleKeepComboMenuOpen: arg0  # lw a0,48(sp): arg0's home slot
 src/file057/80381310.c:2243 gobjDestroy: arg0  # move a0,s0, s0 = arg0
 src/file057/8036E960.c:1167 battleFighterFaceOpponentStep: 0  # move a1,zero
 src/file057/803698D0.c:2774 battleHitHeightLevel:= sp50, gProcDobjs, *(s32 *)&sp34.x, sp34.y  # Vec3f by value: x in a2, y in a3
-src/file011/8022B640.c:3758 battleSetHitReaction: self  # lw a1,84(sp): a3's home slot (self); the fighter hit. Without it the port's hits read address 0x3E and Step never failed
+src/file011/8022B640.c:3763 battleSetHitReaction: self  # lw a1,84(sp): a3's home slot (self); the fighter hit. Without it the port's hits read address 0x3E and Step never failed
 src/file096/8038CFC0.c:528 cpuJerryChooseAttack: arg0, a1, a2  # its locals a1 and a2
 
 src/file070/8038CFC0.c:574 battleCpuPickEvadeDir: arg1  # kept through battleCpuPickDefenseEntry1
@@ -132,10 +134,10 @@ src/file017/80251820.c:970 obj077WaitBattle(): s32 arg0, s32 hh_a1
 src/file017/80251820.c:53 obj077WaitBattle(): s32 arg0, s32 hh_a1  # its prototype
 src/file017/80251820.c:954 obj077WaitBattle(): s32 arg0, s32 hh_a1  # its prototype
 src/file017/80251820.c:971 obj077PartsAnimate: arg0, hh_a1
-src/file017/80253A80.c:1241 obj078ChildAPlayerAct3(): obj078ChildAPlayerAct3_Arg0 *arg0, s32 hh_a1
+src/file017/80253A80.c:1246 obj078ChildAPlayerAct3(): obj078ChildAPlayerAct3_Arg0 *arg0, s32 hh_a1
 src/file017/80253A80.c:706 obj078ChildAPlayerAct3(): obj078ChildAPlayerAct3_Arg0 *arg0, s32 hh_a1  # its prototype
 src/file017/80253A80.c:1167 obj078ChildAPlayerAct3(): obj078ChildAPlayerAct3_Arg0 *arg0, s32 hh_a1  # its prototype
-src/file017/80253A80.c:1244 obj078ChildACheckFlag13A: arg0, hh_a1
+src/file017/80253A80.c:1249 obj078ChildACheckFlag13A: arg0, hh_a1
 src/file017/80244250.c:320 obj083IdleUpdate(): s32 hh_a0, s32 hh_a1
 src/file017/80244250.c:266 obj083IdleUpdate(): s32 hh_a0, s32 hh_a1  # its prototype
 src/file017/80244250.c:321 obj083PartsAnimate: hh_a0, hh_a1
@@ -188,3 +190,177 @@ src/main/800201D0.c:973 sndStartSlide: v
 src/file056/80376160.c:615 itemAddCount: 0  # best guess: a2 is left over from msgPrintf; 0 (the player) as the other field calls pass
 # checked, nothing to do: battleSpecialShotElement does the same with or without
 # arg1; playerMoveFall assigns k before using it.
+
+# The calls after the first one in each file (static_checks.py reported only
+# the first until 2026-12-26). Made with argregs.py --fixes:
+src/file009/801CD500.c:7027 efFadeColorsByAge: arg0, arg1
+src/file009/801CD500.c:7506 efFadeColorsByAge: arg0, arg1
+src/file009/801E0040.c:104 gobjClearPausable: arg0
+src/file056/8037D3A0.c:223 gobjCollectDobjs: a0
+src/file056/8037D3A0.c:243 gobjCollectDobjs: arg0
+src/file056/8037D3A0.c:260 gobjCollectDobjs: arg0
+src/file015/8024E3C0.c:2816 gobjDestroy: arg0
+src/file025/801C2980.c:1287 gobjDestroy: arg0
+src/file056/80380E90.c:1575 gobjDestroy: arg0
+src/file056/80380E90.c:1711 gobjDestroy: arg0
+src/file056/80380E90.c:1938 gobjDestroy: arg0
+src/file056/80380E90.c:1998 gobjDestroy: arg0
+src/file056/80380E90.c:2459 gobjDestroy: arg0
+src/file056/80380E90.c:2610 gobjDestroy: arg0
+src/file056/80380E90.c:2832 gobjDestroy: arg0
+src/file056/80380E90.c:2906 gobjDestroy: arg0
+src/file057/80358820.c:516 gobjDestroy: arg0
+src/file057/80358820.c:890 gobjDestroy: arg0
+src/file057/80358820.c:952 gobjDestroy: arg0
+src/file057/80358820.c:1112 gobjDestroy: arg0
+src/file057/80358820.c:2179 gobjDestroy: arg0
+src/file057/80358820.c:3158 gobjDestroy: arg0
+src/file057/8037AAC0.c:691 gobjDestroy: arg0
+src/file009/801E0040.c:101 gobjSetPausable: arg0
+src/file018/802408F0.c:224 gobjSetPausable: arg0
+src/file018/802408F0.c:293 gobjSetPausable: arg0
+src/file018/802408F0.c:638 gobjSetPausable: arg0
+src/file018/802408F0.c:1022 gobjSetPausable: arg0
+src/file018/802408F0.c:1164 gobjSetPausable: arg0
+src/file018/802408F0.c:1283 gobjSetPausable: arg0
+src/file018/802408F0.c:1464 gobjSetPausable: arg0
+src/file018/80244AB0.c:6301 gobjSetPausable: arg0
+src/file018/80244AB0.c:7198 gobjSetPausable: arg0
+src/file021/80240BA0.c:480 gobjSetPausable: arg0
+src/file021/80240BA0.c:523 gobjSetPausable: arg0
+src/file021/80240BA0.c:889 gobjSetPausable: arg0
+src/file021/80240BA0.c:1257 gobjSetPausable: arg0
+src/file021/80242200.c:262 gobjSetPausable: arg0
+src/file021/80242200.c:404 gobjSetPausable: arg0
+src/file021/80242200.c:640 gobjSetPausable: arg0
+src/file021/80242200.c:1045 gobjSetPausable: arg0
+src/file021/80242200.c:1271 gobjSetPausable: arg0
+src/file021/80242200.c:1781 gobjSetPausable: arg0
+src/file021/80242200.c:2253 gobjSetPausable: arg0
+src/file021/80242200.c:2332 gobjSetPausable: arg0
+src/file021/80242200.c:2413 gobjSetPausable: arg0
+src/file022/802408F0.c:867 gobjSetPausable: arg0
+src/file022/802408F0.c:1366 gobjSetPausable: arg0
+src/file008/80150D70.c:732 gobjTestFlag2: arg0
+src/file008/80150D70.c:761 gobjTestFlag2: arg0
+src/file008/80150D70.c:402 motionModelIsValid: arg0
+src/file008/80150D70.c:429 motionModelIsValid: arg0
+src/file008/80150D70.c:440 motionModelIsValid: arg0
+src/file008/80150D70.c:453 motionModelIsValid: arg0
+src/file008/80150D70.c:482 motionModelIsValid: arg0
+src/file008/80150D70.c:507 motionModelIsValid: arg0
+src/file008/80150D70.c:533 motionModelIsValid: arg0
+src/file008/80150D70.c:551 motionModelIsValid: arg0
+src/file008/80150D70.c:576 motionModelIsValid: arg0
+src/file008/80150D70.c:673 motionModelIsValid: arg0
+src/file008/80150D70.c:713 motionModelIsValid: arg0
+src/file010/801F3B30.c:3228 obj022DoorSideMismatch: arg0
+src/file010/801F3B30.c:3869 obj022DoorSideMismatch: arg0
+src/file014/80242890.c:1274 obj035CheckEvents: arg0
+src/file014/80242890.c:1356 obj035CheckEvents: arg0
+src/file014/80242890.c:1623 obj035CheckEvents: arg0
+src/file014/80242890.c:1738 obj035CheckEvents: arg0
+src/file014/80242890.c:2215 obj035CheckEvents: arg0
+src/file014/80242890.c:2258 obj035CheckEvents: arg0
+src/file014/80242890.c:2344 obj035CheckEvents: arg0
+src/file014/80242890.c:2524 obj035CheckEvents: arg0
+src/file014/80242890.c:2619 obj035CheckEvents: arg0
+src/file017/8024A610.c:709 obj074LightFlicker: arg0, arg1
+src/file017/8024D030.c:675 obj075LightFlicker: arg0, arg1
+src/file017/8024F4F0.c:623 obj076LightFlicker: arg0, arg1
+src/file017/80251820.c:1356 obj077PartsAnimate: arg0, arg1
+src/file017/80253A80.c:1520 obj078ChildACheckFlag13A: arg0, arg1
+src/file018/80244AB0.c:6692 obj114ChildFlySound: arg0
+src/file018/80244AB0.c:3004 obj114FightUpdate: arg0
+src/file018/80244AB0.c:3474 obj114FightUpdate: arg0
+src/file018/80244AB0.c:3513 obj114FightUpdate: arg0
+src/file018/80244AB0.c:3536 obj114FightUpdate: arg0
+src/file018/80244AB0.c:4002 obj114FightUpdate: arg0
+src/file018/80244AB0.c:4582 obj114FightUpdate: arg0
+
+# ... and by hand:
+src/file058/8038CFC0.c:628 battleCpuPickEvadeDir: arg0, arg1
+src/file061/8038CFC0.c:627 battleCpuPickEvadeDir: arg0, arg1
+src/file067/8038CFC0.c:763 battleCpuPickEvadeDir: arg0, arg1
+src/file011/80228C20.c:431 battleOpponentYawNearLine: arg0  # lw a0,24(sp): arg0's home slot
+src/file096/8038CFC0.c:545 cpuJerryChooseAttack: arg0, a1, a2
+src/file096/8038CFC0.c:551 cpuJerryChooseAttack: arg0, a1, a2
+src/file096/8038CFC0.c:557 cpuJerryChooseAttack: arg0, a1, a2
+src/file096/8038CFC0.c:565 cpuJerryChooseAttack: arg0, a1, a2
+src/file096/8038CFC0.c:574 cpuJerryChooseAttack: arg0, a1, a2
+src/file096/8038CFC0.c:581 cpuJerryChooseAttack: arg0, a1, a2
+src/file096/8038CFC0.c:586 cpuJerryChooseAttack: arg0, a1, a2
+src/file096/8038CFC0.c:592 cpuJerryChooseAttack: arg0, a1, a2
+src/file096/8038CFC0.c:598 cpuJerryChooseAttack: arg0, a1, a2
+src/file056/8037D3A0.c:1322 gobjCollectDobjs: arg0  # move a0,s0, s0 = arg0
+src/file057/8037AAC0.c:670 gobjDestroy: arg0
+src/file057/8037FFF0.c:989 gobjDestroy: arg0  # lw a0,32(sp): arg0's home slot
+src/file017/8024A610.c:678 obj074LightFlicker: arg0  # its second parameter is unused
+src/file017/8024D030.c:634 obj075LightFlicker: arg0
+src/file017/80251820.c:626 obj077LightFlicker: arg0
+src/file018/80244AB0.c:2061 obj114FightUpdate: arg0
+src/file018/80244AB0.c:2470 obj114FightUpdate: arg0
+# Mid-routines, as above: the object's parts (a1) go on to the callee.
+src/file018/802408F0.c:1215 obj069ScriptRun(): s32 arg0, s32 hh_a1
+src/file018/802408F0.c:1216 kugutuScriptRun: arg0, hh_a1
+src/file018/802408F0.c:1315 obj070ScriptRun(): s32 arg0, s32 hh_a1
+src/file018/802408F0.c:1316 kugutuScriptRun: arg0, hh_a1
+src/file018/802408F0.c:1480 obj072ScriptRun(): s32 arg0, s32 hh_a1
+src/file018/802408F0.c:1461 obj072ScriptRun(): s32 arg0, s32 hh_a1  # its prototype
+src/file018/802408F0.c:1481 kugutuScriptRun: arg0, hh_a1
+src/file018/802408F0.c:1616 obj115ScriptRun(): s32 arg0, s32 hh_a1
+src/file018/802408F0.c:1617 kugutuScriptRun: arg0, hh_a1
+src/file021/80240BA0.c:294 obj127ScriptRun(): s32 arg0, s32 hh_a1
+src/file021/80240BA0.c:272 obj127ScriptRun(): s32 arg0, s32 hh_a1  # its prototype
+src/file021/80240BA0.c:295 kugutuScriptRun: arg0, hh_a1
+src/file021/80240BA0.c:435 obj128ScriptRun(): s32 arg0, s32 hh_a1
+src/file021/80240BA0.c:422 obj128ScriptRun(): s32 arg0, s32 hh_a1  # its prototype
+src/file021/80240BA0.c:436 kugutuScriptRun: arg0, hh_a1
+src/file022/802408F0.c:1389 obj131ScriptRun(): s32 arg0, s32 hh_a1
+src/file022/802408F0.c:1390 kugutuScriptRun: arg0, hh_a1
+src/file022/802408F0.c:1469 obj132ScriptRun(): s32 arg0, s32 hh_a1
+src/file022/802408F0.c:1476 kugutuScriptRun: arg0, hh_a1
+src/file022/802408F0.c:1521 obj150ScriptRun(): s32 arg0, s32 hh_a1
+src/file022/802408F0.c:1522 kugutuScriptRun: arg0, hh_a1
+src/file022/80241B30.c:271 obj155ScriptRun(): s32 hh_a0, s32 hh_a1
+src/file022/80241B30.c:280 kugutuScriptRun: hh_a0, hh_a1
+src/file017/8024F4F0.c:1015 obj076CamReturn(): obj076CamReturn_StructObj *arg0, s32 hh_a1
+src/file017/8024F4F0.c:1017 obj076PartsAnimate: arg0, hh_a1
+src/file017/80251820.c:989 obj077CamReturn(): obj077Main_Obj *arg0, s32 hh_a1
+src/file017/80251820.c:991 obj077PartsAnimate: arg0, hh_a1
+src/file017/80253A80.c:1278 obj078ChildAPlayerAct4(): obj078Main_Obj *arg0, s32 hh_a1
+src/file017/80253A80.c:1242 obj078ChildAPlayerAct4(): obj078Main_Obj *arg0, s32 hh_a1  # its prototype
+src/file017/80253A80.c:1281 obj078ChildACheckFlag13A: arg0, hh_a1
+src/file017/80253A80.c:1307 obj078ChildAMessage1(): obj078ChildAMessage1_Ctx *arg0, s32 hh_a1
+src/file017/80253A80.c:684 obj078ChildAMessage1(): obj078ChildAMessage1_Ctx *arg0, s32 hh_a1  # its prototype
+src/file017/80253A80.c:1312 obj078ChildACheckFlag13A: arg0, hh_a1
+src/file017/80253A80.c:1331 obj078ChildAPlayerAct5(): s16 *arg0, s32 hh_a1
+src/file017/80253A80.c:708 obj078ChildAPlayerAct5(): s16 *arg0, s32 hh_a1  # its prototype
+src/file017/80253A80.c:1303 obj078ChildAPlayerAct5(): s16 *arg0, s32 hh_a1  # its prototype
+src/file017/80253A80.c:1334 obj078ChildACheckFlag13A: arg0, hh_a1
+src/file017/80253A80.c:1354 obj078ChildAPlayerAct4B(): void *arg0, s32 hh_a1
+src/file017/80253A80.c:647 obj078ChildAPlayerAct4B(): void *arg0, s32 hh_a1  # its prototype
+src/file017/80253A80.c:1328 obj078ChildAPlayerAct4B(): void *arg0, s32 hh_a1  # its prototype
+src/file017/80253A80.c:1357 obj078ChildACheckFlag13A: arg0, hh_a1
+# checked, nothing to do: battleFighterMotionRequestIdx (8021D8D0.c:1794, 1806, 2729)
+# returns a structure: the hidden pointer is the "missing" argument.
+
+# Calls through tables of handlers (wii/tools/ptrcall_check.py): the original
+# left the object (a0) and its data (a1) in place for the handler, which takes
+# them. Here they survived in r3 and r4 by luck.
+src/file008/8014C2B0.c:454 doorIdle(): doorIdle_Struct_Arg *arg0, s32 hh_a1
+src/file008/8014C2B0.c:456 (*callback):
+src/file008/8014C2B0.c:487 callback: arg0, hh_a1
+src/file008/80150D70.c:166 motionModelMain(): motionModelMain_Struct *arg0, s32 hh_a1
+src/file008/80150D70.c:71 motionModelMain(): motionModelMain_Struct *arg0, s32 hh_a1  # its prototype
+src/file008/80150D70.c:110 motionModelMain(): motionModelMain_Struct *arg0, s32 hh_a1  # its prototype
+src/file008/80150D70.c:167 (*temp_v0):
+src/file008/80150D70.c:170 temp_v0: arg0, hh_a1
+src/file010/801FC490.c:20 musicTaskMain(): s32 arg0, s32 arg1
+src/file010/801FC490.c:21 (*temp_v0):
+src/file010/801FC490.c:25 temp_v0: arg0
+src/file010/801FCBE0.c:148 obj054Run(): struct obj054Run_Struct *arg0, s32 hh_a1
+src/file010/801FCBE0.c:153 fn: arg0, hh_a1
+src/file010/801FF180.c:370 temp_v0: arg0, arg1
+src/file010/801FF180.c:516 itemObjBoxMain(): itemObjMain_StructA *arg0, s32 hh_a1
+src/file010/801FF180.c:529 temp_v0: arg0, hh_a1

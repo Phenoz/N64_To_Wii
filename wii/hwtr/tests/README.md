@@ -5,12 +5,14 @@
 | boot | the logos to the Controller Pak notice |
 | menus | the Controller Pak notice (A), "Not Found": Yes, the title (START), the main menu, Race! to the loading screen and its tip |
 | race | as menus, then the load, the intro skipped (A held), the countdown and a lap and a half of Desert with A held |
+| race-finish | an exhibition race to its end: the finish, the cars' times, back to the main menu, Race! again and the next start. One lap, the first checkpoint its finish line (poked on both sides), so it takes 20 seconds. Passes, log clean (2026-12-28); the same steps on both sides, the cars' times differ as the races do |
 | save | the pak notice with a pak: "Hot Wheels Note Not Found. Create Note?" Yes; the title; Sign In; the name keyboard (A, B, DONE): the profile saved to the pak |
 | twoplayer | as race, with player 2 joining (START on controller 2): the split-screen race |
 | signin | the pak `save` ends with (`pak from save`): the profile "AB" loaded at start-up, the main menu at once, Sign In with "AB" filled in, C added, DONE (saved again), the main menu with "ABC". Run `save` first |
 | practice | Practice (three DR on the mode line: the first is not taken), the lone car on Desert against the clock |
 | airtime | Practice Airtime (four DR), the run with its stunt score |
 | modes | the mode line (Exhibition Race, Hot Wheels Cup, Practice, Practice Airtime) cycled with the D-pad; the Hot Wheels Cup's screen (Round 1 of 6) and its first race |
+| cup-finish | the Hot Wheels Cup's first race to its end, shortened the same way: the times, Current Standings with the points, the password, "Round 2 of 6", the second round's load and race. Passes, log clean (2026-12-28); the same steps on both sides, the places (and so the points and the password) differ |
 | track-01 ... -06, -08, -09 | the race of `race` on each of the game's eight tracks (slots 7 and 10-12 of its table are empty, and choosing one crashes the original too), written by `gen_tracks.py` |
 
 The reference runs use mupen64plus's interpreter, the Expansion Pak off and

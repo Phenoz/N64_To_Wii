@@ -42,7 +42,7 @@ N64_DEFS := -DTARGET_N64 -DTARGET_WII
 N64_BASE := -g -O2 -std=gnu89 -fno-strict-aliasing -fno-aggressive-loop-optimizations -fno-common -fwrapv -w -fsigned-char \
             -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-function-declaration \
             -Wno-error=return-mismatch -Wno-error=implicit-int \
-            -ftrivial-auto-var-init=zero -ffp-contract=off $(MACHDEP)
+            -ftrivial-auto-var-init=zero -ffp-contract=off $(N64_OWN_MATH) $(MACHDEP)
 RT_CFLAGS := $(N64_BASE) -I$(ULTRALIB)/include -I$(ULTRALIB)/include/PR -I$(ULTRALIB)/include/compiler/gcc \
              -D_LANGUAGE_C -D_FINALROM -DNDEBUG -D_MIPS_SZLONG=32 -D_MIPS_SZINT=32 -DBUILD_VERSION=VERSION_J \
              -DF3DEX_GBI_2 -DTARGET_WII
@@ -162,17 +162,20 @@ $(BUILD)/layout.o: $(BUILD)/layout.c
 $(BUILD)/tramp.o: $(BUILD)/tramp.c
 	@$(CC) $(MACHDEP) -O2 -c $< -o $@
 
+include ../narrow.mk
+
 # Each file goes through unpin.py first (MIPS register pins and empty asm
 # barriers), then the call and stack-frame rewrites above. Units include
 # only n64dk_lift.h (src/main); donor units get Wheel of Fortune's names
 # mapped to Jeopardy!'s (UNIT_DEFS, gen_units.py).
 # (shift_count.py: shift counts past 31, as MIPS reads them)
-$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/unpin.py ../tools/cast_calls.py $(BUILD)/cast_index.tsv ../tools/sp_frame.py ../tools/shift_count.py
+$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/unpin.py ../tools/cast_calls.py $(BUILD)/cast_index.tsv ../tools/sp_frame.py ../tools/shift_count.py ../tools/narrow_calls.py $(BUILD)/narrow.tsv
 	@mkdir -p $(dir $@)
 	@echo CC $*.c
 	@python3 ../tools/unpin.py $< $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/cast_calls.py rewrite $(BUILD)/cast_index.tsv $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/sp_frame.py $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
+	@$(NARROW) $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/shift_count.py $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@$(CC) $(N64_BASE) -I$(DECOMP)/src/main $(N64_DEFS) $(UNIT_DEFS) $(WRAPDEFS) $(if $(STACKCHECK),-fstack-protector-all) \
 	  -I$(dir $<) -fdata-sections -mno-sdata -c $(BUILD)/game/$*.unpinned.c -o $(abspath $@)

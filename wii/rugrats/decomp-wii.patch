@@ -322,6 +322,23 @@ index 6499466..5721892 100644
          func_8000C674(func_800197C8(p->actorId)->unk2C);
          if (D_80054A9C != 0) {
              p->pos.x += p->vel.x;
+diff --git a/src/game/find_record_state.c b/src/game/find_record_state.c
+index fb648bf..01cebfc 100644
+--- a/src/game/find_record_state.c
++++ b/src/game/find_record_state.c
+@@ -22,7 +22,12 @@ s32 func_80009194(s16 id, s32 *outStatus) {
+             if (func_8000E02C(id, index) != -1) {
+                 if (D_80057F70[id].slots[index] != 0) {
+                     result = index;
++#ifdef TARGET_WII
++                    /* 0x80009240: an unsigned comparison: 0x17C to 0x17F only */
++                    if ((unsigned int)((u16)D_80057F70[id].slots[index] - 0x17C) < 4) {
++#else
+                     if ((u16)D_80057F70[id].slots[index] - 0x17C < 4) {
++#endif
+                         status = 2;
+                         break;
+                     }
 diff --git a/src/game/func_8000711C.c b/src/game/func_8000711C.c
 index 061039f..0fcaa4a 100644
 --- a/src/game/func_8000711C.c
@@ -349,6 +366,39 @@ index 061039f..0fcaa4a 100644
 +#endif
      }
  }
+diff --git a/src/game/func_8001906C.c b/src/game/func_8001906C.c
+index 3ab3f9f..308d87b 100644
+--- a/src/game/func_8001906C.c
++++ b/src/game/func_8001906C.c
+@@ -40,9 +40,14 @@ void func_8001906C(void) {
+         do {
+             if (bits & 1) {
+                 *dst = *src;
++#ifdef TARGET_WII
++                dst++; /* only then (0x800190B4 jumps past it) */
++#endif
+             }
+             bits >>= 1;
++#ifndef TARGET_WII
+             dst++;
++#endif
+             src++;
+         } while (bits != 0);
+     }
+diff --git a/src/game/func_8001BDD0.c b/src/game/func_8001BDD0.c
+index 6b3dbe7..0e3e799 100644
+--- a/src/game/func_8001BDD0.c
++++ b/src/game/func_8001BDD0.c
+@@ -51,6 +51,9 @@ void func_8001BDD0(void)
+     if (D_80052E90 == 0) {
+         D_80053634->unk28 = 0x30;
+         D_8005B318 = -1;
++#ifdef TARGET_WII
++        func_8001DEF8(); /* the original does it in both cases (0x8001BE70 jumps to the call) */
++#endif
+     } else {
+         D_80053634->unk28 = 0;
+         func_8001DEF8();
 diff --git a/src/game/func_8001CC40.c b/src/game/func_8001CC40.c
 index 48ac5ef..a93f501 100644
 --- a/src/game/func_8001CC40.c
@@ -460,6 +510,23 @@ index 4aa8dd6..3b5fb9b 100644
      }
      if (D_8005B830.frame >= D_8005B830.track->total + D_8005B830.extra) {
          return 1;
+diff --git a/src/game/func_80020E8C.c b/src/game/func_80020E8C.c
+index 9be09f4..8251cdc 100644
+--- a/src/game/func_80020E8C.c
++++ b/src/game/func_80020E8C.c
+@@ -31,6 +31,12 @@ void func_80020E8C(struct Actor_80020E8C *a) {
+             full = 1;
+         }
+     }
++#ifdef TARGET_WII
++    /* the original's branch for 2 (80020EAC) goes to full = 1 */
++    else {
++        full = 1;
++    }
++#endif
+     if (full) {
+         a->unkEC = a->unkF0 = 1.0f;
+     } else {
 diff --git a/src/game/func_8002C714.c b/src/game/func_8002C714.c
 index 0799a25..fbaf0db 100644
 --- a/src/game/func_8002C714.c
@@ -796,38 +863,25 @@ index ae9c0ad..c01dde8 100644
 +#endif
  }
 diff --git a/src/game/render_board_scene.c b/src/game/render_board_scene.c
-index 9752850..1d4afab 100644
+index 9752850..283af76 100644
 --- a/src/game/render_board_scene.c
 +++ b/src/game/render_board_scene.c
-@@ -371,7 +371,16 @@ draw:
-         }
-     }
+@@ -261,6 +261,15 @@ draw:
  
+     if (D_80052F18.mode == 2) {
+         flags = 0;
 +#ifdef TARGET_WII
-+    /* Reptar Rally (mode 2) loads no room table (D_800581F0 stays null)
-+     * and leaves rect null: in a baby's zone the original reads 0x264C
-+     * and 0xA here, keeps running and draws nothing more (Mupen64Plus);
-+     * on the Wii those reads fault. */
-+    if (D_800581F0 != 0 &&
-+        ROOM(D_800581E9)->unk1C == 0x4B && D_800529F0 != 0 && func_80025FC4(D_800529F0, 0xF)) {
-+#else
-     if (ROOM(D_800581E9)->unk1C == 0x4B && D_800529F0 != 0 && func_80025FC4(D_800529F0, 0xF)) {
++        /* The original (0x80026BE0) leaves here when the view is of a baby's
++         * zone; the C drew a room after it, from a table Reptar Rally does
++         * not load. */
++        if (D_800581E9 != 0) {
++            func_80027880();
++            return;
++        }
 +#endif
-         v.x = 3900.0f;
-         v.z = 2100.0f;
-         mtx = func_8001E630();
-@@ -391,7 +400,11 @@ draw:
-         func_80005544();
-         func_80010B0C();
-         zero = 0.0f;
-+#ifdef TARGET_WII
-+        for (record = (u8 *)rect; rect != 0 && i < rect->count; i++, record += 0x10) {
-+#else
-         for (record = (u8 *)rect; i < rect->count; i++, record += 0x10) {
-+#endif
-             register struct Model_800197C8 *m __asm__("$18");
- 
-             it = (struct Placed_8000DD88 *)record;
+         if (D_800581E9 == 0) {
+             struct Res_800197C8 *res;
+             struct Model_800197C8 *m;
 diff --git a/src/game/render_minigame_players_80033e90.c b/src/game/render_minigame_players_80033e90.c
 index d7ba561..fe9167e 100644
 --- a/src/game/render_minigame_players_80033e90.c
@@ -1012,6 +1066,20 @@ index 2b7807f..dee1754 100644
      if (result != 0) {
          return result;
      }
+diff --git a/src/game/update_main_menu_800191ec.c b/src/game/update_main_menu_800191ec.c
+index a0d38ea..3b80775 100644
+--- a/src/game/update_main_menu_800191ec.c
++++ b/src/game/update_main_menu_800191ec.c
+@@ -74,6 +74,9 @@ extern void func_80017CCC(s32);
+ extern s32 func_800182E8(s32);
+ extern void func_80018A34(s32);
+ extern void func_80018F04(s32);
++#ifdef TARGET_WII /* one variable: GCC would read its low part before it is written */
++#define D_800530CE (((u16 *)&D_800530CC)[1])
++#endif
+ 
+ s32 func_800191EC(void) {
+     s32 ret = 0;
 diff --git a/src/game/update_object_variant.c b/src/game/update_object_variant.c
 index 1dc13c6..09fac80 100644
 --- a/src/game/update_object_variant.c

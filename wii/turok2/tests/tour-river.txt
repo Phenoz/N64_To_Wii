@@ -1,0 +1,181 @@
+# covers: River of Souls: warps 2000 2001 2002 2003 2004 2101 2102 2103 2500 2501 2601 2612 2614 one after another (written by gen_tour.py)
+pak
+refclock
+poke 3 8011ad40 0
+poke 50 8011ac80 41280000
+poke 1500 gEngineApp_m_Settings_unlockedCheats 07ff0000
+press 1600 4 START
+press 1660 4 DD
+press 1680 4 DD
+press 1700 4 A
+press 1760 4 DU
+press 1780 4 A
+# 2000
+poke 2150 gScene_m_WarpTime 0
+poke 2150 gScene_m_WarpFade 1
+poke 2150 gScene_m_WarpID 7d0
+poke 2150 gScene_m_WarpState 1
+shot 2260
+press 2265 30 CR
+shot 2300
+press 2305 50 CU
+shot 2340
+press 2365 6 Z
+shot 2370
+shot 2400
+# 2001
+poke 2410 gScene_m_WarpTime 0
+poke 2410 gScene_m_WarpFade 1
+poke 2410 gScene_m_WarpID 7d1
+poke 2410 gScene_m_WarpState 1
+shot 2520
+press 2525 30 CR
+shot 2560
+press 2565 50 CU
+shot 2600
+press 2625 6 Z
+shot 2630
+shot 2660
+# 2002
+poke 2670 gScene_m_WarpTime 0
+poke 2670 gScene_m_WarpFade 1
+poke 2670 gScene_m_WarpID 7d2
+poke 2670 gScene_m_WarpState 1
+shot 2780
+press 2785 30 CR
+shot 2820
+press 2825 50 CU
+shot 2860
+press 2885 6 Z
+shot 2890
+shot 2920
+# 2003
+poke 2930 gScene_m_WarpTime 0
+poke 2930 gScene_m_WarpFade 1
+poke 2930 gScene_m_WarpID 7d3
+poke 2930 gScene_m_WarpState 1
+shot 3040
+press 3045 30 CR
+shot 3080
+press 3085 50 CU
+shot 3120
+press 3145 6 Z
+shot 3150
+shot 3180
+# 2004
+poke 3190 gScene_m_WarpTime 0
+poke 3190 gScene_m_WarpFade 1
+poke 3190 gScene_m_WarpID 7d4
+poke 3190 gScene_m_WarpState 1
+shot 3300
+press 3305 30 CR
+shot 3340
+press 3345 50 CU
+shot 3380
+press 3405 6 Z
+shot 3410
+shot 3440
+# 2101
+poke 3450 gScene_m_WarpTime 0
+poke 3450 gScene_m_WarpFade 1
+poke 3450 gScene_m_WarpID 835
+poke 3450 gScene_m_WarpState 1
+shot 3560
+press 3565 30 CR
+shot 3600
+press 3605 50 CU
+shot 3640
+press 3665 6 Z
+shot 3670
+shot 3700
+# 2102
+poke 3710 gScene_m_WarpTime 0
+poke 3710 gScene_m_WarpFade 1
+poke 3710 gScene_m_WarpID 836
+poke 3710 gScene_m_WarpState 1
+shot 3820
+press 3825 30 CR
+shot 3860
+press 3865 50 CU
+shot 3900
+press 3925 6 Z
+shot 3930
+shot 3960
+# 2103
+poke 3970 gScene_m_WarpTime 0
+poke 3970 gScene_m_WarpFade 1
+poke 3970 gScene_m_WarpID 837
+poke 3970 gScene_m_WarpState 1
+shot 4080
+press 4085 30 CR
+shot 4120
+press 4125 50 CU
+shot 4160
+press 4185 6 Z
+shot 4190
+shot 4220
+# 2500
+poke 4230 gScene_m_WarpTime 0
+poke 4230 gScene_m_WarpFade 1
+poke 4230 gScene_m_WarpID 9c4
+poke 4230 gScene_m_WarpState 1
+shot 4340
+press 4345 30 CR
+shot 4380
+press 4385 50 CU
+shot 4420
+press 4445 6 Z
+shot 4450
+shot 4480
+# 2501
+poke 4490 gScene_m_WarpTime 0
+poke 4490 gScene_m_WarpFade 1
+poke 4490 gScene_m_WarpID 9c5
+poke 4490 gScene_m_WarpState 1
+shot 4600
+press 4605 30 CR
+shot 4640
+press 4645 50 CU
+shot 4680
+press 4705 6 Z
+shot 4710
+shot 4740
+# 2601
+poke 4750 gScene_m_WarpTime 0
+poke 4750 gScene_m_WarpFade 1
+poke 4750 gScene_m_WarpID a29
+poke 4750 gScene_m_WarpState 1
+shot 4860
+press 4865 30 CR
+shot 4900
+press 4905 50 CU
+shot 4940
+press 4965 6 Z
+shot 4970
+shot 5000
+# 2612
+poke 5010 gScene_m_WarpTime 0
+poke 5010 gScene_m_WarpFade 1
+poke 5010 gScene_m_WarpID a34
+poke 5010 gScene_m_WarpState 1
+shot 5120
+press 5125 30 CR
+shot 5160
+press 5165 50 CU
+shot 5200
+press 5225 6 Z
+shot 5230
+shot 5260
+# 2614
+poke 5270 gScene_m_WarpTime 0
+poke 5270 gScene_m_WarpFade 1
+poke 5270 gScene_m_WarpID a36
+poke 5270 gScene_m_WarpState 1
+shot 5380
+press 5385 30 CR
+shot 5420
+press 5425 50 CU
+shot 5460
+press 5485 6 Z
+shot 5490
+shot 5520

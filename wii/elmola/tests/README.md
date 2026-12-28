@@ -11,6 +11,7 @@
 | cornmaze | the farm's corn maze on foot, Big Bird (level 17) |
 | pogo | the garden on the pogo stick, Big Bird; a letter picked up (level 18) |
 | ringtoss | the bonus game: spell the word by throwing letters (a wrong one: a try lost) (level 19) |
+| level-end | a level won: the pogo garden with eleven of its twelve letters counted already (800ACBA0 poked), the twelfth picked up; the end, and the bonus game it leads to (2026-12-25: passes, log clean; the bonus word is another, a random one) |
 
 Known differences from the original: at frame 1000 the port is a little
 ahead in a logo fade (difference 18.8); everything after matches closely. In `walk`, Elmo's turn runs a few frames apart
@@ -29,6 +30,7 @@ steps (without it `undersea` was 126 steps out, the emulated N64 reading the
 controller less than once a step there).
 The usual reference (Glide64) draws hedges and walls blocky; the N64 does
 not (`REF_GFX=angrylion`), and the port matches the N64.
-Not covered yet: a level played to its end, saving.
+There is no saving to cover: nothing in the game calls the library's
+EEPROM or Controller Pak functions.
 
 Strict and software-renderer passes (2026-12-19): every test (2) passes with `N64RT_STRICT=1`, logs clean; `walk` passes with `N64RT_GPU=sw` (26 screenshots, diff 3.9 / 11.1).

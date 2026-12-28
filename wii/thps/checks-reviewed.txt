@@ -26,3 +26,68 @@ param-type src/funcs/func_80096EE4.c func_800965D0:9
 param-type src/nonmatching/func_80050D68.c func_80024B88:2
 param-type src/nonmatching/func_80050D68.c func_80024B98:2
 param-type src/nonmatching/func_80050D68.c func_80024B98:3
+
+# Written under one name or the other in different cases of the switch, then a
+# real call.
+two-names src/funcs/func_800293F8.c func_800293F8:D_800D0FC0/D_800D0FD6
+
+# d takes what the function returns and is not used.
+side-by-side src/funcs/func_80077EFC.c func_80077EFC:i3/d
+
+# Declared with a result by callers, defined without one: the caller gets what the last
+# function called inside left in the register, on the Wii (r3) as on the N64 (v0); read
+# in both programs' code, 2026-12-27.
+return-type src/funcs/func_8002311C.c func_8009F9D0
+return-type src/funcs/func_80023430.c func_8009E30C
+return-type src/funcs/func_80023430.c func_800C0E00
+return-type src/funcs/func_80023818.c func_8009E30C
+return-type src/funcs/func_80025430.c func_80035110
+return-type src/funcs/func_80026B88.c func_8009F9D0
+return-type src/funcs/func_8002A348.c func_8009E30C
+return-type src/funcs/func_80037DC8.c func_8009E30C
+return-type src/funcs/func_80045A70.c func_8006D9F8
+return-type src/funcs/func_80048EF0.c func_8009FAB4
+return-type src/funcs/func_800493E8.c func_800474C8
+return-type src/funcs/func_800494F0.c func_800474C8
+return-type src/funcs/func_8004AFD8.c func_800474C8
+return-type src/funcs/func_8004C4A4.c func_8009E30C
+return-type src/funcs/func_800523A0.c func_800474C8
+return-type src/funcs/func_80052828.c func_800474C8
+return-type src/funcs/func_800543F8.c func_80022964
+return-type src/funcs/func_80059AA0.c func_800474C8
+return-type src/funcs/func_8005C8CC.c func_800474C8
+return-type src/funcs/func_8005F02C.c func_80084B2C
+return-type src/funcs/func_8005F2F8.c func_800671C4
+return-type src/funcs/func_8005F634.c func_8009E30C
+return-type src/funcs/func_8005F974.c func_8009E30C
+return-type src/funcs/func_800601A0.c func_800474C8
+return-type src/funcs/func_8006140C.c func_8009E30C
+return-type src/funcs/func_80063830.c func_800474C8
+return-type src/funcs/func_8006430C.c func_800474C8
+return-type src/funcs/func_800670E8.c func_800669CC
+return-type src/funcs/func_8006EBB0.c func_80079738
+return-type src/funcs/func_80075694.c func_800474C8
+return-type src/funcs/func_80077584.c func_800474C8
+return-type src/funcs/func_80077EFC.c func_800474C8
+return-type src/funcs/func_8008CB2C.c func_8009E30C
+return-type src/funcs/func_8008EA30.c func_80096EE4
+return-type src/funcs/func_80091974.c func_8009E30C
+return-type src/funcs/func_800A0450.c func_800A04D8
+return-type src/funcs/func_800AB48C.c func_800B1850
+return-type src/funcs/func_800AC390.c func_800AC360
+return-type src/funcs/func_800AC580.c func_800B1850
+return-type src/funcs/func_800B26B0.c func_8009E30C
+return-type src/funcs/func_800B477C.c func_8009E30C
+return-type src/funcs/func_800BAB04.c func_8009E30C
+return-type src/funcs/func_800BB5EC.c func_800B1850
+return-type src/funcs/func_800BB7B0.c func_800B1850
+return-type src/funcs/func_800BBB50.c func_800B1850
+return-type src/nonmatching/func_8004E0B0.c func_8004D2D4
+return-type src/nonmatching/func_80050D68.c func_800474C8
+return-type src/nonmatching/func_80055570.c func_800474C8
+return-type src/nonmatching/func_80058E3C.c func_8003A1AC
+return-type src/nonmatching/func_80063AD8.c func_800474C8
+return-type src/nonmatching/func_80070CE0.c func_800671C4
+
+# A C++ member function defined in the struct above, not the C function of that name.
+arg-count src/funcs/func_80097B78.c get

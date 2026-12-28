@@ -8,10 +8,11 @@ main loops. Every run starts without save data.
 
 | Area | What | Script | Status |
 |---|---|---|---|
-| Boot | Rare logo, the title, the attract demos left alone | `attract` | passes, log clean; matches to frame 3400, then the demo drifts (timing) |
+| Boot | Rare logo, the title, the attract demos left alone | `attract` | passes, log clean; the scenes change on the original's frames. The port draws its 20 pictures a second on the original's retraces or one beside them, as the loads happen to end: with the runtime of 2026-12-26 on them (diff 3), since 2026-12-27 one beside (diff up to 17 where the camera moves); the demo after frame 3400 drifts (timing) |
 | New game | file select, a new game, the opening cutscenes | `newgame` | passes, log clean; matches to frame 4100, then timing |
 | Spiral Mountain | Banjo's house, walking out into Spiral Mountain | `play` | passes, log clean; frames 8000-10550 match the original (diff about 5); the cutscenes before differ by timing |
-| Spiral Mountain | Bottles' moves, the other characters | | not yet |
+| Moves | everything Bottles teaches (`learnedAbilities` poked, eggs and feathers given), on Treasure Trove Cove's beach and in the lair: flap flip, beak barge, eggs, talon trot, wonderwing, rat-a-tat rap, roll, flap, beak buster, claws, looking about | `moves` | passes, log clean (2026-12-25); median 4.6. It showed that the egg and feather pictures beside their counters were all but invisible, as Mumbo's token was in `rooms-1`: 4-bit colour tiles drawn with the palette on (`N64RT_TLUT_ANY_FORMAT`, now set) |
+| Spiral Mountain | Bottles' lessons themselves, the other characters | | not yet |
 | Levels | Mumbo's Mountain, entered by the game's own map change (`sGameState` poked as `transitionToMap` sets it): the level, Banjo walking in, Bigbutt | `level-mm` | passes, log clean; matches to frame 11300, then the bull and Banjo meet at another moment (timing) |
 | Levels | Treasure Trove Cove at its entrance (map 7, entrance 4, as `level-mm`): the level, Banjo walking in | `level-ttc` | passes, log clean; matches the original (diff 5-7; a plant moves at another moment, 17) |
 | Levels | Gobi's Valley at its entrance (map 0x12, entrance 8) | `level-gv` | passes, log clean; every frame matches the original (diff 4) |

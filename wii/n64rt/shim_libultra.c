@@ -473,6 +473,8 @@ void osViSetEvent(OSMesgQueue *mq, OSMesg msg, u32 retraceCount) {
 static volatile int swapCopy;  /* 0 nothing to copy, 1 a frame waits, 2 copying */
 static void *swapCopyQueue;    /* threads waiting for a copy in progress */
 static unsigned int copiesDeferred;
+static unsigned int tasksSinceCopy; /* display tasks */
+static unsigned int statRepeats;    /* swaps that showed the last picture again */
 
 /* Returns 0 if the retrace's copy has to wait for the next retrace: a game
    thread is drawing a display task (plat_gfx_busy). The GPU's command stream
@@ -500,8 +502,14 @@ static int copy_swapped_frame(int wait) {
     if (swapCopy == 1) {
         swapCopy = 2;
         plat_unlock(lock);
-        n64rt_gfx_swap(wait);
-        statSwaps++;
+        if (n64rt_gfx_is_repeat(viNext, tasksSinceCopy)) {
+            statRepeats++;
+            plat_gfx_keep_frame(); /* a screenshot may be due */
+        } else {
+            n64rt_gfx_swap(wait);
+            tasksSinceCopy = 0;
+        }
+        statSwaps++; /* repeats too: a clock for some games' random numbers */
         n64rt_frames_shown++;
         lock = plat_lock();
         swapCopy = 0;
@@ -550,8 +558,8 @@ void n64rt_retrace(int stepBusy) {
         osSendMesg(viQueue, viMsg, OS_MESG_NOBLOCK);
     }
     if ((statRetraces % 60) == 0) {
-        plat_log("n64rt: retrace %u  gfx tasks %u  swaps %u  rom reads %u (%u KB)  copies deferred %u", statRetraces,
-                 statGfxTasks, statSwaps, statRomReads, statRomBytes >> 10, copiesDeferred);
+        plat_log("n64rt: retrace %u  gfx tasks %u  swaps %u  rom reads %u (%u KB)  copies deferred %u  shown %u  repeated %u", statRetraces,
+                 statGfxTasks, statSwaps, statRomReads, statRomBytes >> 10, copiesDeferred, plat_gfx_shown_count(), statRepeats);
     }
 }
 
@@ -627,6 +635,7 @@ void osSpTaskStartGo(OSTask *task) {
            GPU: a wait here would hold up the game's own thread. */
         copy_swapped_frame(0);
         statGfxTasks++;
+        tasksSinceCopy++;
         n64rt_gfx_set_microcode(task_microcode(task));
         /* A test's fast-forward draws nothing, unless asked (plat_wii.c). */
         if (n64rt_fast_forward != 1) {

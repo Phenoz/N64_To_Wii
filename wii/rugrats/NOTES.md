@@ -76,10 +76,9 @@ emulator's timing. Tests (PORTING.md, step 4), all with clean logs:
   (4700-6200, the random numbers); the landing and the menu match.
 - Fixed for them: in Reptar Rally a baby's zone made the board renderer
   (`func_80026824`) read through a null room table and a null `rect`
-  (addresses 0x264C and 0xA): Reptar Rally loads no room table. The
-  original does the same reads (the code matches) and keeps running in
-  Mupen64Plus, drawing nothing more; on a Wii they fault. Guarded under
-  `TARGET_WII` (decomp-wii.patch). Found by `logcheck` in `reptar`.
+  (addresses 0x264C and 0xA), which faults on a Wii. Found by `logcheck` in
+  `reptar`, guarded at first; the real cause is below ("Where the decomp's C
+  is not the game's").
 - The game has no save (no Controller Pak or EEPROM code; the ROM
   database says the same): it probes controllers only for Rumble Paks
   (`osMotorInit`), which the runtime gives from the settings.
@@ -129,7 +128,8 @@ the rules screen, the Spin menu, the spin and the move, then Tommy turned
 and walked about the board with the stick. `tests/play.txt` passes (43
 shots to frame 3250, log clean, median difference 2.5, worst 9.8).
 Fixed for it:
-- Menu icons grey: `N64RT_TLUT_ANY_FORMAT` (as the Elmo games), the
+- Menu icons grey: `N64RT_TLUT_ANY_FORMAT` (as the Elmo games; standard in
+  the runtime since 2026-12-25), the
   game loads palettes with the tile's own format.
 - Menu labels, character names, board messages and the credits missing:
   269 words in the data tables (0x80052AC0..0x80054Axx) point at strings
@@ -285,7 +285,7 @@ globals (0x80000000..0x80003400). Function pointers to code there need a
 table instead of a branch written at the address. `src/runtime` holds most
 of the code below 0x80005000, and the runtime replaces most of it.
 
-## Compile check (2026-12-05)
+## MIPS assembly in the game's files (2026-12-05)
 
 The 1,049 C files in `src/game`, `src/data`, `src/libmus` and
 `src/libultra` compile with `powerpc-eabi-gcc -O2` (BattleTanx's flags).
@@ -303,11 +303,43 @@ asm in eight game files:
 - `func_80011558` (jump_to_state_handler): a branch into the middle of
   func_80014084 that nothing references. Not built.
 
-`src/runtime` is not compiled yet: it needs the mapping above.
+## 8 and 16-bit results and arguments (2026-12-27)
 
-## Next, once the ROM is here and the author agrees
+A function that gives a `u8` or `s16` leaves the rest of the register as it
+is: its compiler (a GCC) let the caller cut the result down, by the caller's own
+declaration, and the function its own narrow parameters. GCC on the Wii relies
+on the other side having done it, and where a file declares a function
+otherwise than its definition nobody does. 19 such results and 86 arguments
+in the source here; `narrow.mk` (`wii/tools/narrow_calls.py`) cuts each at the
+call while the game is built. None is known to have shown.
 
-1. Map `src/runtime` to libultra names. Write the two rectangle emitters
-   and the GSM loops in C (GSM 06.10, the standard decoder).
-2. setup.sh block, Makefile and the data image from wii/bt1.
-3. Link; boot to the title in Dolphin; `tests/boot.txt`.
+## Where the decomp's C is not the game's (2026-12-27)
+
+The decomp marks these as matching, but the shadow check with made-up calls
+(PORTING.md, step 3) found the original doing something else. Fixed under
+`TARGET_WII`:
+
+- `func_8001BDD0`: the original calls `func_8001DEF8` in both cases of its
+  test, the C in one. Without the call `D_80052F10` stays set and
+  `func_8001D130` and `func_8002D4C0` go on drawing markers.
+- `func_80009194` (`find_record_state.c`): the comparison is unsigned, so only
+  0x17C to 0x17F count as state 2. `func_800219EC`, the computer players'
+  choice of a room to head for, asks it.
+- `func_80020E8C`: with `D_80052F18` at 2 (the Reptar board) every figure is
+  solid; the C went on to the test that fades those in the way of the camera.
+- `func_80026824`: in Reptar Rally with the view in a baby's zone the original
+  draws the figures, calls `func_80027880` (markers on a run of the ring's
+  squares, when one is set in `D_800581C0`) and is done. The C went on to
+  draw a room, from a room table that board does not load: reads at address
+  0x264C, and no markers.
+- `func_8001906C`: the list of connected controllers moves on only for a
+  controller that is there. It mattered with a gap between them (ports 1
+  and 3): the main menu's list had an empty place.
+
+And one of the port's own: `update_main_menu_800191ec` read `D_800530CE`, the
+low half of `D_800530CC`, before the whole was written (two names of one
+variable). With 60 made-up calls each, 940 of the 998 functions the original
+keeps in memory got through, 60% and more of their code. The 7 that still
+differ do so on values the game never has, or in the last bit of a double
+(KMC GCC's own 64-bit integer to double conversion cuts off, GCC's rounds:
+the sine and cosine tables' helpers).

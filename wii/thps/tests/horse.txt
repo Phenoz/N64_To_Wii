@@ -1,0 +1,76 @@
+# covers: two players: the choice of game, Select Players, Boards and Course, the rules page, then a game of Horse (a trick to beat in turns, a letter for each miss): the word, the score set (500, 700: poked), the match missed, the first letter and the last (poked to the fourth between), You are a HORSE, the menu after it (written by gen_twoplayer.py)
+stick 10 2 0 0 2
+press 120 6 A
+press 320 6 A
+press 1400 6 START
+press 1610 6 START
+press 1880 6 DD
+press 2060 6 A
+press 2180 6 DD
+press 2260 6 DD
+press 2360 6 A
+press 2640 6 A
+press 2800 6 A
+press 2820 6 A 2
+press 3000 6 A
+press 3020 6 A 2
+press 3240 6 A
+press 3560 6 A
+press 3890 6 A
+press 3990 6 A
+press 3990 6 A 2
+stick 4010 200 0 60
+stick 4010 200 0 60 2
+pokep 4190 800de7a8 b5c 1f4
+press 4510 6 A
+press 4510 6 A 2
+stick 4530 200 0 60
+stick 4530 200 0 60 2
+press 5030 6 A
+press 5030 6 A 2
+stick 5050 200 0 60
+stick 5050 200 0 60 2
+pokep 5230 800de7a8 b5c 2bc
+press 5550 6 A
+press 5550 6 A 2
+stick 5570 200 0 60
+stick 5570 200 0 60 2
+poke 5650 800de9dc 4
+press 6070 6 A
+press 6070 6 A 2
+shot 2140
+shot 2320
+shot 2500
+shot 3340
+shot 3670
+shot 3970
+shot 4050
+shot 4215
+shot 4280
+shot 4340
+shot 4390
+shot 4440
+shot 4490
+shot 4570
+shot 4735
+shot 4800
+shot 4860
+shot 4910
+shot 4960
+shot 5010
+shot 5090
+shot 5255
+shot 5320
+shot 5380
+shot 5430
+shot 5480
+shot 5530
+shot 5610
+shot 5775
+shot 5840
+shot 5900
+shot 5950
+shot 6000
+shot 6050
+shot 6200
+shot 6300

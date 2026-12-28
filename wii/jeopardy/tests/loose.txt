@@ -1,0 +1,64 @@
+# covers: Loose Spelling Accepted: a show where HERSHY for HERSHEY is right, and its $200
+# The game's state variables, logged for the state coverage (wii/jeopardy/states.h;
+# run-tests.sh finds state variables in an N64 ELF, which is not built here).
+watch 800560f8 4 D_800560F8
+watch 80059998 4 D_80059998
+watch 80058858 4 D_80058858
+# Response Entry Options: Computer Assisted to Loose Spelling Accepted.
+press 1100 4 DU
+press 1130 4 A
+press 1230 4 DL
+press 1290 4 B
+# The same game on both sides, as round.txt.
+poke 1350 D_80072198 2c5e3a17
+poke 1350 D_800E1008+0x38c 2
+poke 1350 D_800E1008+0x30c 3
+press 1360 4 A
+# Player 1 selects NOTABLE NAMES for $200 (HERSHEY is right), buzzes in after
+# the lockout and types it without its second E: H E R S H Y.
+press 4460 4 DD
+press 4520 4 A
+press 5190 4 A
+press 5360 4 DR
+press 5380 4 DR
+press 5400 4 DR
+press 5420 4 DR
+press 5440 4 DR
+press 5460 4 DR
+press 5480 4 DR
+press 5500 4 A
+press 5520 4 DL
+press 5540 4 DL
+press 5560 4 DL
+press 5580 4 A
+press 5600 4 DD
+press 5620 4 A
+press 5640 4 DR
+press 5660 4 A
+press 5680 4 DU
+press 5700 4 DR
+press 5720 4 DR
+press 5740 4 A
+press 5760 4 DD
+press 5780 4 DR
+press 5800 4 DR
+press 5820 4 DR
+press 5840 4 DR
+press 5860 4 A
+press 5920 4 Z
+shot 1220
+shot 1280
+shot 1350
+shot 4490
+shot 4760
+shot 5160
+shot 5340
+shot 5560
+shot 5710
+shot 5910
+shot 5970
+shot 6070
+shot 6170
+shot 6270
+shot 6420
+shot 6570

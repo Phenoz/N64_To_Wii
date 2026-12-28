@@ -84,6 +84,25 @@ index 41463c72..8152c2a3 100644
      if ((deltaX < RACE_VIEWPORT_CAMERA_CULL_RANGE) && (deltaX >= NEG_RACE_VIEWPORT_CAMERA_CULL_RANGE) &&
          (deltaZ < RACE_VIEWPORT_CAMERA_CULL_RANGE)) {
          if (deltaZ >= NEG_RACE_VIEWPORT_CAMERA_CULL_RANGE) {
+diff --git a/src/menu/character_select/character_select_course_ui.c b/src/menu/character_select/character_select_course_ui.c
+index 62c9094f..1b3ae578 100644
+--- a/src/menu/character_select/character_select_course_ui.c
++++ b/src/menu/character_select/character_select_course_ui.c
+@@ -3609,7 +3609,14 @@ void initCharacterSelectCourseExitPopup(CharacterSelectCourseWidgetActor *arg0)
+ }
+ 
+ void drawCharacterSelectCourseRecordTime(CharacterSelectCourseRecordTime *arg0, s32 x, s32 arg2, s32 arg3) {
++#ifdef TARGET_WII
++    /* Written and read 16 bytes in front: free space in the N64's frame, but
++       sprintf's own saved registers on the Wii. */
++    char room[0x10 + 0x58];
++    char *buffer = room + 0x10;
++#else
+     char buffer[0x58];
++#endif
+     CharacterSelectCourseRecordTime *record;
+     s16 y;
+     u16 color;
 diff --git a/src/menu/course_select/course_select_shop_ui.c b/src/menu/course_select/course_select_shop_ui.c
 index 090fc45b..d02b6336 100644
 --- a/src/menu/course_select/course_select_shop_ui.c
@@ -122,6 +141,48 @@ index c876520d..6a095476 100644
      u16 descriptionIndex;
      s32 pricedCourseId;
      u32 price;
+diff --git a/src/race/player/race_player_collision.c b/src/race/player/race_player_collision.c
+index d5b5976f..b1bdb9ea 100644
+--- a/src/race/player/race_player_collision.c
++++ b/src/race/player/race_player_collision.c
+@@ -23,6 +23,9 @@ s32 gRacePlayerHitDeltaX;
+ s32 gRacePlayerHitDeltaZ;
+ 
+ /* The effect angle is the low half of gRacePlayerHitAngle. */
++#ifdef TARGET_WII /* one variable: GCC would read its low half before it is written */
++#define gRacePlayerHitEffectAngle (((s16 *)&gRacePlayerHitAngle)[1])
++#endif
+ void enqueueRacePlayerVoiceSound(RacePlayer *, s32);
+ 
+ s32 tryQueueRacePlayerHitCueSpinout(RacePlayer *arg0) {
+diff --git a/src/race/player/race_player_update.c b/src/race/player/race_player_update.c
+index 1a95aaeb..07b6dbf8 100644
+--- a/src/race/player/race_player_update.c
++++ b/src/race/player/race_player_update.c
+@@ -4969,7 +4969,11 @@ void updateRacePlayerMode07StartLaunchRamp(RacePlayer *player) {
+ void updateRacePlayerMode07LaunchRampTakeoff(RacePlayer *player) {
+     s16 updateTimer;
+     s32 unused;
++#ifdef TARGET_WII
++    s32 scratch[16]; /* [14] and [15] are written too */
++#else
+     s32 scratch[14];
++#endif
+ 
+     updateTimer = player->state.updateTimer;
+     if (updateTimer == 0) {
+@@ -5078,7 +5082,11 @@ void updateRacePlayerMode07LaunchRampPose(RacePlayer *player) {
+ 
+ void updateRacePlayerMode07LaunchRampDrift(RacePlayer *player) {
+     s16 updateTimer;
++#ifdef TARGET_WII
++    s32 scratch[16]; /* [14] is written too */
++#else
+     s32 scratch[14];
++#endif
+ 
+     updateTimer = player->state.updateTimer;
+     if (updateTimer == 0) {
 diff --git a/src/race/ui/race_hud.c b/src/race/ui/race_hud.c
 index 0daff576..7e23a9cb 100644
 --- a/src/race/ui/race_hud.c
@@ -150,3 +211,115 @@ index 0daff576..7e23a9cb 100644
  
      if (gCurrentViewportIndex == 0) {
          y = -0x28;
+diff --git a/src/race/ui/race_ui_effects.c b/src/race/ui/race_ui_effects.c
+index d66eccc9..2db7ac1b 100644
+--- a/src/race/ui/race_ui_effects.c
++++ b/src/race/ui/race_ui_effects.c
+@@ -974,11 +974,21 @@ void drawRaceUiPrizePayoutRankPrize(RaceUiAlpha18Actor *arg0) {
+     u8 *ptr;
+     volatile s16 *handles;
+     s32 space;
++#ifdef TARGET_WII
++    /* The N64's frame has buffer 8 bytes below padding, so what is written 8
++       bytes in front of the one is read 16 in front of the other. */
++    char text[0x10];
++#define PADDING (text + 0x10)
++#define BUFFER (text + 8)
++#else
++#define PADDING padding
++#define BUFFER buffer
++#endif
+ 
+-    sprintf(buffer + -8, "%5d", arg0->score);
++    sprintf(BUFFER + -8, "%5d", arg0->score);
+     x = 0x20;
+     handles = gAssetHandles;
+- ptr = (u8 *) (((s32) padding) - 0x10); if (!ptr) { } space = ' '; loop: if ((*ptr) != 0) {
++ ptr = (u8 *) (((s32) PADDING) - 0x10); if (!ptr) { } space = ' '; loop: if ((*ptr) != 0) {
+         if (space != *ptr) {
+             drawAssetTableSprite(x, -0x3F, getRelocatableHeapBlockBase(handles[0x1F]),
+                                  *ptr - 5);
+@@ -990,6 +1000,8 @@ void drawRaceUiPrizePayoutRankPrize(RaceUiAlpha18Actor *arg0) {
+ 
+     drawAssetTableSprite(x, -0x3F, getRelocatableHeapBlockBase(handles[0x1F]), 0x37);
+ }
++#undef PADDING
++#undef BUFFER
+ // clang-format on
+ 
+ // IDO code generation for this function is sensitive to source line layout.
+@@ -1055,11 +1067,21 @@ void drawRaceUiPrizePayoutTotalMoney(void *arg0) {
+     u8 *ptr;
+     volatile s16 *handles;
+     s32 space;
++#ifdef TARGET_WII
++    /* The N64's frame has buffer 8 bytes below padding, so what is written 8
++       bytes in front of the one is read 16 in front of the other. */
++    char text[0x10];
++#define PADDING (text + 0x10)
++#define BUFFER (text + 8)
++#else
++#define PADDING padding
++#define BUFFER buffer
++#endif
+ 
+-    sprintf(buffer + -8, "%6d", gRacePlayers[0].money);
++    sprintf(BUFFER + -8, "%6d", gRacePlayers[0].money);
+     x = 0x18;
+     handles = gAssetHandles;
+- ptr = (u8 *) (((s32) padding) - 0x10); if (!ptr) { } space = ' '; loop: if ((*ptr) != 0) {
++ ptr = (u8 *) (((s32) PADDING) - 0x10); if (!ptr) { } space = ' '; loop: if ((*ptr) != 0) {
+         if (space != *ptr) {
+             drawAssetTableSprite(x, 0x21, getRelocatableHeapBlockBase(handles[0x1F]),
+                                  *ptr - 5);
+@@ -1071,6 +1093,8 @@ void drawRaceUiPrizePayoutTotalMoney(void *arg0) {
+ 
+     drawAssetTableSprite(x, 0x21, getRelocatableHeapBlockBase(handles[0x1F]), 0x37);
+ }
++#undef PADDING
++#undef BUFFER
+ // clang-format on
+ 
+ void drawRaceUiPrizePayoutLabels(RaceUiAlpha18Actor *arg0) {
+@@ -1474,7 +1498,14 @@ void initRaceUiResultsBanner(RaceUiResultsBannerActor *actor) {
+ }
+ 
+ void drawRaceUiPackedTime(RaceTimer *arg0, s32 x, s32 arg2, s32 arg3) {
++#ifdef TARGET_WII
++    /* Written and read 16 bytes in front: free space in the N64's frame, but
++       sprintf's own saved registers on the Wii. */
++    char room[0x10 + 0x58];
++    char *buffer = room + 0x10;
++#else
+     char buffer[0x58];
++#endif
+     RaceTimer *record;
+     s16 y;
+     u16 color;
+@@ -1673,7 +1704,14 @@ void initRaceUiCourseStats(RaceUiCourseStatsActor *arg0) {
+ 
+ void drawRaceUiScoreAttackPointTotal(RaceUiAlpha18Actor *arg0) {
+     volatile s32 x;
++#ifdef TARGET_WII
++    /* Written and read 8 bytes in front: free space in the N64's frame, but
++       sprintf's own saved registers on the Wii. */
++    char room[8 + 0x20];
++    char *buffer = room + 8;
++#else
+     char buffer[0x20];
++#endif
+     RaceUiAlpha18Actor *actor;
+ 
+     actor = arg0;
+@@ -2354,7 +2392,11 @@ void drawRaceUiCourseRecordPayoutLabels(RaceUiDualCounterActor *arg0) {
+     if (gRaceChallengeFailed == 0) {
+         drawMenuAsciiTextDefaultScale(-0x68, -0x1F, ASCII_TEXT("-Target-"), 7);
+         targetTime = &gRaceCourseTargetTimes[gRaceCourseIndex.signedValue];
++#ifdef TARGET_WII
++        bufp = buf; /* 12 bytes in front is sprintf's own return address on the Wii */
++#else
+         bufp = buf - 0xC;
++#endif
+         sprintf(bufp, "%2.2d'%2.2d\"%2.2d", targetTime->minutes, targetTime->seconds, targetTime->fraction >> 8);
+         drawMenuAsciiTextDefaultScale(-0x68, -0x16, bufp, 7);
+         drawMenuAsciiTextDefaultScale(-0x68, -8, ASCII_TEXT(" -Fast-"), 7);

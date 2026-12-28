@@ -1,0 +1,90 @@
+# covers: the ends of the six worlds: the warps the exit portals make once a world is finished (1999 to 6999), one after another (written by gen_tour.py)
+pak
+refclock
+poke 3 8011ad40 0
+poke 50 8011ac80 41280000
+poke 1500 gEngineApp_m_Settings_unlockedCheats 07ff0000
+press 1600 4 START
+press 1660 4 DD
+press 1680 4 DD
+press 1700 4 A
+press 1760 4 DU
+press 1780 4 A
+# 1999
+poke 2150 gScene_m_WarpTime 0
+poke 2150 gScene_m_WarpFade 1
+poke 2150 gScene_m_WarpID 7cf
+poke 2150 gScene_m_WarpState 1
+shot 2210
+shot 2270
+shot 2330
+shot 2390
+shot 2450
+shot 2510
+shot 2570
+shot 2630
+# 2999
+poke 2670 gScene_m_WarpTime 0
+poke 2670 gScene_m_WarpFade 1
+poke 2670 gScene_m_WarpID bb7
+poke 2670 gScene_m_WarpState 1
+shot 2730
+shot 2790
+shot 2850
+shot 2910
+shot 2970
+shot 3030
+shot 3090
+shot 3150
+# 4999
+poke 3190 gScene_m_WarpTime 0
+poke 3190 gScene_m_WarpFade 1
+poke 3190 gScene_m_WarpID 1387
+poke 3190 gScene_m_WarpState 1
+shot 3250
+shot 3310
+shot 3370
+shot 3430
+shot 3490
+shot 3550
+shot 3610
+shot 3670
+# 5999
+poke 3710 gScene_m_WarpTime 0
+poke 3710 gScene_m_WarpFade 1
+poke 3710 gScene_m_WarpID 176f
+poke 3710 gScene_m_WarpState 1
+shot 3770
+shot 3830
+shot 3890
+shot 3950
+shot 4010
+shot 4070
+shot 4130
+shot 4190
+# 6999
+poke 4230 gScene_m_WarpTime 0
+poke 4230 gScene_m_WarpFade 1
+poke 4230 gScene_m_WarpID 1b57
+poke 4230 gScene_m_WarpState 1
+shot 4290
+shot 4350
+shot 4410
+shot 4470
+shot 4530
+shot 4590
+shot 4650
+shot 4710
+# 3999
+poke 4750 gScene_m_WarpTime 0
+poke 4750 gScene_m_WarpFade 1
+poke 4750 gScene_m_WarpID f9f
+poke 4750 gScene_m_WarpState 1
+shot 4810
+shot 4870
+shot 4930
+shot 4990
+shot 5050
+shot 5110
+shot 5170
+shot 5230

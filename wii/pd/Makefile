@@ -46,7 +46,7 @@ N64_INCS := -I$(DECOMP)/include -I$(DECOMP)/include/PR -I$(DECOMP)/src/include -
 # (Global Assault's lights, wii/bt2/NOTES.md).
 N64_BASE := -g -O2 -std=gnu99 -funsigned-char -fno-strict-aliasing -fno-aggressive-loop-optimizations -fno-common -fwrapv -w \
             -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-function-declaration \
-            -ftrivial-auto-var-init=zero -ffp-contract=off -fno-tree-pta $(MACHDEP)
+            -ftrivial-auto-var-init=zero -ffp-contract=off $(N64_OWN_MATH) -fno-tree-pta $(MACHDEP)
 N64_CFLAGS := $(N64_BASE) $(N64_INCS) $(N64_DEFS)
 RT_CFLAGS := $(N64_BASE) -I$(ULTRALIB)/include -I$(ULTRALIB)/include/PR -I$(ULTRALIB)/include/compiler/gcc \
              -D_LANGUAGE_C -D_FINALROM -DNDEBUG -D_MIPS_SZLONG=32 -D_MIPS_SZINT=32 -DBUILD_VERSION=VERSION_J \

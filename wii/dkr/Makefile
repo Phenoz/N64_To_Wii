@@ -47,11 +47,12 @@ N64_INCS := -I$(DECOMP) -I$(DECOMP)/include -I$(DECOMP)/include/libc -I$(DECOMP)
             -I$(DECOMP)/assets -I$(DECOMP)/src -I$(DECOMP)/libultra -I$(DECOMP)/libultra/src/gu \
             -I$(DECOMP)/libultra/src/libc -I$(DECOMP)/libultra/src/io -I$(DECOMP)/libultra/src/sc \
             -I$(DECOMP)/libultra/src/audio -I$(DECOMP)/libultra/src/os -I$(DECOMP)/src/hasm -I$(DECOMP)/src/hasm/ido
+# -fwrapv: signed sums and products wrap round, as on the N64.
 # -fno-aggressive-loop-optimizations: decomp structs end in arrays used past
 # their declared size, which GCC would take to bound the loops over them
 # (Global Assault's lights, wii/bt2/NOTES.md).
-N64_BASE := -g -O2 -std=gnu99 -funsigned-char -fno-strict-aliasing -fno-aggressive-loop-optimizations -fno-common -w -Wno-error=incompatible-pointer-types \
-            -ftrivial-auto-var-init=zero -ffp-contract=off -fno-tree-pta $(MACHDEP)
+N64_BASE := -g -O2 -std=gnu99 -funsigned-char -fno-strict-aliasing -fno-aggressive-loop-optimizations -fwrapv -fno-common -w -Wno-error=incompatible-pointer-types \
+            -ftrivial-auto-var-init=zero -ffp-contract=off $(N64_OWN_MATH) -fno-tree-pta $(MACHDEP)
 N64_CFLAGS := $(N64_BASE) $(N64_INCS) $(N64_DEFS)
 # The runtime is written against F3DEX2's numbers (ultralib's gbi.h).
 RT_CFLAGS := $(N64_BASE) -I$(ULTRALIB)/include -I$(ULTRALIB)/include/PR -I$(ULTRALIB)/include/compiler/gcc \

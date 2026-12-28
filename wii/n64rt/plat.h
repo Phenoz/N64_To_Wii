@@ -103,11 +103,16 @@ typedef struct {
     unsigned int combine_hi, combine_lo;
     int two_cycle;
     unsigned char prim[4], env[4];
+    int prim_lod;   /* PRIM_LOD_FRAC (0-255), 0 when the combiner does not read it */
 
     int blend;      /* 1 = src-alpha blending */
     int alpha_test; /* 1 = discard below alpha_ref */
     int alpha_ref;
-    int z_test, z_write, z_decal;
+    int z_test, z_write;
+    /* A decal, drawn over the surface it lies on: how far apart the two may
+       be, 1 + the power of two in steps of 2^-14 of z/w (gfx_f3dex2.c,
+       decal_reach); 0 = not a decal. */
+    int z_decal;
     /* Drawing into the depth buffer (the game points the colour image at
        it): PLAT_ZMARK marks the pixels where the triangles pass the depth
        test instead of drawing them, and the draws after that are
@@ -129,6 +134,11 @@ typedef struct {
     /* 1 = the part of a surface nearer than the near plane, under a microcode
        that does not clip there: perspective, its depth all at the plane. */
     int at_near;
+    /* 1 = the whole primitive at one depth, z_at (N64 clip z over w, -1
+       near to 1 far), measured as a perspective picture's depths are: the
+       RDP's primitive depth (G_ZS_PRIM). */
+    int z_fixed;
+    float z_at;
 } PlatDrawState;
 
 void plat_gfx_init(void);
@@ -145,6 +155,17 @@ void plat_gfx_tex_destroy(unsigned int id);
    the largest, n levels), 0 if it cannot be made. Kept while all its levels
    are: destroying one destroys it. */
 unsigned int plat_gfx_tex_mip(const unsigned int *ids, int n);
+/* The same with a grain (the N64's detail mode) mixed over the first level
+   where it is drawn larger than life. The grain's coordinates are
+   scale * (the texture's) + offset, both normalised. */
+typedef struct {
+    unsigned int id;
+    float scale[2], offset[2];
+    int wrap_s, wrap_t;           /* the grain's */
+    int tex_wrap_s, tex_wrap_t;   /* the texture's */
+    float least; /* the texture's least share of the mix, 0..1 */
+} PlatGrain;
+unsigned int plat_gfx_tex_grain(const unsigned int *ids, int n, const PlatGrain *grain);
 /* The texture that a draw with tex_screen reads the picture drawn so far
    from, 0 if there is no memory for it; with last, the last frame's picture
    (black until the frame after the first call). It spans *w x *h N64 pixels,
@@ -159,6 +180,11 @@ void plat_gfx_end_frame(int wait);
 /* A frame with nothing drawn in it: the last one stays on screen. Returns 0
    if there is none yet. */
 int plat_gfx_keep_frame(void);
+/* Microseconds, for the log's "time" lines; how long the GPU was still
+   busy with the last frames after the CPU had sent them, summed. */
+unsigned int plat_time_us(void);
+extern volatile unsigned int plat_gpu_behind_us;
+extern unsigned int plat_gpu_wait_us; /* waiting for it at a frame's end */
 /* Reads the picture drawn so far (N64 screen coordinates 0..w-1, 0..h-1)
    back into memory as N64 16-bit RGBA (5551, big-endian), `stride` pixels
    per row. Waits for the GPU. */
@@ -177,6 +203,8 @@ void plat_gfx_end_frame_interp(int wait, int mids, void (*draw_mid)(int k, int o
 /* Retraces so far (counted by plat_gfx_retrace, which the platform calls at
    each one). */
 unsigned int plat_gfx_retrace_count(void);
+/* Different pictures that have reached the TV, in-between ones too. */
+unsigned int plat_gfx_shown_count(void);
 void plat_gfx_retrace(void);
 /* Memory set aside for good, outside the game's address range; NULL if none. */
 void *plat_alloc_mem2(unsigned int size);
@@ -221,7 +249,7 @@ extern const int n64rt_has_speed_setting;
 /* Wii-only improvements a game can offer in the settings menu. The game
    declares the ones it supports (n64rt_game_options, a mask; none by default)
    and its decomp patch reads the current choice from these flags. */
-#define N64RT_OPT_SMOOTH_SPLIT 1 /* split screen: a picture every game step */
+#define N64RT_OPT_SMOOTH_SPLIT 1 /* split screen at the one-player frame rate */
 #define N64RT_OPT_FAR_DRAW 2     /* scenery and objects drawn further away */
 /* Not a menu option: the game reads only the d-pad, never the analog stick
    (Dr. Mario 64). Every stick then also presses the d-pad, and a Wii Remote's

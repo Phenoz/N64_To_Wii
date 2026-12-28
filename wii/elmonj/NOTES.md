@@ -18,9 +18,9 @@ and `walk` pass on the Wii too (2026-12-14).
 
 2026-12-23: the other seven levels tried in Dolphin (tests/README.md): all
 load, draw and play as the original; how, and the two runtime changes that
-came of it: Letter Adventure's NOTES.md. Not tried yet: a level played to
-its end, speech against the original's sound, saving, and those levels on
-the real Wii.
+came of it: Letter Adventure's NOTES.md. Not tried yet: speech against the
+original's sound, and those levels on the real Wii. A level played to its
+end: 2026-12-25 (`level-end`). The game saves nothing.
 
 ## How it is built
 
@@ -58,3 +58,32 @@ early by steps: the voice clip that ends the first level's opening talk
 (`func_80013410`, `osSetTimer`, 9.17 s) ended at about step 2700 there and
 at 2788 in the port, so Elmo walked in the original and only turned in the
 port. `ref_set=Core[CountPerOp]=1` in game.conf; both tests match since.
+
+## Sine and cosine (2026-12-27)
+
+The game reaches libultra's `sinf` and `cosf` by the names `__sinf` and
+`__cosf`; calls by the plain names went to the C library, whose results differ
+in the last digits. The Makefile points both names at libultra's
+(`--defsym=sinf=__sinf,cosf=__cosf`).
+
+## A byte of a number under its own name (2026-12-27)
+
+`D_8012F13B` of `D_8012F138` (`func_800394FC`) and `D_80071753` of
+`D_80071750` (the fade: `func_8000ADBC`).
+
+Each is a variable that begins in the middle of another. GCC takes them for
+two, and read the part before the whole was written: the value of the frame
+before. One name under `TARGET_WII` (`#define PART (((u8 *)&WHOLE)[3])`);
+`static_checks.py`'s two-names finds them.
+
+## 8 and 16-bit arguments (2026-12-27)
+
+Six calls pass more than the 16 or 8 bits the function takes; `narrow.mk`
+(`wii/tools/narrow_calls.py`) cuts them at the call, as the function itself
+does on the N64.
+
+## The function check (2026-12-27; PORTING.md, step 3)
+
+111 functions run beside the original's in frames of the tests, none different;
+399 with made-up arguments, 22 different, each looked at: values the game
+never has.

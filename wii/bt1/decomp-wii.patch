@@ -85,6 +85,37 @@ index ecbacb5..16f5ce3 100644
          }
      } while (debug_pi_read_word(0xB1FFFFE0) != 0);
      return debug_pi_read_word(0xB1FFFFDC);
+diff --git a/src/code/effects/draw_marker_entity.c b/src/code/effects/draw_marker_entity.c
+index 39c6231..332b833 100644
+--- a/src/code/effects/draw_marker_entity.c
++++ b/src/code/effects/draw_marker_entity.c
+@@ -56,7 +56,13 @@ extern void func_80084F90(void *context, s16 id, MarkerVec3 *position, s32 arg3,
+                           s32 arg7, s32 arg8, f32 arg9);
+ extern MarkerOwner *func_800A6688(u8 id);
+ extern void func_800A70BC(MarkerEntity *entity);
++#ifdef TARGET_WII
++/* The three numbers as set_yaw_transform takes them: the N64 passes a struct
++ * in the same registers, the Wii passes its address. */
++extern void func_800A7744(MarkerTransform *transform, s32 x, s32 y, s32 z, u16 angle);
++#else
+ extern void func_800A7744(MarkerTransform *transform, MarkerVec3 position, u16 angle);
++#endif
+ extern void func_800A823C(MarkerTransform *transform, f32 x, f32 y, f32 z);
+ 
+ void draw_marker_entity(MarkerEntity *entity) __asm__("func_800A6BE0");
+@@ -90,7 +96,12 @@ void draw_marker_entity(MarkerEntity *entity)
+         if (D_80135776 != 0) {
+             transform = D_80073054;
+             xf = &transform;
++#ifdef TARGET_WII
++            func_800A7744(xf, *(s32 *)&position.x, *(s32 *)&position.y, *(s32 *)&position.z,
++                          (D_801B4AA0 % 30) * 0x888);
++#else
+             func_800A7744(xf, position, (D_801B4AA0 % 30) * 0x888);
++#endif
+             func_800A823C(xf, D_80073098, D_80073098, D_80073098);
+             func_80084CC4(context, D_802D5A60, xf, 0, 2, 0, &self->value1C, D_8007309C);
+         } else {
 diff --git a/src/code/effects/draw_pulse_effect.c b/src/code/effects/draw_pulse_effect.c
 index e94ad9b..d7629f9 100644
 --- a/src/code/effects/draw_pulse_effect.c
@@ -118,6 +149,20 @@ index 2684725..f6a9e29 100644
 +#endif
  extern void submit_level_model(s32 world, s16 model, ModelTransform *xf, s32 mode, s32 a4, f32 *pos)
      __asm__("func_80084A74");
+ 
+diff --git a/src/code/frontend/draw_unit_select_screen.c b/src/code/frontend/draw_unit_select_screen.c
+index 5acf253..9ffd132 100644
+--- a/src/code/frontend/draw_unit_select_screen.c
++++ b/src/code/frontend/draw_unit_select_screen.c
+@@ -68,6 +68,9 @@ extern void set_texture_draw_color(s32 red, s32 green, s32 blue, s32 alpha) __as
+ extern void select_texture_draw_entry(s32 index) __asm__("func_801054E0");
+ extern void set_texture_draw_position(s32 x, s32 y) __asm__("func_8010552C");
+ extern void draw_text_lines(Gfx **gfx, u8 *text, s32 lineCount, s32 lineHeight, s32 maxChars) __asm__("func_80105C68");
++#ifdef TARGET_WII /* one variable: GCC would read its low part before it is written */
++#define D_80327EEF (((u8 *)&D_80327EEC)[3])
++#endif
+ 
+ void draw_unit_select_screen(void) __asm__("func_800C5C60");
  
 diff --git a/src/code/gameplay/ai_indexed_float_accessors.c b/src/code/gameplay/ai_indexed_float_accessors.c
 index 1242e41..377b96c 100644
@@ -230,6 +275,23 @@ index 53ee1b7..79b5d65 100644
  extern s32 get_frame_time(void) __asm__("func_8007B1DC");
  
  void set_owner_parameter_enabled(OwnerParameterState *owner, s32 enabled) __asm__("func_800E5A70");
+diff --git a/src/code/gameplay/spawn_unit.c b/src/code/gameplay/spawn_unit.c
+index 0daa4fc..9d8000b 100644
+--- a/src/code/gameplay/spawn_unit.c
++++ b/src/code/gameplay/spawn_unit.c
+@@ -453,7 +453,12 @@ s32 spawn_unit(s16 index, UnitSpawn *spawn)
+     u->value4FC = 0;
+     if (effect->fromMarker == 0 && D_80135834 != 0) {
+         func_800E4104(index, spawn->selectable == 0, spawn->value1E);
++#ifdef TARGET_WII
++    /* the original leaves both alone for a tank from a marker (0x80097990) */
++    } else if (effect->fromMarker == 0) {
++#else
+     } else {
++#endif
+         u->value350 = 0;
+         u->value40A = 0x10;
+     }
 diff --git a/src/code/gameplay/try_spawn_points_for_entity.c b/src/code/gameplay/try_spawn_points_for_entity.c
 index 877d38e..3b171c6 100644
 --- a/src/code/gameplay/try_spawn_points_for_entity.c
@@ -362,6 +424,34 @@ index 11579bd..d9d7cb1 100644
      cmd4->w0 = ((((x + width) * 4) & 0xFFF) << 12) |
                  ((((y + height) * 4) & 0xFFF) | 0xE4000000);
      cmd4->w1 = (((x * 4) & 0xFFF) << 12) | ((y * 4) & 0xFFF);
+diff --git a/src/code/render/draw_transformed_object_segment.c b/src/code/render/draw_transformed_object_segment.c
+index 6219dd5..303bf7a 100644
+--- a/src/code/render/draw_transformed_object_segment.c
++++ b/src/code/render/draw_transformed_object_segment.c
+@@ -27,8 +27,16 @@ void draw_transformed_object_segment(ObjectSegmentDraw *object)
+ {
+     f32 matrix0[16];
+     f32 matrix1[16];
++#ifdef TARGET_WII
++    /* a matrix has a 17th word, where the drawing code keeps the address of
++     * the converted one (0: none yet). On the N64 "unused" lies there; here
++     * matrix1 did, and its first number was taken for the address. */
++    f32 matrix2[17];
++#define unused matrix2[16]
++#else
+     f32 matrix2[16];
+     volatile s32 unused;
++#endif
+     s32 angle;
+ 
+     if (object->segmentCount != 0) {
+@@ -45,3 +53,6 @@ void draw_transformed_object_segment(ObjectSegmentDraw *object)
+                             &object->value0C);
+     }
+ }
++#ifdef TARGET_WII
++#undef unused
++#endif
 diff --git a/src/code/render/draw_unit_models.c b/src/code/render/draw_unit_models.c
 index a662be2..f3913ae 100644
 --- a/src/code/render/draw_unit_models.c
@@ -433,6 +523,58 @@ index ca6c63a..768996b 100644
      source = &state->sources[state->sourceIndex];
      destination->color0 = source->color0;
      destination->color1 = source->color1;
+diff --git a/src/code/runtime/initialize_runtime_buffers.c b/src/code/runtime/initialize_runtime_buffers.c
+index c50a833..8862941 100644
+--- a/src/code/runtime/initialize_runtime_buffers.c
++++ b/src/code/runtime/initialize_runtime_buffers.c
+@@ -68,6 +68,13 @@ extern void *D_801257C8;
+ 
+ void initialize_runtime_buffers(void) __asm__("func_8007D4E8");
+ 
++#ifdef TARGET_WII
++/* The frame's three lists of commands, four times the N64's room. */
++static u32 sWiiList1[2][0x20000 / 4] __attribute__((aligned(32)));
++static u32 sWiiList2[2][0x18000 / 4] __attribute__((aligned(32)));
++static u32 sWiiList3[2][0x1000 / 4] __attribute__((aligned(32)));
++#endif
++
+ void initialize_runtime_buffers(void)
+ {
+     u16 index;
+@@ -104,9 +111,18 @@ void initialize_runtime_buffers(void)
+         buffers = &state->buffers[index];
+         buffers->framebuffer = (void *)((u32)&D_803271F0 + index * 0x200);
+         buffers->list0 = (void *)((u32)&D_8031AFF0 + index * 0x100);
++#ifdef TARGET_WII
++        /* Four players in a busy place fill list1 (4096 commands; nothing
++           checks): the second one ran on into list0, which starts the frame,
++           so the frame was drawn 17 times over, one call inside the other. */
++        buffers->list1 = sWiiList1[index];
++        buffers->list2 = sWiiList2[index];
++        buffers->list3 = sWiiList3[index];
++#else
+         buffers->list1 = (void *)((u32)&D_8030AFF0 + index * 0x8000);
+         buffers->list2 = (void *)((u32)&D_8031B1F0 + index * 0x6000);
+         buffers->list3 = (void *)((u32)&D_8030A7F0 + index * 0x400);
++#endif
+         buffers->matrixBuffer = (void *)((u32)&D_802F27F0 + index * 0xC000);
+         func_80114828(buffers->matrixBuffer);
+         index++;
+diff --git a/src/code/runtime/read_runtime_counter_pair.c b/src/code/runtime/read_runtime_counter_pair.c
+index 573198d..a860226 100644
+--- a/src/code/runtime/read_runtime_counter_pair.c
++++ b/src/code/runtime/read_runtime_counter_pair.c
+@@ -1,5 +1,10 @@
+ #include "types.h"
+ extern volatile s32 D_801257A0;
+ extern volatile s32 D_801257A4;
++#ifdef TARGET_WII /* the callers take both halves (v0 and v1 there) and use the lower one */
++u64 read_runtime_counter_pair(void) __asm__("func_8007B268");
++u64 read_runtime_counter_pair(void) { return (u64)(u32)D_801257A0 << 32 | (u32)D_801257A4; }
++#else
+ s32 read_runtime_counter_pair(void) __asm__("func_8007B268");
+ s32 read_runtime_counter_pair(void) { s32 first = D_801257A0; (void)D_801257A4; return first; }
++#endif
 diff --git a/src/code/runtime/wait_for_graphics_idle.c b/src/code/runtime/wait_for_graphics_idle.c
 index c6d3e8c..3303440 100644
 --- a/src/code/runtime/wait_for_graphics_idle.c

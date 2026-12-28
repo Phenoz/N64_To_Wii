@@ -1,0 +1,243 @@
+# port-only
+# covers: speed of a four-player Deathmatch with the smooth split-screen option, all walking, turning and firing
+# For the frame rate on the Wii (hw-batch.sh, hwhealth.py): three screenshots only,
+# as the Wii stalls while it writes one to the card; the first is where split-screen play begins.
+# ff-before: 2350
+set split=smooth
+refclock
+pak
+poke 3 8011ad40 0
+poke 50 8011ac80 41280000
+stick 10 2 0 0 2
+stick 10 2 0 0 3
+stick 10 2 0 0 4
+press 1600 4 START
+press 1690 4 DD
+press 1700 4 A
+press 1800 4 A
+press 1850 4 DU
+press 1870 4 DU
+press 1890 4 DU
+press 1910 4 DU
+press 1930 4 DU
+press 1950 4 DU
+press 1980 4 DR
+press 2020 4 DD
+press 2040 4 DD
+press 2060 4 DD
+press 2080 4 DD
+press 2100 4 DD
+press 2120 4 DD
+poke 2176 gRandomValue 12345680
+press 2150 4 A
+press 2300 4 START
+press 2300 4 START 2
+press 2300 4 START 3
+press 2300 4 START 4
+press 2450 4 A
+press 2450 4 A 2
+press 2450 4 A 3
+press 2450 4 A 4
+press 2600 4 A
+press 2600 4 A 2
+press 2600 4 A 3
+press 2600 4 A 4
+press 2750 4 A
+press 2750 4 A 2
+press 2750 4 A 3
+press 2750 4 A 4
+press 2920 45 CU
+stick 2965 25 80 0
+press 2954 6 Z
+press 2920 45 CU 2
+stick 2965 25 80 0 2
+press 2958 6 Z 2
+press 2920 45 CU 3
+stick 2965 25 -80 0 3
+press 2962 6 Z 3
+press 2920 45 CU 4
+stick 2965 25 80 0 4
+press 2966 6 Z 4
+press 3000 45 CU
+stick 3045 25 80 0
+press 3034 6 Z
+press 3000 45 CU 2
+stick 3045 25 -80 0 2
+press 3038 6 Z 2
+press 3000 45 CU 3
+stick 3045 25 80 0 3
+press 3042 6 Z 3
+press 3000 45 CU 4
+stick 3045 25 80 0 4
+press 3046 6 Z 4
+press 3080 45 CU
+stick 3125 25 -80 0
+press 3114 6 Z
+press 3080 45 CU 2
+stick 3125 25 80 0 2
+press 3118 6 Z 2
+press 3080 45 CU 3
+stick 3125 25 80 0 3
+press 3122 6 Z 3
+press 3080 45 CU 4
+stick 3125 25 -80 0 4
+press 3126 6 Z 4
+press 3160 45 CU
+stick 3205 25 80 0
+press 3194 6 Z
+press 3160 45 CU 2
+stick 3205 25 80 0 2
+press 3198 6 Z 2
+press 3160 45 CU 3
+stick 3205 25 -80 0 3
+press 3202 6 Z 3
+press 3160 45 CU 4
+stick 3205 25 80 0 4
+press 3206 6 Z 4
+press 3240 45 CU
+stick 3285 25 80 0
+press 3274 6 Z
+press 3240 45 CU 2
+stick 3285 25 -80 0 2
+press 3278 6 Z 2
+press 3240 45 CU 3
+stick 3285 25 80 0 3
+press 3282 6 Z 3
+press 3240 45 CU 4
+stick 3285 25 80 0 4
+press 3286 6 Z 4
+press 3320 45 CU
+stick 3365 25 -80 0
+press 3354 6 Z
+press 3320 45 CU 2
+stick 3365 25 80 0 2
+press 3358 6 Z 2
+press 3320 45 CU 3
+stick 3365 25 80 0 3
+press 3362 6 Z 3
+press 3320 45 CU 4
+stick 3365 25 -80 0 4
+press 3366 6 Z 4
+press 3400 45 CU
+stick 3445 25 80 0
+press 3434 6 Z
+press 3400 45 CU 2
+stick 3445 25 80 0 2
+press 3438 6 Z 2
+press 3400 45 CU 3
+stick 3445 25 -80 0 3
+press 3442 6 Z 3
+press 3400 45 CU 4
+stick 3445 25 80 0 4
+press 3446 6 Z 4
+press 3480 45 CU
+stick 3525 25 80 0
+press 3514 6 Z
+press 3480 45 CU 2
+stick 3525 25 -80 0 2
+press 3518 6 Z 2
+press 3480 45 CU 3
+stick 3525 25 80 0 3
+press 3522 6 Z 3
+press 3480 45 CU 4
+stick 3525 25 80 0 4
+press 3526 6 Z 4
+press 3560 45 CU
+stick 3605 25 -80 0
+press 3594 6 Z
+press 3560 45 CU 2
+stick 3605 25 80 0 2
+press 3598 6 Z 2
+press 3560 45 CU 3
+stick 3605 25 80 0 3
+press 3602 6 Z 3
+press 3560 45 CU 4
+stick 3605 25 -80 0 4
+press 3606 6 Z 4
+press 3640 45 CU
+stick 3685 25 80 0
+press 3674 6 Z
+press 3640 45 CU 2
+stick 3685 25 80 0 2
+press 3678 6 Z 2
+press 3640 45 CU 3
+stick 3685 25 -80 0 3
+press 3682 6 Z 3
+press 3640 45 CU 4
+stick 3685 25 80 0 4
+press 3686 6 Z 4
+press 3720 45 CU
+stick 3765 25 80 0
+press 3754 6 Z
+press 3720 45 CU 2
+stick 3765 25 -80 0 2
+press 3758 6 Z 2
+press 3720 45 CU 3
+stick 3765 25 80 0 3
+press 3762 6 Z 3
+press 3720 45 CU 4
+stick 3765 25 80 0 4
+press 3766 6 Z 4
+press 3800 45 CU
+stick 3845 25 -80 0
+press 3834 6 Z
+press 3800 45 CU 2
+stick 3845 25 80 0 2
+press 3838 6 Z 2
+press 3800 45 CU 3
+stick 3845 25 80 0 3
+press 3842 6 Z 3
+press 3800 45 CU 4
+stick 3845 25 -80 0 4
+press 3846 6 Z 4
+press 3880 45 CU
+stick 3925 25 80 0
+press 3914 6 Z
+press 3880 45 CU 2
+stick 3925 25 80 0 2
+press 3918 6 Z 2
+press 3880 45 CU 3
+stick 3925 25 -80 0 3
+press 3922 6 Z 3
+press 3880 45 CU 4
+stick 3925 25 80 0 4
+press 3926 6 Z 4
+press 3960 45 CU
+stick 4005 25 80 0
+press 3994 6 Z
+press 3960 45 CU 2
+stick 4005 25 -80 0 2
+press 3998 6 Z 2
+press 3960 45 CU 3
+stick 4005 25 80 0 3
+press 4002 6 Z 3
+press 3960 45 CU 4
+stick 4005 25 80 0 4
+press 4006 6 Z 4
+press 4040 45 CU
+stick 4085 25 -80 0
+press 4074 6 Z
+press 4040 45 CU 2
+stick 4085 25 80 0 2
+press 4078 6 Z 2
+press 4040 45 CU 3
+stick 4085 25 80 0 3
+press 4082 6 Z 3
+press 4040 45 CU 4
+stick 4085 25 -80 0 4
+press 4086 6 Z 4
+press 4120 45 CU
+stick 4165 25 80 0
+press 4154 6 Z
+press 4120 45 CU 2
+stick 4165 25 80 0 2
+press 4158 6 Z 2
+press 4120 45 CU 3
+stick 4165 25 -80 0 3
+press 4162 6 Z 3
+press 4120 45 CU 4
+stick 4165 25 80 0 4
+press 4166 6 Z 4
+shot 2900
+shot 3550
+shot 4200

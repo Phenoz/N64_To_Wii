@@ -20,6 +20,11 @@ shared rewrites (../tools/unpin.py, cast_calls.py, sp_frame.py).
   nearby. The Wii has that function elsewhere, and the offset led into its
   code: the N64 address itself.
 
+- One variable declared under two or three names (`extern s16 D_80164E20;
+  extern s16 B_80164E20; extern s16 func_80164E20;`), which made IDO read it
+  again: GCC takes them for different variables, and may move a read of one
+  before a write of the other. Same type: one name.
+
 Usage: hh_fix.py <in.c> <out.c> <readelf -s of the decomp's ELF> [<argfix.txt>]
 """
 import glob
@@ -68,7 +73,7 @@ def apply_argfix():
     rel = src[src.index("/src/") + 1:] if "/src/" in src else src
     fixes = []
     for l in open(argfix):
-        m = re.match(r"(\S+):(\d+)\s+(\w+(?:\(\))?):\s*(.*?)\s*(?:#.*)?$", l)
+        m = re.match(r"(\S+):(\d+)\s+(\w+(?:\(\))?|\(\*\w+\)):\s*(.*?)\s*(?:#.*)?$", l)
         if m and m[1] == rel:
             fixes.append((int(m[2]), m[3], m[4]))
     if not fixes:
@@ -79,7 +84,11 @@ def apply_argfix():
         if name.endswith("()"):  # `f(): params`: the definition's parameter list
             name = name[:-2]
             args = "=" + args
-        m = re.search(r"(?<![\w.>])" + name + r"\s*\(", l)
+        find = r"(?<![\w.>])" + name + r"\s*\("
+        if name.startswith("("):  # `(*f): params`: a pointer's declaration
+            find = re.escape(name) + r"\s*\("
+            args = "=" + args
+        m = re.search(find, l)
         if not m:
             sys.exit(f"argfix.txt: no call to {name} on {rel}:{n}")
         close = find_close(l, m.end())
@@ -348,6 +357,31 @@ if as_data:
             return f"((u8 *)0x{a + int(m[1], 0):08X} /* {n} + {m[1]} */)"
         text, k = re.subn(r"(?<![\w.>&])" + n + r"[ \t]*\+[ \t]*(0[xX][0-9A-Fa-f]+|[0-9]+)\b", at, text)
         sys.stderr.write(f"hh_fix: {src}: {k} addresses given as {n} + an offset\n")
+# One variable under several names. The decomp renames each function's externs
+# (`#define B_80164E20 B_80164E20__camAvoidWallsRotate`), so the name to change
+# is the one the declaration ends up with.
+macro, decls = {}, {}
+for line in text.split("\n"):
+    m = re.match(r"#\s*define\s+(\w+)\s+(\w+)\s*$", line)
+    if m:
+        macro[m[1]] = m[2]
+        continue
+    m = re.match(r"#\s*undef\s+(\w+)", line)
+    if m:
+        macro.pop(m[1], None)
+        continue
+    m = re.match(r"\s*extern\s+([\w ]+?[\s*]+)((?:[A-Za-z]+_)(80[0-9A-F]{6}))\b\s*((?:\[[^\]]*\])*)\s*;", line)
+    if m:
+        real = macro.get(m[2], m[2])
+        if real.startswith(m[2]):
+            decls.setdefault((m[3], real[len(m[2]):]), {}).setdefault(real, set()).add(" ".join(m[1].split()) + m[4])
+for names in decls.values():
+    if len(names) > 1 and len(set().union(*names.values())) == 1:
+        first = min(names, key=lambda n: (not n.startswith("D_"), n))
+        for n in names:
+            if n != first:
+                text = re.sub(r"\b" + n + r"\b", first, text)
+
 open(dst, "w", encoding="utf-8", errors="surrogateescape").write(text)
 if changed:
     sys.stderr.write(f"hh_fix: {src}: {changed} calls with another argument count than their prototype\n")

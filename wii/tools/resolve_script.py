@@ -55,10 +55,11 @@ for line in open(script):
 
 
 def fast_forward_conf():
-    """The game.conf (wii/<game>/, above tests/) "fastforward=" value: no
+    """The game.conf (wii/<game>/, where the test program is: a script may be a
+    variant in wii/out/variants/) "fastforward=" value: no
     (never), draw (draws meanwhile: a game that sets state once in a list
     that would be skipped), or empty."""
-    conf = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(script))), "game.conf")
+    conf = os.path.join(os.path.dirname(os.path.abspath(elf)), "game.conf")
     try:
         for l in open(conf):
             if l.strip().startswith("fastforward="):

@@ -23,6 +23,22 @@ index 48e8214..39d8d61 100755
      D_800E3744 = func_80007784(sp10);
      func_80036448(D_8004E1B4, D_800E3744, sp10);
  }
+diff --git a/src/main/func_80017188.c b/src/main/func_80017188.c
+index 05ac62b..4cfecb7 100755
+--- a/src/main/func_80017188.c
++++ b/src/main/func_80017188.c
+@@ -26,6 +26,11 @@ extern u16 D_800E6E56;
+ extern s32 D_800E6E58;
+ extern u16 D_800E6E5A;
+ extern s32 D_800E9020;
++#ifdef TARGET_WII /* one variable: GCC would read its low part before it is written */
++#define D_800E6E52 (((u16 *)&D_800E6E50)[1])
++#define D_800E6E56 (((u16 *)&D_800E6E54)[1])
++#define D_800E6E5A (((u16 *)&D_800E6E58)[1])
++#endif
+ s32 func_80027388();
+ s32 func_80032CF0();
+ s32 func_800359E8();
 diff --git a/src/main/func_8001A180.c b/src/main/func_8001A180.c
 index df471e2..bcd8b36 100755
 --- a/src/main/func_8001A180.c

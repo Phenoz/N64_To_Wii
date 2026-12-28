@@ -46,8 +46,11 @@ N64_INCS := -I$(DECOMP) -I$(DECOMP)/include -I$(DECOMP)/src \
 # example which map tiles are in view) depend on N64 rounding, which has none.
 # -ftrivial-auto-var-init=zero: the decompiled code reads some locals before
 # writing them. On N64 that happened to work; make it deterministic here.
-N64_CFLAGS := -g -O2 -std=gnu89 -funsigned-char -fno-strict-aliasing -fcommon -w \
-              -ftrivial-auto-var-init=zero -ffp-contract=off \
+# -fwrapv: signed sums and products wrap round, as on the N64.
+# -fno-aggressive-loop-optimizations: some loops run past an array's declared
+# end into its neighbour, and GCC would take the declared size to bound them.
+N64_CFLAGS := -g -O2 -std=gnu89 -funsigned-char -fno-strict-aliasing -fno-aggressive-loop-optimizations -fwrapv -fcommon -w \
+              -ftrivial-auto-var-init=zero -ffp-contract=off $(N64_OWN_MATH) \
               $(MACHDEP) $(N64_DEFS) $(N64_INCS)
 
 # Sources the original build links, minus the fixed-address buffers (those

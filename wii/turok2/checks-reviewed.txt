@@ -67,3 +67,30 @@ no-return src/us/code/CPlayer/CPlayer.c func_002551B8
 # Built with -fno-aggressive-loop-optimizations (Makefile).
 short-array src/us/code/CAudioWorld/CAudioWorld.c entries
 short-array src/us/code/CParticle/CParticle.c matrices
+
+# Called with the struct itself (the casts' types have it), and AlertPointAngle's
+# three-float call is the N64 branch.
+struct-pointer src/us/code/CGameObjectInstance/CGameObjectInstance.c CGameObjectInstance__Construct
+struct-pointer src/us/code/AI/AI.c AI_AngleToPoint
+struct-pointer src/us/code/ImpactEvent/ImpactEvent.c ImpactEvent_Send
+
+# Locals of two functions: &resource is passed in one, resourceKey is another's.
+side-by-side src/us/code/CScene/CScene.c CScene__Update:resource/resourceKey
+side-by-side src/us/code/CScene/CScene.c CScene__ComputeLights:resource/resourceKey
+
+# The call is in the N64 branch of an #if; the Wii's passes all six.
+arg-count src/us/code/CScene/CScene.c Actors_GetLightVolumeFalloff#2
+
+# Declared with a result by callers, defined without one: the caller gets what the last
+# function called inside left in the register, on the Wii (r3) as on the N64 (v0); read
+# in both programs' code, 2026-12-27.
+return-type src/us/code/CCamera/CCamera.c Cinema_DrawOverlay
+# The original build's branch only: TARGET_WII calls the function inside, and no
+# caller of CGameRegion__SetGroupHeight uses its result.
+lost-result src/us/code/CGameRegion/CGameRegion.c CGameRegion__FloodSetHeight
+# Every caller goes through port/game/t2abi.c (Rumble_GetLevelAt_i3, Bits_ReadFloat_3),
+# which makes the struct; the header's own declarations are used by nobody.
+struct-arg include/rw/abu_protos.h Bits_ReadFloat:2
+struct-arg include/rw/abu_protos.h Rumble_GetLevelAt:2
+# The second VM module is not in the build (Makefile).
+struct-arg src/us/vm2/Primagen/Primagen_2.c Sound__Play:2

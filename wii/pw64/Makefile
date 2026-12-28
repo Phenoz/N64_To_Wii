@@ -36,11 +36,12 @@ N64_DEFS := -D_LANGUAGE_C -D_FINALROM -DWIN32 -DNDEBUG -DTARGET_N64 -DCOMPILING_
             -DBUILD_VERSION=VERSION_D -D_MIPS_SZLONG=32 -D_MIPS_SZINT=32 -DNON_MATCHING -DTARGET_WII
 N64_INCS := -I$(DECOMP) -I$(DECOMP)/src -I$(DECOMP)/include -I$(DECOMP)/include/kernel -I$(DECOMP)/include/libultra \
             -I$(DECOMP)/include/libultra/PR -I$(DECOMP)/include/libultra/compiler/ido -I$(DECOMP)/bin
+# -fwrapv: signed sums and products wrap round, as on the N64.
 # -fno-aggressive-loop-optimizations: decomp structs end in arrays used past
 # their declared size, which GCC would take to bound the loops over them
 # (Global Assault's lights, wii/bt2/NOTES.md).
-N64_BASE := -g -O2 -std=gnu89 -funsigned-char -fno-strict-aliasing -fno-aggressive-loop-optimizations -fno-common -w \
-            -ftrivial-auto-var-init=zero -ffp-contract=off -fno-tree-pta $(MACHDEP) $(N64_INCS)
+N64_BASE := -g -O2 -std=gnu89 -funsigned-char -fno-strict-aliasing -fno-aggressive-loop-optimizations -fwrapv -fno-common -w \
+            -ftrivial-auto-var-init=zero -ffp-contract=off $(N64_OWN_MATH) -fno-tree-pta $(MACHDEP) $(N64_INCS)
 N64_CFLAGS := $(N64_BASE) $(N64_DEFS)
 # The runtime (interpreter, libultra shim) is written against F3DEX2's
 # numbers and translates Fast3D lists itself.

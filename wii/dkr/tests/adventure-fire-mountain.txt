@@ -17,7 +17,7 @@ press 3700 700 A
 press 4500 3 A
 press 4600 3 A
 press 4700 600 A
-pokeb 5400 gNextMap 11
+pokeb 5400 gNextMap b
 pokeb 5400 gLevelLoadType 4
 pokeb 5400 gLevelLoadTimer+1 1
 press 5650 3 A

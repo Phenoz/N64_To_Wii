@@ -24,3 +24,17 @@ short-array src/game/func_8001FC2C.c dl   # this file's array has 8
 # the index (func_8000C674: mulli r10,r4,12; lhz r9,32(r9)), and the
 # animations match the original in every test.
 short-array src/game/advance_animation_frame.c entries   # index kept
+
+# Declared with a result by callers, defined without one: the caller gets what the last
+# function called inside left in the register, on the Wii (r3) as on the N64 (v0); read
+# in both programs' code, 2026-12-27.
+return-type src/game/func_80010E70.c func_80010D50
+return-type src/game/func_800222E8.c func_80009C64
+return-type src/game/init_resource_pool_8003c660.c func_800430AC
+return-type src/game/init_stream_channels_800431a0.c func_800430AC
+return-type src/game/mus_audio_init.c func_800430AC
+return-type src/game/refresh_random_ambient_handle.c func_8001F088
+return-type src/game/release_current_resource_8001efc4.c func_8001F088
+return-type src/libmus/dma_init.c func_800430AC
+return-type src/libmus/initialize.c func_800430AC
+return-type src/libmus/install_scheduler_client.c func_800430AC

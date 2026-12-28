@@ -11,6 +11,10 @@
 #include <string.h>
 #include "plat.h"
 
+/* Settings menu: three and four players at 30 frames a second instead of 20
+   (CEngineApp__Update). */
+const int n64rt_game_options = N64RT_OPT_SMOOTH_SPLIT;
+
 /* libogc's (its headers' types clash with ultra64.h's). */
 void *SYS_GetArena2Hi(void);
 void *SYS_GetArena2Lo(void);

@@ -1,0 +1,52 @@
+# covers: the hardest questions and the computer players' skill at Novice: the categories and the clue such a show draws, nobody human answering
+# The game's state variables, logged for the state coverage (wii/jeopardy/states.h;
+# run-tests.sh finds state variables in an N64 ELF, which is not built here).
+watch 800560f8 4 D_800560F8
+watch 80059998 4 D_80059998
+watch 80058858 4 D_80058858
+# Computer Opponents' Skill Level: Average to Novice.
+press 1100 4 DU
+press 1130 4 DL
+press 1160 4 A
+press 1260 4 DL
+press 1320 4 B
+# Question Difficulty Level: the last one.
+press 1390 4 DU
+press 1420 4 DR
+press 1450 4 A
+press 1550 4 DR
+press 1580 4 DR
+press 1640 4 B
+# The same game on both sides, as round.txt.
+poke 1700 D_80072198 2c5e3a17
+poke 1700 D_800E1008+0x38c 2
+poke 1700 D_800E1008+0x30c 3
+press 1710 4 A
+# Player 1 selects (as round.txt, 410 frames later) and leaves the clue to the
+# computer players.
+press 4810 4 DD
+press 4870 4 A
+shot 1250
+shot 1310
+shot 1540
+shot 1630
+shot 1700
+shot 3400
+shot 3600
+shot 3800
+shot 4000
+shot 4200
+shot 4400
+shot 4800
+shot 4910
+shot 5110
+shot 5310
+shot 5510
+shot 5700
+shot 5900
+shot 6100
+shot 6300
+shot 6500
+shot 6700
+shot 6900
+shot 7100

@@ -47,6 +47,10 @@ static int pokeCount;
    (the run log) at that frame, to compare a variable with the port's. */
 static struct { unsigned frame, addr, words, chunk; } peeks[MAX_POKES];
 static int peekCount;
+/* "dump <frame>": all of RAM, in the N64's byte order, to ram-<frame>.bin in
+   the folder N64RT_DUMP_DIR names (for wii/tools/mipsrun.py). */
+static unsigned dumps[16];
+static int dumpCount;
 static Event events[MAX_EVENTS];
 static int eventCount;
 static unsigned shots[MAX_EVENTS];
@@ -198,6 +202,7 @@ static void load_script(void) {
         } else {
             unsigned sf;
             if (strncmp(line, "pak", 3) == 0) pak = 1; /* a Controller Pak in controller 1 */
+            if (dumpCount < 16 && sscanf(line, "dump %u", &dumps[dumpCount]) == 1) dumpCount++;
             if (peekCount < MAX_POKES &&
                 sscanf(line, "peek %u %x %u", &peeks[peekCount].frame, &peeks[peekCount].addr, &peeks[peekCount].words) == 3) {
                 peeks[peekCount].chunk = 0;
@@ -416,6 +421,20 @@ EXPORT void CALL GetKeys(int control, BUTTONS *keys) {
                     for (w = 0; w < peeks[k].words; w++)
                         fprintf(stderr, " %08x", *(const uint32_t *)(ram + ((peeks[k].addr + w * 4) & 0x7FFFFC)));
                     fprintf(stderr, "\n");
+                }
+                for (k = 0; k < dumpCount; k++) {
+                    const char *dir = getenv("N64RT_DUMP_DIR");
+                    char path[1024];
+                    FILE *f;
+                    unsigned w;
+                    if (!dir || (stepAddr || syncMs || clockTicks ? (dumps[k] <= prevFrame || dumps[k] > frame) : dumps[k] != frame)) continue;
+                    snprintf(path, sizeof path, "%s/ram-%05u.bin", dir, dumps[k]);
+                    if (!(f = fopen(path, "wb"))) continue;
+                    for (w = 0; w < 0x800000; w += 4) {
+                        uint32_t v = __builtin_bswap32(*(const uint32_t *)(ram + w));
+                        fwrite(&v, 4, 1, f);
+                    }
+                    fclose(f);
                 }
                 for (k = 0; k < pokeCount; k++) {
                     if (stepAddr || syncMs || clockTicks ? (pokes[k].frame <= prevFrame || pokes[k].frame > frame) : pokes[k].frame != frame) continue;

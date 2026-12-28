@@ -1,0 +1,60 @@
+# covers: a race to its end: one lap of Desert, the first checkpoint its finish line, with A held: the goal, the places and times, and on with A to the menu after it (frames are retraces; race.txt has the race itself)
+# The port loads faster than the original, so frames are counted from the
+# race's first update: "sync" makes the frame 2000 when gRaceSimTime turns
+# nonzero on each side. No shots between the last press and 2000 (a side
+# that gets there first jumps over them). The race runs on milliseconds,
+# one retrace each way being 16.7 ms.
+press 150 6 A
+press 300 6 DD
+press 360 6 A
+press 900 6 START
+press 1300 6 A
+# The load draws the game's random numbers a different number of times on
+# the two sides (it runs at its own speed), and the AI seeds its own
+# generator from them: both seeds are held at one value until the
+# race's GO (gRacePhase 0), so the other cars drive the same race.
+pokeif 1690 gRacePhase eq 0 __rand_seed 12345678
+pokeif 1690 gRacePhase eq 0 gAiRandSeed 1234567
+press 1700 6 A
+# Not in the race's own time as in race.txt ("ms"): that clock stops when
+# the race is left, and the script would with it.
+sync 2000 gRaceSimTime
+# One lap instead of four, with the first checkpoint as its finish line, on
+# both sides, once the race is on; A held at the results would not let them go.
+poke 2060 gLapCount 1
+poke 2060 gCheckpointCount 1
+pokeb 2060 gAiRaceLaps 01
+pokeb 2060 gHudLapCount 01
+press 1900 1800 A
+press 4100 6 A
+press 4300 6 A
+press 4500 6 A
+press 4700 6 A
+press 4900 6 A
+press 5100 6 A
+press 5300 6 A
+shot 2100
+shot 2500
+shot 2900
+shot 3300
+shot 3400
+shot 3500
+shot 3600
+shot 3700
+shot 3800
+shot 3900
+shot 4000
+shot 4100
+shot 4200
+shot 4300
+shot 4400
+shot 4500
+shot 4600
+shot 4700
+shot 4800
+shot 4900
+shot 5000
+shot 5100
+shot 5200
+shot 5300
+shot 5400

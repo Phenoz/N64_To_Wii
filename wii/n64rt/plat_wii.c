@@ -1632,7 +1632,7 @@ static void profile_start(void) {
 static void profile_report(void) {
     int shown, i, best;
     plat_log("PROFILE %u samples, %u retraces with no game thread running", profSamples, profIdle);
-    for (shown = 0; shown < 25; shown++) {
+    for (shown = 0; shown < 700; shown++) {
         best = -1;
         for (i = 0; i < PROF_SLOTS; i++)
             if (prof[i].n != 0 && (best < 0 || prof[i].n > prof[best].n)) best = i;
@@ -2066,7 +2066,9 @@ static void audio_init(void) {
 
 /* Optional sd:/n64wii/hm64/settings.txt (next to the ROM), one setting per line:
        video=240p       N64-style 240-line progressive signal, for CRT TVs
-                        (not in games the N64 showed in 480i: N64RT_NO_240P)
+                        (not in games the N64 showed in 480i: N64RT_NO_240P),
+                        its edges smoothed
+       video=240p-sharp the same without the smoothing
        video=auto       the console's own video mode (default)
        aspect=auto      4:3 picture; bars at the sides if the console is set
                         to 16:9 (default)
@@ -2075,8 +2077,8 @@ static void audio_init(void) {
        speed=original   30 game steps a second, as on the N64 (default)
        speed=double     60 game steps a second: everything moves twice as fast
      In games that offer them (n64rt_game_options):
-       split=smooth     split screen draws a picture every game step
-       split=original   every other step, as on the N64 (default)
+       split=smooth     split screen at the one-player frame rate
+       split=original   fewer pictures a second, as on the N64 (default)
        draw=far         scenery and objects drawn further away
        draw=original    as on the N64 (default)
      In every game (experimental):
@@ -2090,7 +2092,7 @@ static int game_options(void) { return &n64rt_game_options != 0 ? n64rt_game_opt
 volatile int n64rt_opt_smooth_split;
 volatile int n64rt_opt_far_draw;
 volatile int n64rt_opt_interp;
-static int want240p;
+static int want240p; /* 1 = smooth (drawn with twice the lines, gfx_gx.c), 2 = sharp */
 /* N64RT_NO_240P: a game the N64 showed in 480i (its video mode is
    interlaced) is not offered 240p, which would drop half its lines. */
 #ifdef N64RT_NO_240P
@@ -2128,6 +2130,7 @@ static void test_settings(void) {
 /* One line of settings.txt (also a test script's "set" line). */
 static void apply_setting(const char *line) {
             if (strcmp(line, "video=240p") == 0) want240p = CAN_240P;
+            else if (strcmp(line, "video=240p-sharp") == 0) want240p = CAN_240P ? 2 : 0;
             else if (strcmp(line, "video=auto") == 0) want240p = 0;
             else if (strcmp(line, "speed=double") == 0) fullSpeed = 1;
             else if (strcmp(line, "speed=original") == 0) fullSpeed = 0;
@@ -2147,6 +2150,12 @@ static void apply_setting(const char *line) {
                 /* tests: screenshots show the in-between pictures */
                 extern int plat_test_shot_mid;
                 n64rt_opt_interp = plat_test_shot_mid = 1;
+            }
+            else if (strcmp(line, "fps=60-check") == 0) {
+                /* tests: four pictures a screenshot (gfx_gx.c, check_begin) */
+                extern int plat_test_shot_mid;
+                n64rt_opt_interp = 1;
+                plat_test_shot_mid = 2;
             }
             else if (line[0] && line[0] != '#') plat_log("n64rt: settings: ignoring \"%s\"", line);
 }
@@ -2172,7 +2181,7 @@ static void load_settings(void) {
         fclose(f);
     }
     apply_aspect();
-    plat_log("n64rt: video %s, %s", want240p ? "240p" : "auto",
+    plat_log("n64rt: video %s, %s", want240p == 2 ? "240p-sharp" : want240p ? "240p" : "auto",
              wii_pillarbox ? "4:3 with side bars" : "full width");
 }
 
@@ -2183,7 +2192,7 @@ static void save_settings(void) {
         plat_log("n64rt: settings could not be saved");
         return;
     }
-    fprintf(f, "video=%s\naspect=%s\nspeed=%s\nfps=%s\n", want240p ? "240p" : "auto", aspects[aspectSetting],
+    fprintf(f, "video=%s\naspect=%s\nspeed=%s\nfps=%s\n", want240p == 2 ? "240p-sharp" : want240p ? "240p" : "auto", aspects[aspectSetting],
             fullSpeed ? "double" : "original", n64rt_opt_interp ? "60" : "original");
     if (game_options() & N64RT_OPT_SMOOTH_SPLIT)
         fprintf(f, "split=%s\n", n64rt_opt_smooth_split ? "smooth" : "original");
@@ -2194,6 +2203,8 @@ static void save_settings(void) {
     }
     fclose(f);
 }
+
+int plat_smooth_240p(void) { return want240p == 1; }
 
 /* Switch between the console's own mode and the single-field ("double
    strike") 240-line mode for this TV system. */
@@ -2250,12 +2261,13 @@ static void menu_draw(int sel) {
                                                     "Split screen", "Draw distance", "Rumble",
                                                     "Back to the game", "Exit to the loader" };
     int i, row = 4;
-    values[MENU_VIDEO] = want240p ? "240p (N64-style, for CRT TVs)"
+    values[MENU_VIDEO] = want240p == 2 ? "240p, sharp (for CRT TVs)"
+                       : want240p ? "240p (N64-style, for CRT TVs)"
                        : CAN_240P ? "Console setting (480i / 480p / 576i)" : "Console setting (480i on the N64: no 240p)";
     values[MENU_ASPECT] = aspects[aspectSetting];
     values[MENU_SPEED] = fullSpeed ? "Double (60 steps a second)" : "Original (30 steps a second)";
     values[MENU_FPS] = n64rt_opt_interp ? "60 (in-between pictures, experimental)" : "Original";
-    values[MENU_SPLIT] = n64rt_opt_smooth_split ? "Smooth (a picture every step)" : "Original (every other step)";
+    values[MENU_SPLIT] = n64rt_opt_smooth_split ? "Smooth (the one-player frame rate)" : "Original (fewer pictures a second)";
     values[MENU_DRAW] = n64rt_opt_far_draw ? "Far" : "Original";
     values[MENU_RUMBLE] = rumbleSetting == 0 ? "Off"
                         : !n64rt_contpak_linked ? "On"
@@ -2276,8 +2288,8 @@ static void menu_draw(int sel) {
         printf("\x1b[%d;4H60 adds pictures between the game's own, for smoother motion.", row + 3);
         printf("\x1b[%d;4HThe game runs at its usual speed; the picture is 1/60 s later.", row + 4);
     } else if (sel == MENU_SPLIT) {
-        printf("\x1b[%d;4HThe N64 drew split screen at half the frame rate. Smooth draws", row + 3);
-        printf("\x1b[%d;4Hevery step; the game itself runs at the same speed either way.", row + 4);
+        printf("\x1b[%d;4HThe N64 drew fewer pictures a second in split screen (15 or 20);", row + 3);
+        printf("\x1b[%d;4HSmooth draws 30. The game runs at the same speed either way.", row + 4);
     } else if (sel == MENU_DRAW) {
         printf("\x1b[%d;4HFar draws scenery and objects further ahead (less pop-in).", row + 3);
     } else if (sel == MENU_RUMBLE && n64rt_contpak_linked) {
@@ -2358,7 +2370,7 @@ static void run_menu(void) {
         if (pressed & 8) open = 0;
         if (pressed & 4) {
             switch (sel) {
-                case MENU_VIDEO: want240p = CAN_240P && !want240p; break;
+                case MENU_VIDEO: want240p = CAN_240P ? (want240p + 1) % 3 : 0; break;
                 case MENU_ASPECT: aspectSetting = (aspectSetting + 1) % 3; break;
                 case MENU_SPEED: fullSpeed = !fullSpeed; break;
                 case MENU_FPS: n64rt_opt_interp = !n64rt_opt_interp; break;
@@ -2380,7 +2392,7 @@ static void run_menu(void) {
     apply_aspect();
     apply_video_mode();
     plat_gfx_mode_changed();
-    plat_log("n64rt: settings: video %s, aspect %d, speed %s", want240p ? "240p" : "auto", aspectSetting,
+    plat_log("n64rt: settings: video %s, aspect %d, speed %s", want240p == 2 ? "240p-sharp" : want240p ? "240p" : "auto", aspectSetting,
              fullSpeed ? "double" : "original");
     menuRequest = 0;
     audioPaused = 0;
@@ -2998,4 +3010,24 @@ int main(int argc, char **argv) {
         }
     }
     return 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Square roots                                                         */
+/* ------------------------------------------------------------------ */
+
+/* The Wii's processor has no square root instruction, only an estimate of
+   1 / sqrt(x) (the N64's has one, and its games use it freely); the C
+   library works a root out bit by bit, about 150 cycles. Two of Newton's
+   steps from the estimate, in double precision, give the correctly rounded
+   result for every float (all 2^24 significands of both exponent parities
+   tried, 2026-12-26). Weak: a game may bring its own. */
+extern float __ieee754_sqrtf(float);
+__attribute__((weak)) float sqrtf(float x) {
+    double d = x, y;
+    if (!(x > 0.0f && x <= 3.4028234e38f)) return __ieee754_sqrtf(x);
+    __asm__("frsqrte %0,%1" : "=f"(y) : "f"(d));
+    y = y * (1.5 - (0.5 * d) * y * y);
+    y = y * (1.5 - (0.5 * d) * y * y);
+    return (float)(d * y);
 }

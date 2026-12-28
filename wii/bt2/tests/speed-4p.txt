@@ -1,0 +1,156 @@
+# port-only
+# covers: speed of a battle with four players, on the ordinary setting, all driving, turning and firing
+# For the frame rate on the Wii (hw-batch.sh, hwhealth.py): three screenshots only,
+# as the Wii stalls while it writes one to the card; the first is where split-screen play begins.
+# ff-before: 450
+pak
+press 300 6 START
+press 380 6 START
+press 500 6 DD
+press 540 5 DR
+press 555 5 DR
+press 570 5 DR
+press 700 6 START
+press 770 6 A
+press 780 6 A 2
+press 788 6 A 3
+press 796 6 A 4
+press 880 6 A
+press 890 6 A 2
+press 898 6 A 3
+press 906 6 A 4
+press 990 6 A
+press 1000 6 A 2
+press 1008 6 A 3
+press 1016 6 A 4
+press 1100 6 A
+press 1110 6 A 2
+press 1118 6 A 3
+press 1126 6 A 4
+press 1210 6 A
+press 1220 6 A 2
+press 1228 6 A 3
+press 1236 6 A 4
+press 1320 6 A
+press 1330 6 A 2
+press 1338 6 A 3
+press 1346 6 A 4
+press 1430 6 A
+press 1440 6 A 2
+press 1448 6 A 3
+press 1456 6 A 4
+press 1540 6 A
+press 1550 6 A 2
+press 1558 6 A 3
+press 1566 6 A 4
+stick 1580 120 0 80
+stick 1702 50 80 0
+press 1640 90 Z
+stick 1580 120 0 80 2
+stick 1702 50 -80 0 2
+press 1640 90 Z 2
+stick 1580 120 0 80 3
+stick 1702 50 80 0 3
+press 1640 90 Z 3
+stick 1580 120 0 80 4
+stick 1702 50 -80 0 4
+press 1640 90 Z 4
+stick 1760 120 0 80
+stick 1882 50 -80 0
+press 1820 90 Z
+stick 1760 120 0 80 2
+stick 1882 50 80 0 2
+press 1820 90 Z 2
+stick 1760 120 0 80 3
+stick 1882 50 -80 0 3
+press 1820 90 Z 3
+stick 1760 120 0 80 4
+stick 1882 50 80 0 4
+press 1820 90 Z 4
+stick 1940 120 0 80
+stick 2062 50 80 0
+press 2000 90 Z
+stick 1940 120 0 80 2
+stick 2062 50 -80 0 2
+press 2000 90 Z 2
+stick 1940 120 0 80 3
+stick 2062 50 80 0 3
+press 2000 90 Z 3
+stick 1940 120 0 80 4
+stick 2062 50 -80 0 4
+press 2000 90 Z 4
+stick 2120 120 0 80
+stick 2242 50 -80 0
+press 2180 90 Z
+stick 2120 120 0 80 2
+stick 2242 50 80 0 2
+press 2180 90 Z 2
+stick 2120 120 0 80 3
+stick 2242 50 -80 0 3
+press 2180 90 Z 3
+stick 2120 120 0 80 4
+stick 2242 50 80 0 4
+press 2180 90 Z 4
+stick 2300 120 0 80
+stick 2422 50 80 0
+press 2360 90 Z
+stick 2300 120 0 80 2
+stick 2422 50 -80 0 2
+press 2360 90 Z 2
+stick 2300 120 0 80 3
+stick 2422 50 80 0 3
+press 2360 90 Z 3
+stick 2300 120 0 80 4
+stick 2422 50 -80 0 4
+press 2360 90 Z 4
+stick 2480 120 0 80
+stick 2602 50 -80 0
+press 2540 90 Z
+stick 2480 120 0 80 2
+stick 2602 50 80 0 2
+press 2540 90 Z 2
+stick 2480 120 0 80 3
+stick 2602 50 -80 0 3
+press 2540 90 Z 3
+stick 2480 120 0 80 4
+stick 2602 50 80 0 4
+press 2540 90 Z 4
+stick 2660 120 0 80
+stick 2782 50 80 0
+press 2720 90 Z
+stick 2660 120 0 80 2
+stick 2782 50 -80 0 2
+press 2720 90 Z 2
+stick 2660 120 0 80 3
+stick 2782 50 80 0 3
+press 2720 90 Z 3
+stick 2660 120 0 80 4
+stick 2782 50 -80 0 4
+press 2720 90 Z 4
+stick 2840 120 0 80
+stick 2962 50 -80 0
+press 2900 90 Z
+stick 2840 120 0 80 2
+stick 2962 50 80 0 2
+press 2900 90 Z 2
+stick 2840 120 0 80 3
+stick 2962 50 -80 0 3
+press 2900 90 Z 3
+stick 2840 120 0 80 4
+stick 2962 50 80 0 4
+press 2900 90 Z 4
+stick 3020 120 0 80
+stick 3142 50 80 0
+press 3080 90 Z
+stick 3020 120 0 80 2
+stick 3142 50 -80 0 2
+press 3080 90 Z 2
+stick 3020 120 0 80 3
+stick 3142 50 80 0 3
+press 3080 90 Z 3
+stick 3020 120 0 80 4
+stick 3142 50 -80 0 4
+press 3080 90 Z 4
+shot 1575
+shot 2300
+shot 3050

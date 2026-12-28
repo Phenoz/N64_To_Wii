@@ -1,0 +1,22 @@
+# covers: Carrington Institute's office right after START: the trim of the door is 4-bit texels marked RGBA drawn with a palette (blue; white without N64RT_TLUT_ANY_FORMAT)
+press 1300 3 START
+shot 1303
+shot 1304
+shot 1305
+shot 1306
+shot 1307
+shot 1308
+shot 1309
+shot 1310
+shot 1311
+shot 1312
+shot 1313
+shot 1314
+shot 1315
+shot 1316
+shot 1317
+shot 1320
+shot 1323
+shot 1326
+shot 1330
+shot 1334

@@ -13,3 +13,23 @@ short-array src/lib/mp3/decoder.c unk465c
 short-array src/lib/mp3/decoder.c unk4660
 # Indexed through the struct's address under TARGET_WII (mp3.c).
 short-array src/lib/mp3.c var8009c3d4
+
+# The two parameters (a line and a file name) are the beta versions' only.
+arg-count src/game/pak.c joy_disable_cyclic_polling
+arg-count src/game/pak.c joy_enable_cyclic_polling
+arg-count src/game/pak.c joy_disable_cyclic_polling#2
+arg-count src/game/pak.c joy_enable_cyclic_polling#2
+arg-count src/game/pak.c joy_disable_cyclic_polling#3
+arg-count src/game/pak.c joy_enable_cyclic_polling#3
+arg-count src/game/pak.c joy_disable_cyclic_polling#4
+arg-count src/game/pak.c joy_enable_cyclic_polling#4
+arg-count src/game/pak.c joy_disable_cyclic_polling#5
+arg-count src/game/pak.c joy_enable_cyclic_polling#5
+
+# Declared with a result by callers, defined without one: the caller gets what the last
+# function called inside left in the register, on the Wii (r3) as on the N64 (v0); read
+# in both programs' code, 2026-12-27.
+return-type src/lib/ultra/libc/sprintf.c _Printf
+# rng2_c.c is not built: the port's own (wii/pd/pd_asm.c) takes the 32 bits the callers pass.
+param-type src/game/chr.c rng2_set_seed:1
+param-type src/game/propobj.c rng2_set_seed:1

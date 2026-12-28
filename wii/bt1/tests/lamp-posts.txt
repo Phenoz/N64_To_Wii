@@ -1,0 +1,48 @@
+# covers: lamp posts knocked over in the first battle: the angle they fall by is set for those near the tank (45 degrees), each drawn with a matrix of its own
+press 300 6 START
+press 400 6 START
+press 500 6 START
+press 700 6 B
+press 900 6 A
+press 1100 6 START
+press 1220 6 START
+press 1340 6 START
+press 1460 6 START
+press 1580 6 START
+press 1700 6 START
+press 1820 6 START
+press 1940 6 START
+press 2060 6 START
+press 2180 6 START
+press 2300 6 START
+press 2420 6 START
+press 2540 6 START
+press 2660 6 START
+press 2780 6 START
+press 2900 6 START
+press 3000 6 A
+stick 3150 700 0 75
+poke 3260 802c8908 20000000
+poke 3260 802c83f8 20000000
+poke 3260 802c7a68 20000000
+poke 3260 802c7ca8 20000000
+poke 3260 802c8e60 20000000
+poke 3260 802c8560 20000000
+poke 3260 802c86c8 20000000
+poke 3260 802c90a0 20000000
+poke 3260 802c9058 20000000
+poke 3260 802c73a8 20000000
+poke 3260 802c7288 20000000
+poke 3260 802c9568 20000000
+poke 3260 802c9520 20000000
+poke 3260 802c8638 20000000
+poke 3260 802c87a0 20000000
+poke 3260 802c8f80 20000000
+shot 3250
+shot 3270
+shot 3300
+shot 3340
+shot 3380
+shot 3420
+shot 3460
+shot 3500

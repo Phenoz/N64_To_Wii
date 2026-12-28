@@ -21,7 +21,9 @@ Pak not found".
 | Stage start, player settings | `stage-start` in 240p (`set video=240p`) and at 60 frames a second (`set fps=60-mid`, the in-between pictures), as a player may have them set (Wii tests otherwise leave the card's settings out) | `stage-start-240p`, `stage-start-fps60` | port only; pass in Dolphin with clean logs, the floor as steady as in `stage-start` (2026-12-18) |
 | Career, saving | a fresh Controller Pak (`pak`): Career Mode, New Game, Select Player, Board and Course (Warehouse), the tape challenges, the two-minute run (ollies), Statistics, the menu, Save Career: Save game? Yes, the name (one letter, START), Save successful (3872 bytes on the pak) | `career-save` | passes, log clean; matches the original on every menu and save screen (diff 1-3); frame 3900 is in the level's fade-in, a few retraces apart (diff 26), and the run itself a few frames apart, as in `freeskate` (2026-12-18) |
 | Career, goals and loading | the score set to 15,500 during the run (`pokep`), the 5,000 and 15,000 point goals: You got 2 tapes!, New level (the School unlocked), Save career? Yes, the name, Save successful, Statistics (2 of 5 tapes), the high scores, Quit (Save career? No), Career Mode, Load Game, the save on the pak, Select Player (2 tapes), Select Board, Select Course (Warehouse, then the School) | `career-goal` | passes, log clean; matches the original throughout (diff 2-9) but for frame 3900, the fade-in as in `career-save` (2026-12-18) |
+| Career, a competition | the Skate Park, the first of the three (put in where Career Mode chooses the course): the rules, three one-minute heats with flip tricks and bails, the five judges' scores, the standings after each heat, Next Heat, the final standings, Restart Competition and the menu, back to Select Board | `competition` | passes, log clean (2026-12-28); matches the original through all three heats (median 3.9, worst 24.8 where the camera is a few frames apart): the same score (100), the same judges' marks (28.2), the same rivals' results |
 | Two players | a second controller: Two Players from the main menu, both players' selections, split screen in the Warehouse, both skating | `twoplayer` | passes, log clean; matches the original to frame 3300 (diff 2-4), then the same run with the cameras a few frames apart (diff up to 53 once the skaters are in different places) (2026-12-19) |
+| Two players, the games | the choice after Two Players, both players' skaters and boards, the course, the rules page, then a whole game in the Warehouse: Graffiti (two minutes of flip tricks; a tag), Trick Attack (two minutes; a trick for 100) and Horse (the word, the score set at 500 and 700, the match missed, the first letter and the last, You are a HORSE; player 1's tricks are put in on both sides), to the winner's page and the menu after it (written by `gen_twoplayer.py`) | `graffiti`, `trick-attack`, `horse` | pass, logs clean (2026-12-28); match the original from start to end: 3.9 / 9.9, 3.9 / 10.0 and 1.6 / 10.4 (median / worst), the same scores and winners |
 | Courses | the first seconds of every other course, unlocked by poking (written by `gen_levels.py`) | `level-school`, `level-mall`, `level-skate-park`, `level-downtown`, `level-downhill-jam`, `level-burnside`, `level-streets`, `level-roswell` | pass, logs clean (2026-12-24) |
 
 Strict pass (`N64RT_STRICT=1`, 2026-12-05): `boot`, `menus` and `freeskate`
@@ -42,6 +44,15 @@ Known differences:
 - Free skate runs a few frames apart from the original once the skater
   moves, for the same reason: the pictures at 4000-5300 show the same
   places and moves with the camera slightly elsewhere (diff 10-21).
+- `level-mall`: the skater rolls through the opening at the end of the
+  half-pipe in some builds and stops at its edge in others (diff to 55
+  then). Not a fault (checked 2026-12-27): the game stretches its physics
+  steps by how long each frame took, the first dozen after the level loads
+  differ with the machine's speed, and the line passes the edge with 25 units
+  to spare in a run of 6,000. The original gives exactly the same two
+  lines, to the unit, with its processor set faster
+  (`REF_SET="Core[CountPerOp]=1"`, and `=2;Core[CountPerOpDenomPot]=2`).
+  Moving a button press instead proves nothing: the same line comes later.
 - Audio matches (the logo jingles, menu music, level music and effects at
   the same levels). Left and right were swapped before 2026-12-06 (the
   runtime's output order, in every game); since then the left-right

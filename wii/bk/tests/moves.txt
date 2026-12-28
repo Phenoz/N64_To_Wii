@@ -1,0 +1,123 @@
+# covers: Banjo and Kazooie's moves with every one learned and eggs and feathers in stock (learnedAbilities, D_80385F30 poked), in Treasure Trove Cove: flap flip, beak barge, eggs, talon trot, wonderwing, rat-a-tat rap, roll, feathery flap, beak buster, claws, looking about
+press 2200 3 START
+press 2500 3 A
+press 2800 3 A
+press 3100 3 A
+press 3250 3 A
+press 3400 3 A
+press 3550 3 A
+press 3700 3 A
+press 3850 3 A
+press 4000 3 A
+press 4150 3 A
+press 4300 3 A
+press 4450 3 A
+press 4600 3 A
+press 4750 3 A
+press 4900 3 A
+press 5050 3 A
+press 5200 3 A
+press 5350 3 A
+press 5500 3 A
+press 5650 3 A
+press 5800 3 A
+press 5950 3 A
+press 6100 3 A
+press 6250 3 A
+press 6400 3 A
+press 6550 3 A
+press 6700 3 A
+press 6850 3 A
+press 7000 3 A
+press 7150 3 A
+press 7300 3 A
+press 7450 3 A
+press 7600 3 A
+press 7750 3 A
+press 7900 3 A
+press 8050 3 A
+press 8200 3 A
+press 8350 3 A
+press 8500 3 A
+press 8650 3 A
+press 8800 3 A
+press 8950 3 A
+press 9100 3 A
+press 9250 3 A
+press 9400 3 A
+press 9550 3 A
+press 9700 3 A
+press 9850 3 A
+press 10450 3 A
+stick 10000 200 0 80
+pokeb 10600 sGameState+0x15 7
+pokeb 10600 sGameState+0x16 4
+pokeb 10600 sGameState+0x17 1
+pokeb 10600 sGameState+0x14 1
+poke 11150 learnedAbilities ffffffff
+poke 11150 D_80385F30+0x34 32
+poke 11150 D_80385F30+0x3c 32
+poke 11150 D_80385F30+0x40 a
+press 11170 40 Z
+press 11185 4 A
+press 11260 40 Z
+press 11275 4 B
+press 11340 60 Z
+press 11355 3 CU
+press 11365 3 CU
+press 11380 3 CD
+press 11430 170 Z
+press 11445 3 CL
+stick 11460 100 40 70
+press 11640 130 Z
+press 11655 100 CR
+stick 11670 60 -50 60
+press 11810 4 A
+press 11822 3 B
+stick 11870 50 0 -80
+press 11895 3 B
+press 11960 12 A
+press 11980 30 A
+press 12040 8 A
+press 12052 4 Z
+press 12130 3 B
+press 12190 3 CU
+stick 12215 20 60 0
+shot 11160
+shot 11190
+shot 11200
+shot 11215
+shot 11280
+shot 11290
+shot 11300
+shot 11360
+shot 11372
+shot 11388
+shot 11440
+shot 11455
+shot 11480
+shot 11520
+shot 11560
+shot 11610
+shot 11650
+shot 11662
+shot 11690
+shot 11730
+shot 11780
+shot 11818
+shot 11828
+shot 11838
+shot 11900
+shot 11908
+shot 11920
+shot 11972
+shot 11990
+shot 12005
+shot 12050
+shot 12060
+shot 12075
+shot 12134
+shot 12142
+shot 12205
+shot 12230
+shot 12260

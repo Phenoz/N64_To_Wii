@@ -390,3 +390,49 @@ two-names src/file056/80379970.c playerDamageStart:D_801BCAE0/gGameWork  # x = y
 two-names src/main/80001060.c mainBootThread:D_801BBD54/gGameWork  # different switch cases (frames)
 two-names src/main/800201D0.c sndPlayerHandler:D_800CBABC/D_800CBABE  # sndStopMusic() is a real call (not inlined)
 two-names src/main/800201D0.c sndPlayerHandler:D_800CBAC0/D_800CBAC2  # sndStopAll() is a real call (not inlined)
+
+# The later calls of files reviewed above, for the same reasons: a structure
+# returned through a hidden pointer (the "missing" argument), an argument the
+# callee overwrites before reading it, one it passes on to a callee that never
+# reads it.
+arg-count src/file011/8021D8D0.c battleFighterMotionRequestIdx#2
+arg-count src/file011/8021D8D0.c battleFighterMotionRequestIdx#3
+arg-count src/file011/8021D8D0.c battleFighterMotionRequestIdx#4
+arg-count src/file100/8038CA40.c demoTalkStartScript#2
+arg-count src/file008/801235D0.c fileLoadAtHeapTop#2
+arg-count src/file008/801235D0.c fileLoadAtHeapTop#3
+arg-count src/file008/80124ED0.c fileLoadAtHeapTop#2
+
+# As above, for results of functions defined without one: demoTalkUpdate and the Step
+# functions end in a call of a state's function, which does return it; nobody reads the
+# others' (the Wii's code read after each call, 2026-12-27).
+return-type src/file012/80242D80.c gobjSetMidProc
+return-type src/file026/801E1BE0.c demoSoundPlay
+return-type src/file027/801E1BE0.c demo01Actor32SetFaceAnim
+return-type src/file027/801E1BE0.c demoTalkUpdate
+return-type src/file028/801E1C00.c demoCamMoveStart
+return-type src/file028/801E1C00.c demoSoundPlay
+return-type src/file028/801E1C00.c demoTalkUpdate
+return-type src/file029/801E1BE0.c demoTalkUpdate
+return-type src/file030/801E1BE0.c demoTalkUpdate
+return-type src/file031/801E1BE0.c demoTalkUpdate
+return-type src/file032/801E1BF0.c demoTalkUpdate
+return-type src/file033/801E1BE0.c demoTalkUpdate
+return-type src/file034/801E1BE0.c demoTalkUpdate
+return-type src/file038/801E1BE0.c demoTalkUpdate
+return-type src/file039/801E1BE0.c demoTalkChoiceHoldStep
+return-type src/file039/801E1BE0.c demoTalkUpdate
+return-type src/file041/801E1BE0.c demoTalkUpdate
+return-type src/file043/801E1C00.c demoTalkUpdate
+return-type src/file044/801E1BE0.c demoTalkUpdate
+return-type src/file045/801E1BE0.c demoTalkUpdate
+return-type src/file046/801E1BE0.c demoTalkUpdate
+return-type src/file048/801E1BE0.c demoTalkUpdate
+return-type src/file049/801E1BE0.c demoTalkUpdate
+return-type src/file051/801E1BE0.c demoTalkUpdate
+return-type src/file053/801E1BE0.c demoTalkUpdate
+return-type src/file094/8038CFC0.c battleCpuPadHoldTechButtons
+return-type src/file094/8038CFC0.c battleCpuStickSideways
+# A callback with its object in the upper half on both machines (two registers for 64
+# bits here too); what it is handed on to does not use it.
+param-type src/file057/80373BB0.c battleMotionCamApplyFrame:1

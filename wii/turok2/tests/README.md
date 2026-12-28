@@ -17,7 +17,18 @@ formatted Controller Pak. Every run starts without save data.
 | Saves | the save room (what a save portal does: warp 999), Save, the pak's Save Note screen, "Save was successful", Go Back; the pause menu, Quit, back to the legal screen; START past the logos, Single, Load, the note list, Note Info, Load? Yes: back in Port of Adia, walking and firing | `save` | passes, log clean; matches the original throughout (diff 3-6) but frame 2400 (25: the save room's cinematic a few frames apart) and 4750 (9). Note Info's play time reads 0:00:35 against the original's 0:00:37 |
 | Later levels | River of Souls, Lair of the Blind Ones, Hive of the Mantids, Primagen's Lightship, Death Marshes, each by the cheat menu's warp: its opening cinematic, then walking, turning and firing at the start | `river`, `lair`, `hive`, `ship`, `marshes` | pass, logs clean; river, lair and marshes match the original (diff 1-6), ship mostly (13 at most: a cinematic the walk sets off) |
 | Fights | Hive of the Mantids: enemies shoot the player from the start (health 100, 94, 88, ...), the plasma rifle picked up; the Blind One (the boss's arena by the warp): its swipes, the player firing and strafing | `hive`, `boss` | pass, logs clean; the same fights, the hits a frame or a few apart (median diff 9-11; the red flash of a hit on one side only gives the high frames) |
-| Two players | Multi (offered with two controllers), Deathmatch, Blood Lust and its settings (a fixed arena), both players joining with START, the character and name screens, the split screen, both walking and firing | `multi` | passes, log clean; the menus match (diff 6), the arena and the split screen too, but the players start in different places (below) |
+| Two players | Multi (offered with two controllers), Deathmatch, Blood Lust and its settings (a fixed arena), both players joining with START, the character and name screens, the split screen, both walking and firing | `multi` | passes, log clean; the menus match (diff 6), the arena and the split screen too, and since 2026-12-25 the players start in the same places (a seed set just before the arena loads; diff 9.7 median, 14.7 at most) |
+| Three and four players | the same, with three and four views | `multi-3p`, `multi-4p` | pass, logs clean. Three match throughout (diff 8.7 at most). Four start in other places: the first player's spot is random, the others each go where the sum of the distances to the players is greatest, and nothing keeps two off the same spot, so two may stand inside each other. The original does it too (two seeds of three tried, one of them the port's picture exactly) |
+| Four players, option | `multi-4p` with `split=smooth` | `multi-4p-smooth` | passes, log clean (2026-12-25): 30 pictures a second instead of 20 (the cap in `CEngineApp__Update`). The mode's timer (the two `peek`s) advances 15 a second on both sides: the game runs at its normal speed. The players start in other places than the original's (drawn at random, a different number of draws) |
+| Four players, speed | the same for 1300 frames, all walking, turning and firing, three screenshots: for the frame rate on the Wii (`hw-batch.sh`) | `speed-4p` | port only; 30 a second throughout, in Dolphin and on the Wii (2026-12-26) |
+| Other match types | Frag Tag and Team Blood, two players | `frag-tag`, `team-blood` | pass, logs clean. Team Blood matches (diff 14.7 at most); in Frag Tag the two players have each other's start spots |
+| Every level | 88 single-player levels (the hub and Port of Adia, the parts of the six worlds, the save and boss levels), each entered by the game's own warp, then turning, walking and firing for 140 frames | `tour-adia`, `tour-river`, `tour-marshes`, `tour-lair`, `tour-hive-1`, `tour-hive-2`, `tour-ship`, `tour-bosses` (from `gen_tour.py`) | pass, logs clean (2026-12-25), typical diff 2-7. The high frames are cinematics, explosions, enemies and flickering lights a few frames apart, and the blue flash of a teleporter |
+| The keys | every level key, talisman and nuke part given to the player (poked), the pause menu's inventory with them; the hub, from where the first world ends: into the ring of gates and up to one, which takes the keys ("Access to Level 4 granted") and opens | `keys` | passes, log clean (2026-12-25); every frame matches (median 2.9) |
+| The ends of the levels | the warps the six worlds end with, each back to the hub before another gate (written by `gen_tour.py`) | `level-ends` | passes, log clean (2026-12-25); every frame matches (median 3.3) |
+| A level from start to end | the Port of Adia's parts in their order, 29 places: each entered by its door's own warp, then walked on, turned and fired in (written by `gen_tour.py`) | `walk-adia` | passes, log clean (2026-12-26); found the actors' random lighting (NOTES.md, "The decomp's own PC port") |
+| The other worlds from end to end | every warp point of River of Souls (32), Death Marshes (30), Lair of the Blind Ones (33), Hive of the Mantids (38) and Primagen's Lightship (34), by number: entered, walked on from, turned and fired in, four pictures each (written by `gen_tour.py`) | `walk-river`, `walk-marshes`, `walk-lair`, `walk-hive`, `walk-ship` | pass, logs clean (2026-12-28), 668 pictures: medians 4.5, 3.1, 4.6, 3.7 and 8.9. The same places on both sides; what differs is a few frames of lag after a warp (each side loads at its own speed), so moving lights, shots, enemies and their hits are at another moment, and in the Lightship the player's health with them |
+| Every weapon | the all-weapons cheat: the weapon wheel held open, the stick up and down it, the Tek Bow and the Bow picked, an arrow shot | `weapon-wheel` | passes, log clean (2026-12-26); every frame matches (3.5 / 4.2) |
+| The multiplayer arenas | 19 arenas, alone, by warps | `tour-arenas-1`, `tour-arenas-2` | pass, logs clean; wall styles and start spots are random, so the pictures are looked at, not compared |
 
 Known differences:
 - The boot's Controller Pak check ends on a timer that counts retraces,
@@ -53,14 +64,14 @@ How the tests get there (2026-12-21):
 - Saves: `save` asks for warp 999 by poking the scene's warp request, as
   CScene__RequestWarp does; the level stays dark after the save room on
   both sides (no portal sent the player there).
-- Two players: the arena's load shuffles the spawn points with the game's
-  random numbers, and around it the port draws 8 more than the original
-  (129 against 121); seeds held at one value through the menu do not
-  change that, so each player starts somewhere else on the two sides.
-  Open: what makes the 8 draws (NOTES.md).
+- Several players: the first one's spot is one random draw, the 9th after
+  the tests set the seed in the original and the 7th in the port (two draws
+  of the camera's shake fall before it on one side, after it on the other).
+  `multi` uses a seed whose two draws agree (NOTES.md).
 
-Not covered yet: a full level played to its end, the keys and the Hall of
-Portals, Frag Tag and Team Blood, three and four players.
+Not covered yet: a level played through by hand, its enemies killed and its
+missions done (the six `walk-` tests go through the worlds by their doors'
+warps; the last places and the ways out of all six: `level-ends`).
 
 Strict pass (`N64RT_STRICT=1`): `boot`, `menus`, `newgame` and `attract` (2026-12-06) pass with a clean log and the same scores.
 

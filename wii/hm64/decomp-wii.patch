@@ -1,3 +1,31 @@
+diff --git a/src/game/items.c b/src/game/items.c
+index 71a13e4..7a49472 100644
+--- a/src/game/items.c
++++ b/src/game/items.c
+@@ -2418,7 +2418,11 @@ void useSickle(void) {
+     u8 arr3[3];
+     u8 arr4[3];
+     u8 arr5[12];
++#ifdef TARGET_WII
++    u8 arr6[9]; // all nine are copied and read
++#else
+     u8 arr6[8];
++#endif
+     
+     u32 padding[2];
+ 
+@@ -3027,7 +3031,11 @@ void useWateringCan(void) {
+     u8 arr3[3];
+     u8 arr4[3];
+     u8 arr5[12];
++#ifdef TARGET_WII
++    u8 arr6[9]; // all nine are copied and read
++#else
+     u8 arr6[8];
++#endif
+     
+     u32 padding[2];
+ 
 diff --git a/src/game/title.c b/src/game/title.c
 index 2a8da45..6eaa92a 100644
 --- a/src/game/title.c
@@ -138,3 +166,19 @@ index 4720b9f..a385004 100644
 -//INCLUDE_RODATA("asm/nonmatchings/systemmap", D_8011EDD8);
 \ No newline at end of file
 +//INCLUDE_RODATA("asm/nonmatchings/systemmap", D_8011EDD8);
+diff --git a/src/system/message.c b/src/system/message.c
+index 17ab5e0..f723e4f 100644
+--- a/src/system/message.c
++++ b/src/system/message.c
+@@ -1919,7 +1919,11 @@ void updateMessageBoxText(u16 index) {
+ 
+ u16 readCompressedCharacter(u16 index) {
+     
++#ifdef TARGET_WII
++    u8 buffer[8]; // all eight are copied and read
++#else
+     u8 buffer[2];
++#endif
+     u32 padding[4];
+ 
+     u16 character;

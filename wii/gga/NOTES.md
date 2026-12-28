@@ -183,3 +183,23 @@ threads switched on interrupts, so two of them could edit the scheduler's
 client list at once and lose a client, which then never got its retrace.
 `osSetIntMask` now really turns interrupts off (and on again when the mask
 asks for retraces). The suite's scores are unchanged.
+
+## The ground under the Impact's opponents (2026-12-27)
+
+`vramCheck` and `vramCheckGround` (bmove.c) put a boss's frame on the ground
+with a ray from (x, y, z), three float parameters, and pass `(Vec3f *) &x`.
+The N64 keeps the three side by side in the caller's frame; GCC stored only
+x, and the ray started at x with two stale words for y and z. Two bosses'
+code (tlb_0323_0.c, tlb_0326_0.c) also passed `vramCheck` their point as a struct
+by value through a cast, an address on the PowerPC. Both fixed under
+`TARGET_WII`. Found with GCC's warning for casts between function types, and
+a search for addresses of scalar parameters used as something larger.
+
+## The function check (2026-12-27; PORTING.md, step 3)
+
+633 functions run in frames of the tests, none of them wrong (two differ
+through the tool), and 2,246 with made-up arguments. The 26 that differ there:
+functions with an address the tool does not know, order of random numbers
+(`effectStarProc`: GCC works out arguments in another order) and values the
+game never has. `near` in `dochukiBehimosProc` is never set in the original
+either.

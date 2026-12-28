@@ -1,0 +1,402 @@
+# covers: Death Marshes: every one of its warp points, by number, walking on from each door, turning and firing (written by gen_tour.py)
+pak
+refclock
+poke 3 8011ad40 0
+poke 50 8011ac80 41280000
+poke 1500 gEngineApp_m_Settings_unlockedCheats 07ff0000
+press 1600 4 START
+press 1660 4 DD
+press 1680 4 DD
+press 1700 4 A
+press 1760 4 DU
+press 1780 4 A
+# 3000
+poke 2150 gScene_m_WarpTime 0
+poke 2150 gScene_m_WarpFade 1
+poke 2150 gScene_m_WarpID bb8
+poke 2150 gScene_m_WarpState 1
+press 2260 80 CU
+shot 2280
+shot 2340
+press 2345 20 CL
+press 2370 60 CU
+press 2380 6 Z
+shot 2385
+shot 2430
+# 3001
+poke 2440 gScene_m_WarpTime 0
+poke 2440 gScene_m_WarpFade 1
+poke 2440 gScene_m_WarpID bb9
+poke 2440 gScene_m_WarpState 1
+press 2550 80 CU
+shot 2570
+shot 2630
+press 2635 20 CL
+press 2660 60 CU
+press 2670 6 Z
+shot 2675
+shot 2720
+# 3002
+poke 2730 gScene_m_WarpTime 0
+poke 2730 gScene_m_WarpFade 1
+poke 2730 gScene_m_WarpID bba
+poke 2730 gScene_m_WarpState 1
+press 2840 80 CU
+shot 2860
+shot 2920
+press 2925 20 CL
+press 2950 60 CU
+press 2960 6 Z
+shot 2965
+shot 3010
+# 3003
+poke 3020 gScene_m_WarpTime 0
+poke 3020 gScene_m_WarpFade 1
+poke 3020 gScene_m_WarpID bbb
+poke 3020 gScene_m_WarpState 1
+press 3130 80 CU
+shot 3150
+shot 3210
+press 3215 20 CL
+press 3240 60 CU
+press 3250 6 Z
+shot 3255
+shot 3300
+# 3004
+poke 3310 gScene_m_WarpTime 0
+poke 3310 gScene_m_WarpFade 1
+poke 3310 gScene_m_WarpID bbc
+poke 3310 gScene_m_WarpState 1
+press 3420 80 CU
+shot 3440
+shot 3500
+press 3505 20 CL
+press 3530 60 CU
+press 3540 6 Z
+shot 3545
+shot 3590
+# 3201
+poke 3600 gScene_m_WarpTime 0
+poke 3600 gScene_m_WarpFade 1
+poke 3600 gScene_m_WarpID c81
+poke 3600 gScene_m_WarpState 1
+press 3710 80 CU
+shot 3730
+shot 3790
+press 3795 20 CL
+press 3820 60 CU
+press 3830 6 Z
+shot 3835
+shot 3880
+# 3202
+poke 3890 gScene_m_WarpTime 0
+poke 3890 gScene_m_WarpFade 1
+poke 3890 gScene_m_WarpID c82
+poke 3890 gScene_m_WarpState 1
+press 4000 80 CU
+shot 4020
+shot 4080
+press 4085 20 CL
+press 4110 60 CU
+press 4120 6 Z
+shot 4125
+shot 4170
+# 3287
+poke 4180 gScene_m_WarpTime 0
+poke 4180 gScene_m_WarpFade 1
+poke 4180 gScene_m_WarpID cd7
+poke 4180 gScene_m_WarpState 1
+press 4290 80 CU
+shot 4310
+shot 4370
+press 4375 20 CL
+press 4400 60 CU
+press 4410 6 Z
+shot 4415
+shot 4460
+# 3288
+poke 4470 gScene_m_WarpTime 0
+poke 4470 gScene_m_WarpFade 1
+poke 4470 gScene_m_WarpID cd8
+poke 4470 gScene_m_WarpState 1
+press 4580 80 CU
+shot 4600
+shot 4660
+press 4665 20 CL
+press 4690 60 CU
+press 4700 6 Z
+shot 4705
+shot 4750
+# 3289
+poke 4760 gScene_m_WarpTime 0
+poke 4760 gScene_m_WarpFade 1
+poke 4760 gScene_m_WarpID cd9
+poke 4760 gScene_m_WarpState 1
+press 4870 80 CU
+shot 4890
+shot 4950
+press 4955 20 CL
+press 4980 60 CU
+press 4990 6 Z
+shot 4995
+shot 5040
+# 3290
+poke 5050 gScene_m_WarpTime 0
+poke 5050 gScene_m_WarpFade 1
+poke 5050 gScene_m_WarpID cda
+poke 5050 gScene_m_WarpState 1
+press 5160 80 CU
+shot 5180
+shot 5240
+press 5245 20 CL
+press 5270 60 CU
+press 5280 6 Z
+shot 5285
+shot 5330
+# 3498
+poke 5340 gScene_m_WarpTime 0
+poke 5340 gScene_m_WarpFade 1
+poke 5340 gScene_m_WarpID daa
+poke 5340 gScene_m_WarpState 1
+press 5450 80 CU
+shot 5470
+shot 5530
+press 5535 20 CL
+press 5560 60 CU
+press 5570 6 Z
+shot 5575
+shot 5620
+# 3501
+poke 5630 gScene_m_WarpTime 0
+poke 5630 gScene_m_WarpFade 1
+poke 5630 gScene_m_WarpID dad
+poke 5630 gScene_m_WarpState 1
+press 5740 80 CU
+shot 5760
+shot 5820
+press 5825 20 CL
+press 5850 60 CU
+press 5860 6 Z
+shot 5865
+shot 5910
+# 3502
+poke 5920 gScene_m_WarpTime 0
+poke 5920 gScene_m_WarpFade 1
+poke 5920 gScene_m_WarpID dae
+poke 5920 gScene_m_WarpState 1
+press 6030 80 CU
+shot 6050
+shot 6110
+press 6115 20 CL
+press 6140 60 CU
+press 6150 6 Z
+shot 6155
+shot 6200
+# 3503
+poke 6210 gScene_m_WarpTime 0
+poke 6210 gScene_m_WarpFade 1
+poke 6210 gScene_m_WarpID daf
+poke 6210 gScene_m_WarpState 1
+press 6320 80 CU
+shot 6340
+shot 6400
+press 6405 20 CL
+press 6430 60 CU
+press 6440 6 Z
+shot 6445
+shot 6490
+# 3504
+poke 6500 gScene_m_WarpTime 0
+poke 6500 gScene_m_WarpFade 1
+poke 6500 gScene_m_WarpID db0
+poke 6500 gScene_m_WarpState 1
+press 6610 80 CU
+shot 6630
+shot 6690
+press 6695 20 CL
+press 6720 60 CU
+press 6730 6 Z
+shot 6735
+shot 6780
+# 3505
+poke 6790 gScene_m_WarpTime 0
+poke 6790 gScene_m_WarpFade 1
+poke 6790 gScene_m_WarpID db1
+poke 6790 gScene_m_WarpState 1
+press 6900 80 CU
+shot 6920
+shot 6980
+press 6985 20 CL
+press 7010 60 CU
+press 7020 6 Z
+shot 7025
+shot 7070
+# 3506
+poke 7080 gScene_m_WarpTime 0
+poke 7080 gScene_m_WarpFade 1
+poke 7080 gScene_m_WarpID db2
+poke 7080 gScene_m_WarpState 1
+press 7190 80 CU
+shot 7210
+shot 7270
+press 7275 20 CL
+press 7300 60 CU
+press 7310 6 Z
+shot 7315
+shot 7360
+# 3507
+poke 7370 gScene_m_WarpTime 0
+poke 7370 gScene_m_WarpFade 1
+poke 7370 gScene_m_WarpID db3
+poke 7370 gScene_m_WarpState 1
+press 7480 80 CU
+shot 7500
+shot 7560
+press 7565 20 CL
+press 7590 60 CU
+press 7600 6 Z
+shot 7605
+shot 7650
+# 3510
+poke 7660 gScene_m_WarpTime 0
+poke 7660 gScene_m_WarpFade 1
+poke 7660 gScene_m_WarpID db6
+poke 7660 gScene_m_WarpState 1
+press 7770 80 CU
+shot 7790
+shot 7850
+press 7855 20 CL
+press 7880 60 CU
+press 7890 6 Z
+shot 7895
+shot 7940
+# 3511
+poke 7950 gScene_m_WarpTime 0
+poke 7950 gScene_m_WarpFade 1
+poke 7950 gScene_m_WarpID db7
+poke 7950 gScene_m_WarpState 1
+press 8060 80 CU
+shot 8080
+shot 8140
+press 8145 20 CL
+press 8170 60 CU
+press 8180 6 Z
+shot 8185
+shot 8230
+# 3512
+poke 8240 gScene_m_WarpTime 0
+poke 8240 gScene_m_WarpFade 1
+poke 8240 gScene_m_WarpID db8
+poke 8240 gScene_m_WarpState 1
+press 8350 80 CU
+shot 8370
+shot 8430
+press 8435 20 CL
+press 8460 60 CU
+press 8470 6 Z
+shot 8475
+shot 8520
+# 3513
+poke 8530 gScene_m_WarpTime 0
+poke 8530 gScene_m_WarpFade 1
+poke 8530 gScene_m_WarpID db9
+poke 8530 gScene_m_WarpState 1
+press 8640 80 CU
+shot 8660
+shot 8720
+press 8725 20 CL
+press 8750 60 CU
+press 8760 6 Z
+shot 8765
+shot 8810
+# 3514
+poke 8820 gScene_m_WarpTime 0
+poke 8820 gScene_m_WarpFade 1
+poke 8820 gScene_m_WarpID dba
+poke 8820 gScene_m_WarpState 1
+press 8930 80 CU
+shot 8950
+shot 9010
+press 9015 20 CL
+press 9040 60 CU
+press 9050 6 Z
+shot 9055
+shot 9100
+# 3777
+poke 9110 gScene_m_WarpTime 0
+poke 9110 gScene_m_WarpFade 1
+poke 9110 gScene_m_WarpID ec1
+poke 9110 gScene_m_WarpState 1
+press 9220 80 CU
+shot 9240
+shot 9300
+press 9305 20 CL
+press 9330 60 CU
+press 9340 6 Z
+shot 9345
+shot 9390
+# 3778
+poke 9400 gScene_m_WarpTime 0
+poke 9400 gScene_m_WarpFade 1
+poke 9400 gScene_m_WarpID ec2
+poke 9400 gScene_m_WarpState 1
+press 9510 80 CU
+shot 9530
+shot 9590
+press 9595 20 CL
+press 9620 60 CU
+press 9630 6 Z
+shot 9635
+shot 9680
+# 3779
+poke 9690 gScene_m_WarpTime 0
+poke 9690 gScene_m_WarpFade 1
+poke 9690 gScene_m_WarpID ec3
+poke 9690 gScene_m_WarpState 1
+press 9800 80 CU
+shot 9820
+shot 9880
+press 9885 20 CL
+press 9910 60 CU
+press 9920 6 Z
+shot 9925
+shot 9970
+# 3780
+poke 9980 gScene_m_WarpTime 0
+poke 9980 gScene_m_WarpFade 1
+poke 9980 gScene_m_WarpID ec4
+poke 9980 gScene_m_WarpState 1
+press 10090 80 CU
+shot 10110
+shot 10170
+press 10175 20 CL
+press 10200 60 CU
+press 10210 6 Z
+shot 10215
+shot 10260
+# 3781
+poke 10270 gScene_m_WarpTime 0
+poke 10270 gScene_m_WarpFade 1
+poke 10270 gScene_m_WarpID ec5
+poke 10270 gScene_m_WarpState 1
+press 10380 80 CU
+shot 10400
+shot 10460
+press 10465 20 CL
+press 10490 60 CU
+press 10500 6 Z
+shot 10505
+shot 10550
+# 3782
+poke 10560 gScene_m_WarpTime 0
+poke 10560 gScene_m_WarpFade 1
+poke 10560 gScene_m_WarpID ec6
+poke 10560 gScene_m_WarpState 1
+press 10670 80 CU
+shot 10690
+shot 10750
+press 10755 20 CL
+press 10780 60 CU
+press 10790 6 Z
+shot 10795
+shot 10840

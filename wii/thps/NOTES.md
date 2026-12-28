@@ -183,6 +183,55 @@ registers and the function read the near and far planes as its angles.
 `extern "C"`), and `func_800A4350` is one of them. `static_checks.py` reads
 `extern "C"` too now.
 
+## The level objects' scripts (2026-12-27)
+
+The things that move in a level run scripts of 16-bit words. `func_8007241C`
+runs them: a word below 0x1000 goes to the object's own command handler
+through its vtable (entries 8 and 9), and the
+handler (`func_80070CE0` and the like) takes the word as its second argument.
+The decomp's C called it with the object only; its comment calls the
+`andi a1,v1,0xffff` in front of each call an unexplained extra instruction.
+On the Wii the handler ran the command that r4 happened to hold: in Roswell
+word 0x429B with argument 1000 became command 0x42B4, which looked up object
+1000 of 324 and read from address 0 (the log's "invalid read", the first sign
+of it), and in every level the objects did something else than in the
+original. Under `TARGET_WII` both calls pass the word. The levels match the
+original better since: Roswell 25.5/75.9 before, 4.9/13.9 now.
+
+Found because Dolphin's log had the two reads; `wii/tools/ptrcall_check.py`
+now looks for calls through pointers that leave an argument out. Its other
+candidates here are harmless: none of the functions in those vtable slots
+reads a second argument.
+
+## Twice the texture (2026-12-27)
+
+Most surfaces are drawn with `TEXEL0 * SHADE`, then `TEXEL1 * SHADE + COMBINED`.
+In the second cycle TEXEL1 is the next pixel's TEXEL0, so this is the texture
+once more, twice as bright. The runtime drew that right but also looked for a
+second texture in the next tile ("TEXEL1 tile 2 not found" in the log) and gave
+it a texture stage when it found one. It no longer does.
+
+## 8 and 16-bit results and arguments (2026-12-27)
+
+A function that gives a `u8` or `s16` leaves the rest of the register as it
+is: its compiler (a GCC) let the caller cut the result down, by the caller's own
+declaration, and the function its own narrow parameters. GCC on the Wii relies
+on the other side having done it, and where a file declares a function
+otherwise than its definition nobody does. 13 such results and 350 arguments
+in the source here; `narrow.mk` (`wii/tools/narrow_calls.py`) cuts each at the
+call while the game is built. None is known to have shown.
+
+Also: `func_800964F8` is empty, and `func_80091974` hands its result on as the
+next menu state: 13, which the N64 finds in the register because the branch
+before had put it there. On the Wii the state was whatever r3 held, for a
+skater whose profile has its `unkC` set. Written out under `TARGET_WII`.
+
+## The function check (2026-12-27; PORTING.md, step 3)
+
+385 functions run beside the original's in frames of the tests, none
+different; 2,258 with made-up arguments, 9 different, each looked at: values
+the game never has.
+
 ## Next
 
 1. The strict pass on more tests, then the Wii (`wii/HARDWARE-TESTS.md`).

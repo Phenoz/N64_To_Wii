@@ -15,6 +15,11 @@
 # RT_CURRENT=1, then tag the runtime (git tag n64rt-<n>) if that version has
 # no tag yet, and change the game's runtime= line. See PORTING.md.
 
+# A file whose rule fails is removed: left half written (or empty), the next
+# make took it for finished, and BattleTanx built without its data after a first
+# try without the ROM.
+.DELETE_ON_ERROR:
+
 RT_VERSION := $(if $(RT_CURRENT),,$(shell sed -n 's/^runtime=//p' game.conf 2>/dev/null))
 ifeq ($(RT_VERSION),)
 RT_VERSION := current
@@ -35,7 +40,23 @@ $(error runtime $(RT_VERSION) (game.conf) not found: this needs a git clone with
 endif
 endif
 
-# Every object depends on this file, which changes only when the version
-# does: switching versions rebuilds everything instead of mixing the two.
+# For the games' own code: sinf, cosf and the like are the functions the game
+# brings (libultra's), not the C library's. Without this GCC works a constant
+# angle out itself and turns sinf(a) and cosf(a) into one call of the C
+# library's sincosf, whose results are not quite the N64's: an object turned by
+# 270 degrees stood a hair off, a guard slid along its other side, and from
+# there on nothing was as in the original.
+N64_OWN_MATH := $(addprefix -fno-builtin-,sinf cosf tanf asinf acosf atanf atan2f sincosf expf logf powf \
+                  sin cos tan asin acos atan atan2 sincos exp log pow)
+
+# Every object depends on this file, which changes only when the version (or
+# the options above) does: switching rebuilds everything instead of mixing.
 RT_STAMP := $(BUILD)/runtime.txt
-$(shell mkdir -p $(BUILD) && [ "$$(cat $(RT_STAMP) 2>/dev/null)" = "$(RT_VERSION)" ] || echo "$(RT_VERSION)" > $(RT_STAMP))
+RT_STAMP_TEXT := $(RT_VERSION) $(words $(N64_OWN_MATH))
+$(shell mkdir -p $(BUILD) && [ "$$(cat $(RT_STAMP) 2>/dev/null)" = "$(RT_STAMP_TEXT)" ] || echo "$(RT_STAMP_TEXT)" > $(RT_STAMP))
+
+# The game's sources do not say which headers they include: a header of the
+# decomp or of the game's folder newer than the last switch rebuilds
+# everything too (a fix in a header once reached only half the files).
+$(shell [ -z "$$(find $(DECOMP)/include $(DECOMP)/src -name '*.h' -newer $(RT_STAMP) -print -quit 2>/dev/null; \
+  find . -maxdepth 1 -name '*.h' -newer $(RT_STAMP) -print -quit)" ] || touch $(RT_STAMP))

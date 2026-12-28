@@ -9,6 +9,7 @@ SETS = {
     "tracks-2": {9: "Snowball Valley", 10: "Crescent Island", 15: "Spaceport Alpha", 17: "Spacedust Alley", 18: "Greenwood Village"},
     "tracks-3": {20: "Windmill Plains", 28: "Frosty Village", 29: "Jungle Falls", 30: "Treasure Caves", 31: "Haunted Woods"},
     "tracks-4": {32: "Darkmoon Caverns", 33: "Star City", 25: "Smokey Castle", 26: "Darkwater Beach", 27: "Icicle Pyramid"},
+    "tracks-5": {16: "Horseshoe Gulch"},
     "hubs": {12: "Dino Domain", 24: "Snowflake Mountain", 14: "Sherbet Island", 2: "Dragon Forest", 35: "Future Fun Land"},
     "bosses-1": {1: "Bluey", 40: "Bubbler", 41: "Smokey", 37: "Wizpig"},
     "bosses-2": {46: "Tricky 2", 52: "Bluey 2", 53: "Bubbler 2", 54: "Smokey 2", 55: "Wizpig 2"},

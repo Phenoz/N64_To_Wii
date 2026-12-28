@@ -1,0 +1,40 @@
+# covers: the Combat Simulator, 2 players, split screen: G5 Building (written by gen_arenas.py)
+press 1300 3 START
+press 1500 3 A
+press 1650 3 A
+stick 1800 10 80 0
+stick 1860 10 80 0
+stick 1920 10 80 0
+press 2000 3 A
+press 2200 3 A
+press 2400 3 A
+stick 2550 3 0 -80
+stick 2575 3 0 -80
+press 2600 3 A
+press 2800 3 START 2
+press 3000 3 A 2
+press 3300 3 A
+press 3500 3 A
+press 3700 3 A
+press 3900 3 A
+press 4100 3 A
+press 4400 3 A 2
+pokeif 4300 g_MainChangeToStageNum ne ffffffff g_RngSeed 0
+pokeif 4300 g_MainChangeToStageNum ne ffffffff g_RngSeed+4 12345679
+press 4600 3 A
+pokeb 4350 g_MpSetup+0x11 20
+stick 5150 60 0 80 1
+stick 5215 180 60 0 1
+press 5410 4 Z 1
+stick 5150 60 0 80 2
+stick 5215 180 -60 0 2
+press 5420 4 Z 2
+shot 4800
+shot 5000
+shot 5120
+shot 5200
+shot 5260
+shot 5320
+shot 5380
+shot 5416
+shot 5500

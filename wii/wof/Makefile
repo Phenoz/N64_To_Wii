@@ -42,7 +42,7 @@ N64_DEFS := -DTARGET_N64 -DTARGET_WII
 N64_BASE := -g -O2 -std=gnu89 -fno-strict-aliasing -fno-aggressive-loop-optimizations -fno-common -fwrapv -w -fsigned-char \
             -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-function-declaration \
             -Wno-error=return-mismatch -Wno-error=implicit-int \
-            -ftrivial-auto-var-init=zero -ffp-contract=off $(MACHDEP)
+            -ftrivial-auto-var-init=zero -ffp-contract=off $(N64_OWN_MATH) $(MACHDEP)
 ULTRA_INCS := -I$(ULTRALIB)/include -I$(ULTRALIB)/include/PR -I$(ULTRALIB)/include/compiler/gcc \
               -D_LANGUAGE_C -D_FINALROM -DNDEBUG -D_MIPS_SZLONG=32 -D_MIPS_SZINT=32 -DBUILD_VERSION=VERSION_J
 RT_CFLAGS := $(N64_BASE) $(ULTRA_INCS) -DF3DEX_GBI_2 -DTARGET_WII

@@ -101,8 +101,8 @@ handles it, and an F3D-family decoder is needed for Perfect Dark anyway.
   a return type. Checked against the assembly: `vec3f_rotate_py` swapped
   its angles (the sun was missing); `atan2s` rounded its table index where
   the assembly truncates, and `arctan2_f` truncated where it rounds (both
-  rewritten as the assembly computes them). Left as they are: matrix
-  conversions truncate to fixed point where the assembly rounds (1/65536).
+  rewritten as the assembly computes them). Since 2026-12-27 every one of
+  them gives the assembly's results to the last bit (below).
 - `src/get_stack_pointer.c`: no MIPS assembly.
 - `libultra/src/io/pfsinit.c`: `__osPfsGetStatus` comes from the runtime.
 
@@ -147,3 +147,32 @@ full queue gives up a volume or controller message that a later one replaces,
 and a player whose queue is empty starts again. The hold-up itself was seen
 in two of three runs (frames 5421 to 5424), not in the last one, where a timer
 was there to say what caused it: not known.
+
+## The C beside the assembly, checked (2026-12-27)
+
+`wii/dkr/tests/check_asm_c.py <dump>` runs the game's handwritten assembly and
+the port's C for it side by side, on random numbers and on the level in a
+memory dump of the original (PORTING.md, step 3). It found:
+
+- **Ground without a texture was not solid.** The collision code takes a batch
+  of triangles with no texture for ordinary ground; the decomp's C skipped it.
+  Horseshoe Gulch has 86 such triangles that a kart can reach, in six batches.
+- The search for triangles near a kart compared each grid row with the whole
+  segment's edge instead of the row's own, so it looked at too many.
+- Matrices for the graphics chip were cut off where the assembly rounds, and
+  the area of a triangle was multiplied in another order: last digits only.
+
+After the fixes 400 collisions, 33 animations and the shading in Horseshoe
+Gulch are the same on both sides, and so are all 610 functions that
+`wii/tools/shadow/shadow_sweep.sh dkr` reached in the dumps of its tests, after
+two more fixes. 1,632 functions with made-up arguments: 35 differed in some
+calls, each looked at (copy protection the port leaves out, values the game
+never has).
+
+- **A shadow's texture could jump at one corner.** `func_8002F440` keeps the
+  corners' texture positions in two arrays of six; a shadow cut by the ground's
+  triangles has up to eight. The N64's compiler had unused stack behind both;
+  here the seventh of one was the first of the other.
+- **Five or six time trial ghosts on a Controller Pak** went past an array of
+  four in `ghostmenu_generate`, over what the function has to give back: a
+  likely crash on opening the menu. No test covers it (needs a Pak with ghosts).

@@ -9,6 +9,57 @@ index 8812f4a2..c866b101 100644
 +#ifdef TARGET_WII
 +void updateJingleTownBossPositionAndTrackCollision(Player *arg0);
 +#endif
+diff --git a/src/core/main.c b/src/core/main.c
+index d8d424ee..3077d80e 100644
+--- a/src/core/main.c
++++ b/src/core/main.c
+@@ -1035,10 +1035,17 @@ void cleanupSpriteSpawnerTask(SpriteEntityTaskState *state) {
+ }
+ 
+ void initSpawnedSpriteTask(SpriteEntityTaskState *state) {
++#ifdef TARGET_WII /* one vector: transformVector reads all three from &sp10 */
++    volatile s32 offset[4];
++#define sp10 offset[0]
++#define sp14 offset[1]
++#define sp18 offset[2]
++#else
+     volatile s32 sp10;
+     volatile s32 sp14;
+     volatile s32 sp18;
+     volatile s32 sp1C;
++#endif
+     Transform3D sp20;
+     ModelEntityConfig *config;
+     ModelEntityTaskConfig *subEntry;
+@@ -1064,6 +1071,11 @@ void initSpawnedSpriteTask(SpriteEntityTaskState *state) {
+ 
+     setCallback(&updateSpawnedSpriteTask);
+ }
++#ifdef TARGET_WII
++#undef sp10
++#undef sp14
++#undef sp18
++#endif
+ 
+ void updateSpawnedSpriteTask(SpriteEntityTaskState *state) {
+     ModelEntityConfig *config;
+diff --git a/src/core/mainEntrypoint.c b/src/core/mainEntrypoint.c
+index 916b3bb6..ee3a96f8 100644
+--- a/src/core/mainEntrypoint.c
++++ b/src/core/mainEntrypoint.c
+@@ -18,7 +18,12 @@ ViConfig mainViConfig __attribute__((section(".bss")));
+ OSMesg mainMessageQueueBuffer[32] __attribute__((section(".bss")));
+ 
+ void mainThreadEntrypoint(void *arg /* NULL */) {
++#ifdef TARGET_WII
++    u16 messageWord[2]; /* osRecvMesg writes all 4 bytes */
++#define message messageWord[0]
++#else
+     u16 message;
++#endif
+     s32 hasSpecialMessage;
+     s32 isPaused;
+     u32 messageData;
 diff --git a/src/cutscene/cutscene_manager.c b/src/cutscene/cutscene_manager.c
 index 224f3938..73d4e9d5 100644
 --- a/src/cutscene/cutscene_manager.c
@@ -61,6 +112,24 @@ index c1256ac4..d0461741 100644
      if ((u32)(gActiveViewport->viewTransform.translation.x - arg0->x + RACE_CULL_BOX_HALF_EXTENT_FIXED) >
          RACE_CULL_BOX_FULL_EXTENT_FIXED) {
          return TRUE;
+diff --git a/src/graphics/sprite_table.c b/src/graphics/sprite_table.c
+index 069d625d..4fac2c46 100644
+--- a/src/graphics/sprite_table.c
++++ b/src/graphics/sprite_table.c
+@@ -854,8 +854,13 @@ void renderSprite(
+     s32 pad[2];
+ 
+     pad[0] = 0;
++#ifdef TARGET_WII /* renderFlags: pad[0] above is its place in the N64's outgoing arguments */
++    ((SetupAndEnqueueSprite_t)
++         setupAndEnqueueSprite)(state, slot, posX, posY, posZ, scaleX, scaleY, renderMode, flipHorizontal, alpha, 0);
++#else
+     ((void (*)(void *, s32, s32, s32, s32, s32, s32, s16, u8, u8))
+          setupAndEnqueueSprite)(state, slot, posX, posY, posZ, scaleX, scaleY, renderMode, flipHorizontal, alpha);
++#endif
+ }
+ 
+ void setupAndEnqueueSprite(
 diff --git a/src/race/ai_pathfinding.c b/src/race/ai_pathfinding.c
 index c9f4decd..35b01067 100644
 --- a/src/race/ai_pathfinding.c
@@ -78,11 +147,27 @@ index c9f4decd..35b01067 100644
  
  // Function declarations
  void computeAIWaypointLateralPosition(Player *, TrackData *, s16, Vec3i *);
+diff --git a/src/race/player.c b/src/race/player.c
+index a055255f..d90bff7a 100644
+--- a/src/race/player.c
++++ b/src/race/player.c
+@@ -1192,7 +1192,11 @@ musHandle startSongWithSingleFxBank(fx_header_t *fxBank, void *songAddr) {
+         }
+     }
+ 
++#ifdef TARGET_WII /* the marker, left out: a1 still held songAddr */
++    result = __MusIntStartSong(songAddr, (int)songAddr);
++#else
+     result = ((s32 (*)(void *))__MusIntStartSong)(songAddr);
++#endif
+     libmus_fxheader_single = libmus_fxheader_current;
+ 
+     return result;
 diff --git a/src/race/race_hud.c b/src/race/race_hud.c
-index 923eaf24..638d1604 100644
+index 923eaf24..b0484493 100644
 --- a/src/race/race_hud.c
 +++ b/src/race/race_hud.c
-@@ -18,6 +18,14 @@
+@@ -18,6 +18,24 @@
  #include "levels/starlight_highway.h"
  #include "levels/sunny_mountain.h"
  #include "levels/wendys_house.h"
@@ -94,10 +179,40 @@ index 923eaf24..638d1604 100644
 +void initRotatingPlatformTask(void *);
 +void initSpeedCrossRotatingSky(void *);
 +#endif
++
++#ifdef TARGET_WII
++/* Wii option: far drawing (race_session.c). */
++extern volatile int n64rt_opt_far_draw;
++#define RACE_FOG_START (n64rt_opt_far_draw ? 0x3E4 : 0x3E3)
++#define RACE_FOG_END (n64rt_opt_far_draw ? 0x3E8 : 0x3E7)
++#else
++#define RACE_FOG_START 0x3E3
++#define RACE_FOG_END 0x3E7
++#endif
  #include "math/geometry.h"
  #include "math/rand.h"
  #include "mbi.h"
-@@ -2858,7 +2866,11 @@ void scheduleCourseTasks(s32 courseId, s32 playerCount) {
+@@ -737,8 +755,8 @@ void renderSkyDisplayListsWithCourseFog(SkyRenderTaskState *skyRenderState) {
+             nodeIdForFog = fogNodeId;
+             setViewportFogById(
+                 nodeIdForFog,
+-                0x3E3,
+-                0x3E7,
++                RACE_FOG_START,
++                RACE_FOG_END,
+                 courseFogR,
+                 levelData->environmentColors.fog.g,
+                 levelData->environmentColors.fog.b
+@@ -746,7 +764,7 @@ void renderSkyDisplayListsWithCourseFog(SkyRenderTaskState *skyRenderState) {
+         } else {
+             enqueueCameraRelativeDisplayList(viewportId, (DisplayListObject *)&skyRenderState->defaultFogTransform);
+             nodeIdForFog = fogNodeId;
+-            setViewportFogById(nodeIdForFog, 0x3E3, 0x3E7, 0x10, defaultFogG, defaultFogB);
++            setViewportFogById(nodeIdForFog, RACE_FOG_START, RACE_FOG_END, 0x10, defaultFogG, defaultFogB);
+         }
+         fogNodeId++;
+         viewportId++;
+@@ -2858,7 +2876,11 @@ void scheduleCourseTasks(s32 courseId, s32 playerCount) {
                  schedulePlayerRenderTask(i);
              }
              schedulePlayerSparkleTask();
@@ -109,7 +224,7 @@ index 923eaf24..638d1604 100644
              scheduleTask(&initSunnyMountainFlyingBirdTask, 0, 0, 0xD3);
              scheduleTask(initCourseSceneryTask, 0, 0, 0xD3);
              scheduleTask(&initLiftGate, 0, 0, 0xD3);
-@@ -2915,7 +2927,11 @@ void scheduleCourseTasks(s32 courseId, s32 playerCount) {
+@@ -2915,7 +2937,11 @@ void scheduleCourseTasks(s32 courseId, s32 playerCount) {
                  gs->pendingPlayerRenderTasks = gs->pendingPlayerRenderTasks + 1;
                  schedulePlayerRenderTask(i);
              }
@@ -121,7 +236,7 @@ index 923eaf24..638d1604 100644
              scheduleTask(initCourseSceneryTask, 0, 0, 0xD3);
              scheduleTask(&initWendysHouseProjectileSpawner, 0, 0, 0x5E);
              scheduleGoldCoinsIfEnabled(courseId);
-@@ -3048,7 +3064,11 @@ void scheduleCourseTasks(s32 courseId, s32 playerCount) {
+@@ -3048,7 +3074,11 @@ void scheduleCourseTasks(s32 courseId, s32 playerCount) {
              }
              scheduleTask(initCourseSceneryTask, 0, 0, 0xD3);
              scheduleTask(&initLiftGate, 0, 0, 0xD3);
@@ -186,7 +301,7 @@ index 527bf1af..11b5543e 100644
                  renderIceLandBossWithSurfaceColors(&gs->players[i]);
                  updateIceLandBossJointPositions(&gs->players[i]);
 diff --git a/src/race/race_session.c b/src/race/race_session.c
-index 0f174f7d..cc715d22 100644
+index 0f174f7d..f7f05362 100644
 --- a/src/race/race_session.c
 +++ b/src/race/race_session.c
 @@ -8,6 +8,9 @@
@@ -199,7 +314,7 @@ index 0f174f7d..cc715d22 100644
  #include "math/rand.h"
  #include "os_cont.h"
  #include "os_vi.h"
-@@ -22,8 +25,20 @@
+@@ -22,9 +25,33 @@
  #include "system/task_scheduler.h"
  #include "text/text_elements.h"
  
@@ -218,9 +333,33 @@ index 0f174f7d..cc715d22 100644
  #define MULTIPLAYER_RACE_VIEW_FAR_PLANE 3000.0f
 +#endif
  #define BOSS_RACE_VIEW_FAR_PLANE 2000.0f
++/* Where the fog starts and ends, in thousandths of the depth range (not of
++   the distance: nearly all of the range is close to the eye). The far plane
++   moved out alone took the fog from 1950..3200 to 2630..5500 units: the slope
++   was still hidden from nearly the same place on. With these it runs from
++   3000 to the far plane, 7600. */
++#ifdef TARGET_WII
++#define RACE_FOG_START (n64rt_opt_far_draw ? 0x3E4 : 0x3E3)
++#define RACE_FOG_END (n64rt_opt_far_draw ? 0x3E8 : 0x3E7)
++#else
++#define RACE_FOG_START 0x3E3
++#define RACE_FOG_END 0x3E7
++#endif
  
  #define SET_PLAYER_CAMERA_PERSPECTIVE(gs, idx, aspect_val)                                                          \
-@@ -731,7 +746,12 @@ void initRaceViewports(void) {
+     do {                                                                                                            \
+@@ -692,8 +719,8 @@ void initRaceViewports(void) {
+         if (gs->memoryPoolId != 0xB) {
+             setViewportFogById(
+                 i + 0x64,
+-                0x3E3,
+-                0x3E7,
++                RACE_FOG_START,
++                RACE_FOG_END,
+                 levelConfig->environmentColors.fog.r,
+                 levelConfig->environmentColors.fog.g,
+                 levelConfig->environmentColors.fog.b
+@@ -731,7 +758,12 @@ void initRaceViewports(void) {
              break;
  
          case 2:
@@ -233,7 +372,7 @@ index 0f174f7d..cc715d22 100644
  
              setModelCameraTransform(&gs->playerRootViewports[0], 0, -0x35, -0xA0, -0x34, 0xA0, 0x34);
              setModelCameraTransform(&gs->playerRootViewports[1], 0, 0x35, -0xA0, -0x34, 0xA0, 0x34);
-@@ -774,7 +794,12 @@ void initRaceViewports(void) {
+@@ -774,7 +806,12 @@ void initRaceViewports(void) {
              break;
  
          case 3:
@@ -246,7 +385,7 @@ index 0f174f7d..cc715d22 100644
  
              setModelCameraTransform(&gs->playerRootViewports[0], -0x49, -0x35, -0x48, -0x34, 0x48, 0x34);
              setModelCameraTransform(&gs->playerRootViewports[1], -0x49, 0x35, -0x48, -0x34, 0x48, 0x34);
-@@ -793,7 +818,12 @@ void initRaceViewports(void) {
+@@ -793,7 +830,12 @@ void initRaceViewports(void) {
              break;
  
          case 4:
@@ -259,7 +398,7 @@ index 0f174f7d..cc715d22 100644
  
              setModelCameraTransform(&gs->playerRootViewports[0], -0x49, -0x35, -0x48, -0x34, 0x48, 0x34);
              setModelCameraTransform(&gs->playerRootViewports[1], -0x49, 0x35, -0x48, -0x34, 0x48, 0x34);
-@@ -874,7 +904,11 @@ void scheduleRaceTasks(void) {
+@@ -874,7 +916,11 @@ void scheduleRaceTasks(void) {
      initRaceHudTasks();
  
      if (gameState->raceType == RACE_TYPE_TRAINING) {

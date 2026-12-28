@@ -1,0 +1,103 @@
+# covers: two players: Goemon and Ebisumaru (gPlayer2Chara and gPlayer2Lives poked; the second one joins later in the story), both running, jumping and hitting, in five stages of the first area (0x17, 0x18 and 0x1c opened this way hang on the original with two players)
+pak
+press 800 3 START
+press 1100 3 A
+press 1300 3 A
+press 1500 3 A
+press 1650 3 A
+press 1800 3 A
+pokeb 2000 gPlayer2Chara 1
+pokeb 2000 gPlayer2Lives 3
+pokeb 2000 gGameWork+0x1c 0
+pokeb 2000 gGameWork+0x11 0
+pokeb 2000 gGameWork+0x12 0
+poke 2000 gGameWork+0x98 14
+pokeb 2000 gGameState+0x22 2
+poke 2000 gGameWork+0x80 00030009
+poke 2000 gGameWork+0x8c &Stage
+shot 2150
+stick 2155 60 80 0
+stick 2165 60 80 0 2
+press 2180 3 A
+press 2200 3 A 2
+press 2230 3 B
+press 2236 3 B 2
+shot 2205
+shot 2240
+shot 2290
+pokeb 2300 gPlayer2Chara 1
+pokeb 2300 gPlayer2Lives 3
+pokeb 2300 gGameWork+0x1c 0
+pokeb 2300 gGameWork+0x11 0
+pokeb 2300 gGameWork+0x12 0
+poke 2300 gGameWork+0x98 15
+pokeb 2300 gGameState+0x22 2
+poke 2300 gGameWork+0x80 00030009
+poke 2300 gGameWork+0x8c &Stage
+shot 2450
+stick 2455 60 80 0
+stick 2465 60 80 0 2
+press 2480 3 A
+press 2500 3 A 2
+press 2530 3 B
+press 2536 3 B 2
+shot 2505
+shot 2540
+shot 2590
+pokeb 2600 gPlayer2Chara 1
+pokeb 2600 gPlayer2Lives 3
+pokeb 2600 gGameWork+0x1c 0
+pokeb 2600 gGameWork+0x11 0
+pokeb 2600 gGameWork+0x12 0
+poke 2600 gGameWork+0x98 16
+pokeb 2600 gGameState+0x22 2
+poke 2600 gGameWork+0x80 00030009
+poke 2600 gGameWork+0x8c &Stage
+shot 2750
+stick 2755 60 80 0
+stick 2765 60 80 0 2
+press 2780 3 A
+press 2800 3 A 2
+press 2830 3 B
+press 2836 3 B 2
+shot 2805
+shot 2840
+shot 2890
+pokeb 2900 gPlayer2Chara 1
+pokeb 2900 gPlayer2Lives 3
+pokeb 2900 gGameWork+0x1c 0
+pokeb 2900 gGameWork+0x11 0
+pokeb 2900 gGameWork+0x12 0
+poke 2900 gGameWork+0x98 1a
+pokeb 2900 gGameState+0x22 2
+poke 2900 gGameWork+0x80 00030009
+poke 2900 gGameWork+0x8c &Stage
+shot 3050
+stick 3055 60 80 0
+stick 3065 60 80 0 2
+press 3080 3 A
+press 3100 3 A 2
+press 3130 3 B
+press 3136 3 B 2
+shot 3105
+shot 3140
+shot 3190
+pokeb 3200 gPlayer2Chara 1
+pokeb 3200 gPlayer2Lives 3
+pokeb 3200 gGameWork+0x1c 0
+pokeb 3200 gGameWork+0x11 0
+pokeb 3200 gGameWork+0x12 0
+poke 3200 gGameWork+0x98 1e
+pokeb 3200 gGameState+0x22 2
+poke 3200 gGameWork+0x80 00030009
+poke 3200 gGameWork+0x8c &Stage
+shot 3350
+stick 3355 60 80 0
+stick 3365 60 80 0 2
+press 3380 3 A
+press 3400 3 A 2
+press 3430 3 B
+press 3436 3 B 2
+shot 3405
+shot 3440
+shot 3490

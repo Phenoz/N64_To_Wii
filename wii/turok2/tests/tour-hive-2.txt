@@ -1,0 +1,116 @@
+# covers: Hive of the Mantids: warps 5014 5021 5033 5060 5073 5110 5500 5813 one after another (written by gen_tour.py)
+pak
+refclock
+poke 3 8011ad40 0
+poke 50 8011ac80 41280000
+poke 1500 gEngineApp_m_Settings_unlockedCheats 07ff0000
+press 1600 4 START
+press 1660 4 DD
+press 1680 4 DD
+press 1700 4 A
+press 1760 4 DU
+press 1780 4 A
+# 5014
+poke 2150 gScene_m_WarpTime 0
+poke 2150 gScene_m_WarpFade 1
+poke 2150 gScene_m_WarpID 1396
+poke 2150 gScene_m_WarpState 1
+shot 2260
+press 2265 30 CR
+shot 2300
+press 2305 50 CU
+shot 2340
+press 2365 6 Z
+shot 2370
+shot 2400
+# 5021
+poke 2410 gScene_m_WarpTime 0
+poke 2410 gScene_m_WarpFade 1
+poke 2410 gScene_m_WarpID 139d
+poke 2410 gScene_m_WarpState 1
+shot 2520
+press 2525 30 CR
+shot 2560
+press 2565 50 CU
+shot 2600
+press 2625 6 Z
+shot 2630
+shot 2660
+# 5033
+poke 2670 gScene_m_WarpTime 0
+poke 2670 gScene_m_WarpFade 1
+poke 2670 gScene_m_WarpID 13a9
+poke 2670 gScene_m_WarpState 1
+shot 2780
+press 2785 30 CR
+shot 2820
+press 2825 50 CU
+shot 2860
+press 2885 6 Z
+shot 2890
+shot 2920
+# 5060
+poke 2930 gScene_m_WarpTime 0
+poke 2930 gScene_m_WarpFade 1
+poke 2930 gScene_m_WarpID 13c4
+poke 2930 gScene_m_WarpState 1
+shot 3040
+press 3045 30 CR
+shot 3080
+press 3085 50 CU
+shot 3120
+press 3145 6 Z
+shot 3150
+shot 3180
+# 5073
+poke 3190 gScene_m_WarpTime 0
+poke 3190 gScene_m_WarpFade 1
+poke 3190 gScene_m_WarpID 13d1
+poke 3190 gScene_m_WarpState 1
+shot 3300
+press 3305 30 CR
+shot 3340
+press 3345 50 CU
+shot 3380
+press 3405 6 Z
+shot 3410
+shot 3440
+# 5110
+poke 3450 gScene_m_WarpTime 0
+poke 3450 gScene_m_WarpFade 1
+poke 3450 gScene_m_WarpID 13f6
+poke 3450 gScene_m_WarpState 1
+shot 3560
+press 3565 30 CR
+shot 3600
+press 3605 50 CU
+shot 3640
+press 3665 6 Z
+shot 3670
+shot 3700
+# 5500
+poke 3710 gScene_m_WarpTime 0
+poke 3710 gScene_m_WarpFade 1
+poke 3710 gScene_m_WarpID 157c
+poke 3710 gScene_m_WarpState 1
+shot 3820
+press 3825 30 CR
+shot 3860
+press 3865 50 CU
+shot 3900
+press 3925 6 Z
+shot 3930
+shot 3960
+# 5813
+poke 3970 gScene_m_WarpTime 0
+poke 3970 gScene_m_WarpFade 1
+poke 3970 gScene_m_WarpID 16b5
+poke 3970 gScene_m_WarpState 1
+shot 4080
+press 4085 30 CR
+shot 4120
+press 4125 50 CU
+shot 4160
+press 4185 6 Z
+shot 4190
+shot 4220

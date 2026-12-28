@@ -20,9 +20,9 @@ too (2026-12-14).
 
 2026-12-23: the other seven levels tried in Dolphin (tests/README.md): all
 load, draw and play as the original. With the street (level 2) those are all
-the levels the loader knows. Not tried yet: a level played to its end,
-speech against the original's sound, saving, and those levels on the real
-Wii.
+the levels the loader knows. Not tried yet: speech against the original's
+sound, and those levels on the real Wii. A level played to its end:
+2026-12-25 (`level-end`). The game saves nothing.
 
 Going straight to a level: the menu sets the level number (`D_8012EFD0`)
 to 2 about six steps before `func_80018A60` loads it, so
@@ -41,6 +41,12 @@ other games are as they were):
   texel was drawn solid, and the hedges had a blue outline against the sky.
   Found by drawing the original with `REF_GFX=angrylion`; the usual
   reference (Glide64) draws those textures blocky, which the N64 does not.
+- The undersea levels (`undersea`, `reef`) are the only ones drawn in
+  two-cycle mode, with texture LOD on and one level: TEXEL1 is then the
+  same texture, not the next tile (`gfx_f3dex2.c`, "one texture level").
+  Until 2026-12-25 the runtime dropped the second texture wherever there
+  was fog, which hid it; from then to 2026-12-27 the seaweed was streaks,
+  the bubbles were metal rings and the ground had a wrong grain.
 
 ## How it is built
 
@@ -98,7 +104,7 @@ Graphics microcode: F3DEX (`elmola.ld`). Test clock
   event (`N64RT_CONT_EVENT_ONLY`).
 - Menu labels grey and dim: I4 tiles drawn with TLUT mode on, which the
   RDP reads as palette indices whatever the tile's format
-  (`N64RT_TLUT_ANY_FORMAT`).
+  (`N64RT_TLUT_ANY_FORMAT`; standard in the runtime since 2026-12-25).
 - The sound thread can find the command list cleared while it waits for a
   ROM read (`func_80012FA0`, decomp-wii.patch); `ChangeCustomEffect` reads
   an effect table the runtime's synthesizer does not have (stubbed).
@@ -106,3 +112,33 @@ Graphics microcode: F3DEX (`elmola.ld`). Test clock
   renamed so they do not clash with the SDK's (`static_gu.py`).
 - Casts as assignment targets (`func_8001F490`, a GCC 2 extension):
   rewritten (decomp-wii.patch).
+
+## Sine and cosine (2026-12-27)
+
+The game reaches libultra's `sinf` and `cosf` by the names `__sinf` and
+`__cosf`; calls by the plain names went to the C library, whose results differ
+in the last digits. The Makefile points both names at libultra's
+(`--defsym=sinf=__sinf,cosf=__cosf`).
+
+## A byte of a number under its own name (2026-12-27)
+
+`D_8012EFAB` of `D_8012EFA8` (how fast a level goes: `func_80038AAC`,
+`func_800392D0`, `func_80039B0C`, `func_8003A34C`) and `D_800706D3` of
+`D_800706D0` (the fade: `func_8000A7F0`).
+
+Each is a variable that begins in the middle of another. GCC takes them for
+two, and read the part before the whole was written: the value of the frame
+before. One name under `TARGET_WII` (`#define PART (((u8 *)&WHOLE)[3])`);
+`static_checks.py`'s two-names finds them.
+
+## 8 and 16-bit arguments (2026-12-27)
+
+Six calls pass more than the 16 or 8 bits the function takes; `narrow.mk`
+(`wii/tools/narrow_calls.py`) cuts them at the call, as the function itself
+does on the N64.
+
+## The function check (2026-12-27; PORTING.md, step 3)
+
+117 functions run beside the original's in frames of the tests, none different;
+401 with made-up arguments, 23 different, each looked at: values the game
+never has.

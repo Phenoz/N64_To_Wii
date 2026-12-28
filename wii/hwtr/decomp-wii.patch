@@ -411,6 +411,57 @@ index 25fd26a..3d2d9e3 100644
      Debris_Draw(dt);
      svcScreenBeginFrame();
      svcScreenBeginScene();
+diff --git a/src/save.c b/src/save.c
+index 481b1c8..83c3785 100644
+--- a/src/save.c
++++ b/src/save.c
+@@ -133,7 +133,11 @@ s32 Pak_GetStatus(u32 i) {
+ }
+ 
+ 
++#ifdef TARGET_WII /* its callers use the number the last call leaves in v0; inlined here, GCC loses it */
++s32 Save_NewId(void);
++#else
+ void Save_NewId(void);
++#endif
+ 
+ s32 Save_CreateOnPak(u32 i) {
+     u8 *buf;
+@@ -219,7 +223,11 @@ u8 Save_ReadAll(void) {
+     return r;
+ }
+ 
++#ifdef TARGET_WII /* its callers use the number the last call leaves in v0; inlined here, GCC loses it */
++s32 Save_NewId(void);
++#else
+ void Save_NewId(void);
++#endif
+ s32 Save_Commit(void) {
+     u8 *buf;
+     u32 i;
+@@ -361,11 +369,22 @@ void Stats_UnusedNop(void) {
+ 
+ }
+ 
++#ifdef TARGET_WII
++s32 Save_NewId(void) {
++    s32 id;
++
++    do {
++        id = sysRandRange(0x17D78400);
++    } while (id == 0);
++    return id;
++}
++#else
+ void Save_NewId(void) {
+     do {
+ 
+     } while (sysRandRange(0x17D78400) == 0);
+ }
++#endif
+ 
+ inline void Unlocks_GetMask(Profile *b, u32 *mask) {
+     u8 i;
 diff --git a/src/scene.c b/src/scene.c
 index 3819774..3dd8cf8 100644
 --- a/src/scene.c
@@ -598,3 +649,33 @@ index 0f0826d..4d3af3b 100644
  
  s32 Snd_Play(s32 a, s32 b, s32 c, s32 d, s32 e) {
      return Snd_StartSound(a, b, c, d, e);
+diff --git a/src/track_obj.c b/src/track_obj.c
+index 2b11c99..5adc893 100644
+--- a/src/track_obj.c
++++ b/src/track_obj.c
+@@ -19,7 +19,13 @@ void CollShape_InitBox(void *, Vec3f, Vec3f, f32 *, s32);
+ void RigidBody_Init(RigidBody *, f32, f32, f32, f32, Vec3f);
+ void Coll_Register(Collider *o);
+ extern void (*svcTrackGetLink)(u32, Vec3i *, f32 *, f32 *, f32 *, f32 *, f32 *, f32 *);
++#ifdef TARGET_WII
++/* Track_SetLinkTransform takes the position as one Vec3f: on the N64 that is the same registers as
++ * three floats, on the Wii the address of a copy. */
++extern void (*svcTrackSetLinkTransform)(u32, Vec3f, void *);
++#else
+ extern void (*svcTrackSetLinkTransform)(u32, f32, f32, f32, void *);
++#endif
+ void RigidBody_Integrate(RigidBody *, f32);
+ void Mtx3_Orthonormalize(void *);
+ extern Collider *gTrackObjs;
+@@ -140,7 +146,11 @@ void TrackObj_Update(void) {
+                 v[0] = e->body->pos.x + e->body->centerOffset.x;
+                 v[1] = e->body->pos.y + e->body->centerOffset.y;
+                 v[2] = e->body->pos.z + e->body->centerOffset.z;
++#ifdef TARGET_WII
++                svcTrackSetLinkTransform(i, *(Vec3f *)v, &e->body->r);
++#else
+                 svcTrackSetLinkTransform(i, v[0], v[1], v[2], &e->body->r);
++#endif
+             }
+             e->state = e->body->frozen;
+         } else if (e->kind == 2) {

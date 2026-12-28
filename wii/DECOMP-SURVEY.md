@@ -1,6 +1,6 @@
 # N64 decompilations: which are complete
 
-Survey of 2026-12-01 (and 2026-12-19, below). Source: every decomp (not recomp or port) in the
+Survey of 2026-12-01 (and 2026-12-19 and 2026-12-28, below). Source: every decomp (not recomp or port) in the
 Nintendo 64 section of Carter54git/Greates-Games-Decompilations-List, with
 each repository's README and live progress badge read. decomp.dev's project
 index is shut down (project pages and badges still work). Redo this
@@ -15,6 +15,38 @@ Harvest Moon 64, Snowboard Kids 1 and 2, Pilotwings 64, Diddy
 Kong Racing, Perfect Dark, Banjo-Kazooie, BattleTanx 1 and 2; Goemon's
 Great Adventure (from 2026-12-01). Dr. Mario 64 was ported and then removed
 (2026-12-05): its decomp's author is not interested in ports.
+
+## Survey of 2026-12-28
+
+Read: Carter54git's list again, GitHub's search for N64 decomps created or
+pushed since the 20th (80 repositories), each README, licence and file tree.
+Far more finished in nine days than in the month before; most say they were
+written with AI help. The figures are the projects' own: none was built here.
+None of these games was on the Wii's Virtual Console.
+
+All of the game's code in C, by the project's own account:
+
+| Game | Repository | Code | Licence | For a Wii port |
+|---|---|---|---|---|
+| Resident Evil 2 | PandaPandel/Resident-Evil-2-N64-Decomp (Goemon's author) | complete, C and C++, 50 functions were assembly in the original too | CC0 | F3DEX/F3DEX2/S2DEX and MusyX sound; the cartridge is 64 MB, more than the Wii has free: it would have to be read from the SD card as it goes |
+| Earthworm Jim 3D | groovyguy99/earthwormjim3d-n64-decomp | "100% complete", 1,330 functions; the SDK's assembly left | none: ask | KMC GCC 2.7.2; ROM SHA-1 eab14f23640cd6148d4888902cdcc00dd6111bf9 |
+| Paperboy | harvestwhisperer/paperboy-n64-decomp (Harvest Moon 64's author) | "100% decompiled" | none: ask | F3DEX2 and libmus, SN64's GCC |
+| Hercules: The Legendary Journeys | harvestwhisperer/hercules-n64-decomp (the same) | "100% decompiled" | none: ask | F3DEX/F3DEX2 and libmus |
+| Donald Duck: Goin' Quackers | TK22-26/donald-duck-goin-quackers-decomp | 3,107 of 3,107 (14 KB of assembly) | MIT | microcode not named in its README |
+| Scooby-Doo! Classic Creep Capers | TK22-26/Caper64 | "100% match", its own PC port | MIT | microcode not named in its README |
+| Tetrisphere | jnmartin84/tetrisphere | "100% byte-matching" | none: ask | IDO 5.3; ROM SHA-1 32adaa274ceed246aeee9f53592d642a121f3bdb |
+| Conker's Bad Fur Day | sholdee/conker-decomp | US and EU complete, its own PC port | MIT | IDO 5.3; three times the code of the others (14 MB of C source) |
+| Jet Force Gemini | TK22-26/jet-force-gemini-decomp | all three versions, C and "reviewed" assembly (242 KB of source) | none | built on Ryan-Myers' project, which declines AI-made work: ask both first |
+| Rogue Squadron, Battle for Naboo, Indiana Jones and the Infernal Machine | fzurita/n64-rs-decomp, n64-bfn-decomp, n64-ijim-decomp | 100% (2,433, 2,344 and 2,439 functions), PC ports | MIT | Factor 5's own graphics microcode (named gspF5Rogue in the first), which the runtime does not know: the most work of all |
+
+Not yet, whatever the badge says: RetroReversing's projects (Hydro Thunder,
+California Speed, The New Tetris, Mission: Impossible, Bust-A-Move 2, The
+World Is Not Enough, Rainbow Six, Forsaken, A Bug's Life and more) count only
+the functions not "set aside" as 100%; in the three read closely 200 to 740
+functions are still assembly. Extreme-G 2 (68.8% of the code), Turok: Rage Wars (50% matched),
+Eltale Monsters (seven overlay functions left), Off Road Challenge (99.4%),
+WWF No Mercy (98.8% of functions), Mario Party 3 (92.8%, unchanged), Superman
+64 (11% of the bytes).
 
 ## Survey of 2026-12-19
 

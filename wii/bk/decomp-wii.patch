@@ -30,6 +30,22 @@ index 162e91be..a9f79d24 100644
  }
  
  
+diff --git a/src/FP/ch/snowmanbutton.c b/src/FP/ch/snowmanbutton.c
+index 04f88b21..07a49e81 100644
+--- a/src/FP/ch/snowmanbutton.c
++++ b/src/FP/ch/snowmanbutton.c
+@@ -78,7 +78,11 @@ void FP_func_80386CF8(Actor *this){
+     
+     if(!this->initialized){
+         this->initialized = TRUE;
++#ifdef TARGET_WII /* IDO: an unsigned bit-field makes the sum unsigned */
++        this->pitch += (f32)(u32)(this->actorTypeSpecificField - 1);
++#else
+         this->pitch += (f32)(this->actorTypeSpecificField - 1);
++#endif
+     }
+     
+     if(!this->volatile_initialized){
 diff --git a/src/SM/code_BF0.c b/src/SM/code_BF0.c
 index dac06ec5..c732d57a 100644
 --- a/src/SM/code_BF0.c
@@ -154,6 +170,65 @@ index 80b9ea1c..2cf76756 100644
  }
  
  void func_802A71D8(void) {
+diff --git a/src/core2/bs/dronevanish.c b/src/core2/bs/dronevanish.c
+index 2493da25..acc44771 100644
+--- a/src/core2/bs/dronevanish.c
++++ b/src/core2/bs/dronevanish.c
+@@ -58,7 +58,11 @@ void __bsDroneVanish_emitParticles(void) {
+ }
+ 
+ void __bsDroneVanish_particleEmitInit(ParticleEmitter *p_ctrl, enum asset_e sprite_id) {
++#ifdef TARGET_WII /* the original leaves the argument in its register */
++    particleEmitter_manualFree(p_ctrl);
++#else
+     particleEmitter_manualFree();
++#endif
+     particleEmitter_setSprite(p_ctrl, sprite_id);
+     particleEmitter_setFade(p_ctrl, 0.3f, 0.8f);
+     particleEmitter_setSpawnPositionRange(p_ctrl, -45.0f, 0.0f, -45.0f, 45.0f, 0.0f, 45.0f);
+diff --git a/src/core2/ch/beeswarm.c b/src/core2/ch/beeswarm.c
+index 35fb7661..9aefb1f5 100644
+--- a/src/core2/ch/beeswarm.c
++++ b/src/core2/ch/beeswarm.c
+@@ -228,7 +228,12 @@ void chBeeSwarm_802CF434(Actor *this) {
+     s32 phi_s2;
+     f32 *temp_s1;
+     s32 temp_s2;
++#ifdef TARGET_WII
++    f32 sp58[3]; /* chBeeSwarm_802CF1C8 writes all three */
++#define sp58 sp58[0]
++#else
+     f32 sp58;
++#endif
+ 
+     local = (ActorLocal_core2_47BD0 *) &this->local;
+     for(phi_s2 = 0, phi_s0 = local->unk8; phi_s2 < local->unk0; phi_s2++){
+@@ -239,6 +244,9 @@ void chBeeSwarm_802CF434(Actor *this) {
+         phi_s0++;
+     }
+ }
++#ifdef TARGET_WII
++#undef sp58
++#endif
+ 
+ void chBeeSwarm_802CF518(Actor *this) {
+     if( func_803292E0(this) 
+diff --git a/src/core2/ch/bottlesbonus.c b/src/core2/ch/bottlesbonus.c
+index 11dd3374..06dec565 100644
+--- a/src/core2/ch/bottlesbonus.c
++++ b/src/core2/ch/bottlesbonus.c
+@@ -230,7 +230,11 @@ f32 *chBottlesBonus_func_802DD584(s32 arg0){
+ f32 *chBottlesBonus_func_802DD60C(s32 arg0) {
+     s32 temp_v0;
+ 
++#ifdef TARGET_WII /* the original leaves the argument in its register */
++    temp_v0 = chBottlesBonusCursor_func_802E0538(arg0);
++#else
+     temp_v0 = chBottlesBonusCursor_func_802E0538();
++#endif
+     if ((temp_v0 != 0) && (temp_v0 != 3)) {
+         D_8037DF80[0] = chBottlesBonusCursor_func_802E05AC(arg0)[0] * 0.01;
+         D_8037DF80[1] = chBottlesBonusCursor_func_802E05AC(arg0)[1] * 0.01;
 diff --git a/src/core2/ch/collectible.c b/src/core2/ch/collectible.c
 index eb2b10b3..e392aa57 100644
 --- a/src/core2/ch/collectible.c
@@ -202,6 +277,34 @@ index 6df10d86..983eea18 100644
  
      s32 unused_padding_4;
  
+diff --git a/src/core2/ch/icecube.c b/src/core2/ch/icecube.c
+index e7e5345d..e98e76bf 100644
+--- a/src/core2/ch/icecube.c
++++ b/src/core2/ch/icecube.c
+@@ -69,7 +69,11 @@ int func_80359DF4(Actor *this, s32 arg1){
+ 
+ int func_80359E38(Actor *this, s32 arg1, s32 arg2){
+     int sp1C = 0;
++#ifdef TARGET_WII /* IDO: an unsigned bit-field makes the sum unsigned */
++    if((u32)arg1 < (u32)(this->alpha_124_19 + arg2)){
++#else
+     if(arg1 < this->alpha_124_19 + arg2){
++#endif
+         this->alpha_124_19 = arg1;
+         sp1C = 1;
+     }
+@@ -82,7 +86,11 @@ int func_80359E38(Actor *this, s32 arg1, s32 arg2){
+ 
+ int func_80359EBC(Actor *this, s32 arg1, s32 arg2){
+     int sp1C = 0;
++#ifdef TARGET_WII /* IDO: an unsigned bit-field makes the sum unsigned */
++    if((u32)(this->alpha_124_19 - arg2) < (u32)arg1){
++#else
+     if((this->alpha_124_19 - arg2) < arg1){
++#endif
+         this->alpha_124_19 = arg1;
+         sp1C = 1;
+     }
 diff --git a/src/core2/ch/snowman.c b/src/core2/ch/snowman.c
 index 829bde5b..91af576e 100644
 --- a/src/core2/ch/snowman.c
@@ -279,6 +382,47 @@ index 46fdb498..6ac00471 100644
      s32 pad80[1];
      f32 sp74[4];
      f32 scale[3];
+diff --git a/src/core2/code_7060.c b/src/core2/code_7060.c
+index e2803c33..b23e46e2 100644
+--- a/src/core2/code_7060.c
++++ b/src/core2/code_7060.c
+@@ -61,7 +61,11 @@ bool player_getExitPosition(s32 exitId, s32 position[3]) {
+ 
+ bool player_getExitYaw(s32 exitId, s32 *yaw){
+     if(exitId >= 0x80){
++#ifdef TARGET_WII /* the original leaves the argument in its register */
++        *yaw = game_getHardcodedExitYaw(exitId); // called without exitId in the original code
++#else
+         *yaw = game_getHardcodedExitYaw(); // called without exitId in the original code
++#endif
+         return TRUE;
+     }
+     else{
+diff --git a/src/core2/code_956B0.c b/src/core2/code_956B0.c
+index 5cdae91e..a5e0837d 100644
+--- a/src/core2/code_956B0.c
++++ b/src/core2/code_956B0.c
+@@ -591,12 +591,20 @@ void warp_bgsEnterMrVileLeftNostril(s32 arg0, s32 arg1) {
+ }
+ 
+ void warp_bgsEnterTanktupConditional(s32 arg0, s32 arg1) {
++#ifdef TARGET_WII /* the original leaves the argument in its register */
++    if (func_8038F570(arg0) != 0)
++#else
+     if (func_8038F570() != 0)
++#endif
+         _func_8031CC8C(arg0, MAP_11_BGS_TIPTUP, WARP_BGS_TIPTUP_1_ENTRANCE);
+ }
+ 
+ void warp_ttcEnterNippersShell(s32 arg0, s32 arg1) {
++#ifdef TARGET_WII /* the original leaves the argument in its register */
++    if (chNipper_isInState7(arg0) != 0)
++#else
+     if (chNipper_isInState7() != 0)
++#endif
+         _func_8031CC8C(arg0, MAP_6_TTC_NIPPERS_SHELL, WARP_TCC_NIPPERS_SHELL_1_ENTRANCE);
+ }
+ 
 diff --git a/src/core2/code_999A0.c b/src/core2/code_999A0.c
 index c0d15c18..8b834d66 100644
 --- a/src/core2/code_999A0.c
@@ -453,6 +597,32 @@ index e07da232..b3b9c07d 100644
  
  void func_80361C64(s32 arg0, f32 arg1, ActorMarker * arg2, s32 arg3, s32 arg4){
      anSeq_PushStep_3Arg(arg0, arg1, func_80361B98, reinterpret_cast(s32, arg2), reinterpret_cast(s32, arg3), arg4);
+diff --git a/src/core2/commonParticle.c b/src/core2/commonParticle.c
+index 73a48066..2050afa7 100644
+--- a/src/core2/commonParticle.c
++++ b/src/core2/commonParticle.c
+@@ -102,10 +102,21 @@ s32 func_8033DE44(s32 arg0){
+     return D_80371E30[arg0].unk1 & 1;
+ }
+ 
++#ifdef TARGET_WII
++/* The original leaves the three pointers out of the call below: they were
++   still in the registers its own caller passed them in. */
++void func_8033F7F0(u8 indx, Gfx **gfx, Mtx **mtx, Vtx **vtx);
++Actor *commonParticle_markerDrawFunction(ActorMarker *marker, Gfx **gfx, Mtx **mtx, Vtx **vtx) {
++#else
+ Actor *commonParticle_markerDrawFunction(ActorMarker *marker) {
++#endif
+     int index = marker->commonParticleIndex;
+ 
++#ifdef TARGET_WII
++    func_8033F7F0(particles[index].projectileIndex, gfx, mtx, vtx);
++#else
+     func_8033F7F0(particles[index].projectileIndex);
++#endif
+ 
+     if (marker); 
+ 
 diff --git a/src/core2/gc/transition.c b/src/core2/gc/transition.c
 index decf03e4..bb221209 100644
 --- a/src/core2/gc/transition.c
@@ -535,6 +705,31 @@ index bc0a9c93..e71ade91 100644
  void func_80308EC8(void);
  
  extern ActorInfo D_803675F0;
+diff --git a/src/core2/nc/dynamicCam11.c b/src/core2/nc/dynamicCam11.c
+index 43d0ce55..30d39ab9 100644
+--- a/src/core2/nc/dynamicCam11.c
++++ b/src/core2/nc/dynamicCam11.c
+@@ -69,12 +69,20 @@ void ncDynamicCam11_update(void) {
+     }
+ }
+ 
++#ifdef TARGET_WII /* called with the node's number, which the original leaves in its register */
++void func_802BF798(s32 camera_node_index) {
++#else
+ void func_802BF798(void) {
++#endif
+     f32 sp2C;
+     f32 sp28;
+     s32 temp_v0;
+ 
++#ifdef TARGET_WII
++    temp_v0 = ncCameraNodeList_getZoomCameraNode(camera_node_index);
++#else
+     temp_v0 = ncCameraNodeList_getZoomCameraNode();
++#endif
+     D_8037DAE4 = code33310_func_802BA4F0(temp_v0);
+     cameraNodeType3_getPositionWithPitchYawRoll(temp_v0, &D_8037DAD0);
+     cameraNodeType3_getPosition(temp_v0, &D_8037DAC0);
 diff --git a/src/cutscenes/code_0.c b/src/cutscenes/code_0.c
 index b4affaba..fe53c9a9 100644
 --- a/src/cutscenes/code_0.c

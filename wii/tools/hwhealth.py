@@ -10,6 +10,10 @@ runtime prints by itself:
 
   "n64rt: retrace R  gfx tasks G  swaps S ..."  about once a second (every 60
       vertical retraces): the game's frame rate is 60 * dS / dR
+      less its "repeated N": swaps that showed the last picture again as the
+      next was not ready (both BattleTanx games)
+      its "shown N" counts the different pictures that reached the TV: with
+      in-between pictures (fps=60) twice or three times the game's own
   "n64rt audio: block B, peak P, V voices"     the loudest sample lately
   "GPU did not finish"                         a GPU lock-up
 
@@ -17,10 +21,19 @@ over the stretch where the test takes screenshots (from the first to the last
 "IMGEND", in the game's frames), leaving out each second in which a
 screenshot was written (the Wii stalls while it writes one to the card).
 
+"on TV" is the pictures a second the TV showed, and in its slowest tenth
+(logs since 2026-12-26).
+
+"slowest" is the rate of the slowest tenth of those seconds: a race that
+holds its rate but for the busy places shows there, not in the median.
+
 A test is marked SLOW when its frame rate on the Wii is under 90% of
-Dolphin's (Dolphin runs at full speed, so its rate is the game's own),
+Dolphin's (Dolphin runs at full speed, so its rate is the game's own), DIPS
+when only its slowest tenth is (under 90% of Dolphin's slowest tenth),
 QUIET when the Wii's sound peaks at under a third of Dolphin's (or is
-silent where Dolphin's is not), and LOCKUP when the GPU stopped. Without a
+silent where Dolphin's is not), DROPS when in-between pictures are on and
+fewer reached the TV than in Dolphin (the median or the slowest tenth under
+90%), and LOCKUP when the GPU stopped. Without a
 Dolphin run, only the Wii's numbers are shown.
 """
 import os
@@ -32,6 +45,8 @@ WII = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(WII, "out")
 
 RE_RETRACE = re.compile(r"n64rt: retrace (\d+)\b.*?\bswaps (\d+)")
+RE_SHOWN = re.compile(r"n64rt: retrace \d+\b.*\bshown (\d+)")
+RE_REPEATED = re.compile(r"n64rt: retrace \d+\b.*\brepeated (\d+)")
 RE_AUDIO = re.compile(r"n64rt audio: block \d+, peak (\d+)")
 RE_IMGEND = re.compile(r"\bIMGEND (\d+)\s*$")
 
@@ -43,7 +58,8 @@ def strip(line):
 
 
 def measure(path):
-    """(fps, peak, lockups, seconds measured) for one run's log, or None."""
+    """(fps, peak, lockups, seconds measured, slowest fps, shown, slowest shown, fps=60 on)
+    for one run's log, or None."""
     try:
         lines = [strip(l.rstrip("\n")) for l in open(path, errors="replace")]
     except OSError:
@@ -53,8 +69,9 @@ def measure(path):
         return None
     first, last = min(shots), max(shots)
     lockups = sum("GPU did not finish" in l for l in lines)
-    rates, dumpRates, peaks = [], [], []
-    prev = None          # (retrace, swaps) of the last counter line
+    rates, dumpRates, peaks, shown = [], [], [], []
+    interp = any("setting fps=60" in l for l in lines)
+    prev = None          # (retrace, swaps, shown) of the last counter line
     dumped = False       # a screenshot written since that line
     started = False      # the first screenshot is done
     for l in lines:
@@ -71,9 +88,16 @@ def measure(path):
         m = RE_RETRACE.search(l)
         if m:
             r, s = int(m.group(1)), int(m.group(2))
+            m = RE_REPEATED.search(l)
+            if m:
+                s -= int(m.group(1))  # the last picture again: not a new one
+            m = RE_SHOWN.search(l)
+            n = int(m.group(1)) if m else None
             if started and prev and r > prev[0]:
                 (dumpRates if dumped else rates).append(60.0 * (s - prev[1]) / (r - prev[0]))
-            prev, dumped = (r, s), False
+                if not dumped and n is not None and prev[2] is not None:
+                    shown.append(60.0 * (n - prev[2]) / (r - prev[0]))
+            prev, dumped = (r, s, n), False
             continue
         m = RE_AUDIO.search(l)
         if m and started:
@@ -81,8 +105,9 @@ def measure(path):
     peak = max(peaks) if peaks else None
     if not rates:
         # A screenshot in every second: timed across them, shown but not judged.
-        return (statistics.median(dumpRates) if dumpRates else None, peak, lockups, 0)
-    return (statistics.median(rates), peak, lockups, len(rates))
+        return (statistics.median(dumpRates) if dumpRates else None, peak, lockups, 0, None, None, None, interp)
+    return (statistics.median(rates), peak, lockups, len(rates), sorted(rates)[len(rates) // 10],
+            statistics.median(shown) if shown else None, sorted(shown)[len(shown) // 10] if shown else None, interp)
 
 
 def dolphin_log(game, test):
@@ -115,21 +140,28 @@ def main(argv):
             d = measure(dp) if dp else None
             flags = []
             if w is None:
-                rows.append((game, t, "-", "-", "-", "-", "-", "no screenshots in the Wii log"))
+                rows.append((game, t, "-", "-", "-", "-", "-", "-", "-", "-", "no screenshots in the Wii log"))
                 continue
-            wf, wp, wl, wn = w
+            wf, wp, wl, wn, wlow, ws, wslow, interp = w
+            ds, dslow = (d[5], d[6]) if d else (None, None)
             df, dpk = (d[0], d[1]) if d else (None, None)
             speed = 100.0 * wf / df if wf and df else None
             if speed is not None and speed < 90 and wn > 0:
                 flags.append("SLOW")
+            elif wlow is not None and d and d[4] and wlow < 0.9 * d[4]:
+                flags.append("DIPS")
             if dpk and (wp is None or wp < dpk / 3):
                 flags.append("QUIET")
+            if interp and ws is not None and ds and (ws < 0.9 * ds or wslow < 0.9 * dslow):
+                flags.append("DROPS")
             if wl:
                 flags.append("LOCKUP x%d" % wl)
             note = "" if wn else " (timed across screenshots, not judged)"
-            rows.append((game, t, fmt(wf, ".1f"), fmt(df, ".1f"), fmt(speed, ".0f") + note,
+            rows.append((game, t, fmt(wf, ".1f"), fmt(wlow, ".1f"),
+                         "-" if ws is None else "%.0f / %.0f" % (ws, wslow), fmt(df, ".1f"),
+                         "-" if ds is None else "%.0f / %.0f" % (ds, dslow), fmt(speed, ".0f") + note,
                          fmt(wp, "d"), fmt(dpk, "d"), " ".join(flags) or "ok"))
-    head = ["game", "test", "fps Wii", "fps Dolphin", "speed %", "sound peak Wii",
+    head = ["game", "test", "fps Wii", "slowest", "on TV", "fps Dolphin", "on TV (Dolphin)", "speed %", "sound peak Wii",
             "sound peak Dolphin", "result"]
     text = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     text += ["| " + " | ".join(r) + " |" for r in rows]

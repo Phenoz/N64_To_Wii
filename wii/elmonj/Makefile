@@ -49,7 +49,7 @@ N64_DEFS := -DTARGET_N64 -DTARGET_WII
 N64_BASE := -g -O2 -std=gnu89 -fno-strict-aliasing -fno-aggressive-loop-optimizations -fno-common -fwrapv -w -fsigned-char \
             -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-function-declaration \
             -Wno-error=return-mismatch -Wno-error=implicit-int \
-            -ftrivial-auto-var-init=zero -ffp-contract=off $(MACHDEP)
+            -ftrivial-auto-var-init=zero -ffp-contract=off $(N64_OWN_MATH) $(MACHDEP)
 RT_CFLAGS := $(N64_BASE) -I$(ULTRALIB)/include -I$(ULTRALIB)/include/PR -I$(ULTRALIB)/include/compiler/gcc \
              -D_LANGUAGE_C -D_FINALROM -DNDEBUG -D_MIPS_SZLONG=32 -D_MIPS_SZINT=32 -DBUILD_VERSION=VERSION_J \
              -DF3DEX_GBI_2 -DTARGET_WII
@@ -93,9 +93,11 @@ WII_OBJS := $(BUILD)/rt$(VARIANT)/plat_wii.o $(BUILD)/rt$(VARIANT)/gfx_gx.o $(BU
 WII_CFLAGS = -g -O2 -Wall $(WII_EXTRA) -DN64RT_GAME='"elmonj"' -DN64RT_PADS_EVERY_RETRACE $(MACHDEP) -I$(DEVKITPRO)/libogc/include -I$(RT)
 # The main loop's step count: the test clock (game.conf).
 TICK_ADDR := 0x80106C7C
-RT_DEFS := -DN64RT_GAME_ENTRY=elmonj_entry -DN64RT_AUDIO_CLASSIC -DN64RT_VI_SIZE -DN64RT_CONT_EVENT_ONLY -DN64RT_TLUT_ANY_FORMAT -DN64RT_EDGE_BLEND $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
+RT_DEFS := -DN64RT_GAME_ENTRY=elmonj_entry -DN64RT_AUDIO_CLASSIC -DN64RT_VI_SIZE -DN64RT_CONT_EVENT_ONLY -DN64RT_EDGE_BLEND $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
 
-LDFLAGS := -g $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map -L$(DEVKITPRO)/libogc/lib/wii
+# The decomp has libultra's sine and cosine under their long names only; the
+# camera functions would get the C library's, whose results differ slightly.
+LDFLAGS := -g $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map -Wl,--defsym=sinf=__sinf,--defsym=cosf=__cosf -L$(DEVKITPRO)/libogc/lib/wii
 LIBS    := -lwiiuse -lbte -lfat -logc -lm -lc -lm
 
 OBJS := $(GAME_OBJS) $(RT_OBJS) $(WII_OBJS)
@@ -146,14 +148,17 @@ $(BUILD)/tramp.o: $(BUILD)/tramp.c
 # (guScaleF in guScale's unit): renamed in that unit.
 game_incs = $(if $(filter src/lib%,$(1)),$(SDK_INCS),$(if $(call below_lib,$(1)),$(SDK_INCS) -DGAME_SDK -DGAME_NUMBER,-I$(DECOMP)/include))
 below_lib = $(shell a=$(1); a=$${a##*func_}; a=$${a%.c}; [[ "$$a" < "8004DE70" ]] && echo y)
+include ../narrow.mk
+
 # (shift_count.py: shift counts past 31, as MIPS reads them)
-$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/unpin.py ../elmola/static_gu.py ../tools/cast_calls.py $(BUILD)/cast_index.tsv ../tools/sp_frame.py ../tools/shift_count.py
+$(BUILD)/game/%.o: $(DECOMP)/%.c ../tools/unpin.py ../elmola/static_gu.py ../tools/cast_calls.py $(BUILD)/cast_index.tsv ../tools/sp_frame.py ../tools/shift_count.py ../tools/narrow_calls.py $(BUILD)/narrow.tsv
 	@mkdir -p $(dir $@)
 	@echo CC $*.c
 	@python3 ../tools/unpin.py $< $(BUILD)/game/$*.unpinned.c
 	@python3 ../elmola/static_gu.py $< $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/cast_calls.py rewrite $(BUILD)/cast_index.tsv $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/sp_frame.py $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
+	@$(NARROW) $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/shift_count.py $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@$(CC) $(N64_BASE) $(call game_incs,$*.c) $(N64_DEFS) $(WRAPDEFS) $(if $(STACKCHECK),-fstack-protector-all) -I$(dir $<) \
 	  -fdata-sections -mno-sdata -c $(BUILD)/game/$*.unpinned.c -o $(abspath $@)

@@ -11,7 +11,8 @@
 #       hw-test.sh collect does (wii/out/<game>-wii/report.md), then the
 #       Wii's speed and sound with Dolphin's runs (wii/out/hw-batch/health.md)
 #
-# A game without tests named runs all of them. With no games: every game with
+# A test may be named with settings on, <test>+240p, +60fps, +smooth, +speed
+# (tools/test_script.sh). A game without tests named runs all of them. With no games: every game with
 # tests and its ROM on the card. A game pinned to a runtime (game.conf
 # runtime=) runs its test program on that runtime, unless the runtime is
 # too old to log to the card (n64rt-1: left out, as its test programs would
@@ -87,8 +88,7 @@ prepare)
         mkdir -p "$sd/n64wii/$g-test"
         cp "$wii/$g/${elf%.elf}.dol" "$sd/n64wii/$g-test/boot.dol"
         for t in "${tests[@]}"; do
-            s="$wii/$g/tests/$t.txt"
-            [ -f "$s" ] || { echo "no script $s"; exit 1; }
+            s="$("$here/test_script.sh" "$g" "$t")" || exit 1
             last="$(awk '$1=="shot"{print $2}' "$s" | sort -n | tail -1)"
             if ! { echo "sdlog"; "$py" "$here/resolve_script.py" "$s" "$wii/$g/$elf"; echo "quit $((last + 120))"; } \
                 >"$batch/$g-$t.txt"; then
@@ -108,9 +108,9 @@ prepare)
     mkdir -p "$sd/apps/n64wii"
     cmp -s "$wii/launcher/n64wii.dol" "$sd/apps/n64wii/boot.dol" || cp "$wii/launcher/n64wii.dol" "$sd/apps/n64wii/boot.dol"
     sync
-    # Fast-forwarding, most of a test goes by quicker than this (a frame is a
-    # 60th of a second at most), plus about 20 s to start each program.
-    echo "Ready: $count tests, at most about $(((frames / 60 + count * 20) / 60)) minutes."
+    # Fast-forwarding, much of a test goes by quicker than this (a frame is
+    # a 30th of a second in most games), plus about 20 s to start each program.
+    echo "Ready: $count tests, at most about $(((frames / 30 + count * 20) / 60)) minutes."
     echo "On the Wii: start n64toWii from the Homebrew Channel; the batch starts by itself"
     echo "and the launcher says when it is done. Then: wii/tools/hw-batch.sh collect"
     ;;
@@ -127,7 +127,7 @@ collect)
             [ -n "${per_game[$g]:-}" ] || games+=("$g")
             per_game[$g]="${per_game[$g]:-} $t"
         else
-            how="$(grep "^end $g $t" "$batch/progress.txt" 2>/dev/null | tail -1 | cut -d' ' -f4- || true)"
+            how="$(grep "^end $g $t " "$batch/progress.txt" 2>/dev/null | tail -1 | cut -d' ' -f4- || true)"
             grep -q "^start $g $t\$" "$batch/progress.txt" 2>/dev/null || how="not run"
             echo "$g/$t: no log (${how:-no end recorded})"
             missing=$((missing + 1))

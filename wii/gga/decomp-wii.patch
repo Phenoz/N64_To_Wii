@@ -1,3 +1,43 @@
+diff --git a/src/bmove.c b/src/bmove.c
+index 7e22c85..50ac241 100644
+--- a/src/bmove.c
++++ b/src/bmove.c
+@@ -1181,7 +1181,17 @@ void vramCheck(AnimeFrame *f, f32 x, f32 y, f32 z, f32 down, f32 above) {
+     dir.x = 0.0f;
+     dir.y = down;
+     dir.z = 0.0f;
++#ifdef TARGET_WII
++    /* The o32 keeps x, y and z side by side (their home slots); GCC stores only x. */
++    Vec3f from;
++
++    from.x = x;
++    from.y = y;
++    from.z = z;
++    if ((*vramRayGround)(&from, &dir, &at, &tp) != NULL) {
++#else
+     if ((*vramRayGround)((Vec3f *) &x, &dir, &at, &tp) != NULL) {
++#endif
+         f->pos[1] = at.y + above + 0.1f;
+     }
+     DPRINTF("[vramCheck] チェック[%f],返り値[%f],補正後[%f]\n");
+@@ -1205,7 +1215,17 @@ s32 vramCheckGround(AnimeFrame *f, f32 x, f32 y, f32 z, f32 down, f32 above) {
+     dir.x = 0.0f;
+     dir.y = down;
+     dir.z = 0.0f;
++#ifdef TARGET_WII
++    /* The o32 keeps x, y and z side by side (their home slots); GCC stores only x. */
++    Vec3f from;
++
++    from.x = x;
++    from.y = y;
++    from.z = z;
++    if ((*vramRayGround)(&from, &dir, &at, &tp) != NULL) {
++#else
+     if ((*vramRayGround)((Vec3f *) &x, &dir, &at, &tp) != NULL) {
++#endif
+         f->pos[1] = at.y + above + 0.1f;
+         DPRINTF("[vramCheck] チェック[%f],返り値[%f],補正後[%f]\n");
+         return 1;
 diff --git a/src/fade.c b/src/fade.c
 index a369618..1c29712 100644
 --- a/src/fade.c
@@ -197,6 +237,22 @@ index c4faed2..1a2c981 100644
  extern u8 gasyaHasiAnim0[];           /* its two animations */
  extern u8 gasyaHasiAnim1[];
  
+diff --git a/src/tlb/tlb_0323_0.c b/src/tlb/tlb_0323_0.c
+index 5f4145f..9827db5 100644
+--- a/src/tlb/tlb_0323_0.c
++++ b/src/tlb/tlb_0323_0.c
+@@ -677,7 +677,11 @@ s32 Bbisu_proc(Obj *obj, s16 msg, void *arg) {
+                     TILT(w);
+                     MOVE(w);
+                     bossTurnToward2(w->frame, 0.0f, 0.0f, 1.0f);
++#ifdef TARGET_WII /* a struct by value is a pointer on the PowerPC: the three floats it takes */
++                    vramCheck(w->frame, ray.x, ray.y, ray.z, w->vel[1], 600.0f);
++#else
+                     ((VramCheckFunc) vramCheck)(w->frame, ray, w->vel[1], 600.0f);
++#endif
+                     break;
+                 case 1:
+                     /* The heart beam ("Hbeam") from the middle of the arena. */
 diff --git a/src/tlb/tlb_0325_1.c b/src/tlb/tlb_0325_1.c
 index 40703d9..63fc433 100644
 --- a/src/tlb/tlb_0325_1.c
@@ -215,6 +271,22 @@ index 40703d9..63fc433 100644
                  SoundLocation2(0x133, gBattleCamView, f->pos[0], f->pos[1], f->pos[2], 300.0f, 15000.0f,
                                 gBattleCamView->fovy);
                  f = w->frame;
+diff --git a/src/tlb/tlb_0326_0.c b/src/tlb/tlb_0326_0.c
+index e4c81c2..06e17a9 100644
+--- a/src/tlb/tlb_0326_0.c
++++ b/src/tlb/tlb_0326_0.c
+@@ -817,7 +817,11 @@ s32 Bkas_proc(Obj *obj, s16 msg, void *arg) {
+                     TURN(w);
+                     bossStepAnim(w->frame, 0.3f, 0);
+                     bossStepAnim(w->cape, 0.3f, 0);
++#ifdef TARGET_WII /* a struct by value is a pointer on the PowerPC: the three floats it takes */
++                    vramCheck(w->frame, from.x, from.y, from.z, w->vel[1], 1800.0f);
++#else
+                     ((VramCheckFunc) vramCheck)(w->frame, from, w->vel[1], 1800.0f);
++#endif
+                     break;
+                 case 1:
+                     /* Fall to the ground, then walk back. */
 diff --git a/src/tmanager.c b/src/tmanager.c
 index 6acf11e..90850c7 100644
 --- a/src/tmanager.c

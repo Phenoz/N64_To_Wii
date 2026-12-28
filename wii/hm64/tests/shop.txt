@@ -1,0 +1,161 @@
+# covers: buying: moondrop seeds in the flower shop (5000G to 4700G), the rucksack with them in it, a brush at Rick's
+# The shops entered by poking the place to load (as in festivals-1); gPlayer+20: the eight tools in the rucksack from its second byte on (0x11: moondrop seeds)
+press 700 3 START
+press 950 3 START
+press 1010 3 START
+press 1150 3 A
+press 1350 3 A
+stick 1480 12 0 80
+stick 1500 12 -80 0
+press 1530 3 A
+press 1560 3 A
+press 1590 3 A
+press 1620 3 A
+press 1660 3 START
+press 1700 3 A
+press 1740 3 A
+press 1780 3 A
+press 1820 3 A
+press 1860 3 A
+press 1900 3 A
+stick 1960 12 0 80
+stick 1980 12 -80 0
+press 2010 3 A
+press 2040 3 A
+press 2070 3 A
+press 2100 3 A
+press 2140 3 START
+press 2180 3 A
+press 2220 3 A
+press 2260 3 A
+press 2300 3 A
+press 2340 3 A
+press 2380 3 A
+stick 2440 12 0 80
+stick 2460 12 -80 0
+press 2490 3 A
+press 2520 3 A
+press 2550 3 A
+press 2580 3 A
+press 2620 3 START
+press 2660 3 A
+press 2700 3 A
+press 2740 3 A
+press 2780 3 A
+press 2820 3 A
+press 2860 3 A
+stick 2920 12 0 80
+stick 2940 12 -80 0
+press 2970 3 A
+press 3000 3 A
+press 3030 3 A
+press 3060 3 A
+press 3100 3 START
+press 3140 3 A
+press 3180 3 A
+press 3220 3 A
+press 3260 3 A
+press 3300 3 A
+press 3340 3 A
+stick 3400 12 0 80
+stick 3420 12 -80 0
+press 3450 3 A
+press 3480 3 A
+press 3510 3 A
+press 3540 3 A
+press 3580 3 START
+press 3620 3 A
+press 3660 3 A
+press 3700 3 A
+press 3740 3 A
+press 3780 3 A
+press 3820 3 A
+stick 3880 12 0 80
+stick 3900 12 -80 0
+press 3930 3 A
+press 3960 3 A
+press 3990 3 A
+press 4020 3 A
+press 4060 3 START
+press 4100 3 A
+press 4140 3 A
+press 4180 3 A
+press 4220 3 A
+press 4260 3 A
+press 4300 3 A
+poke 4500 lifeEventBits+4 40000000
+pokeb 4502 gForecast 01
+pokeb 4502 gWeather 01
+pokeb 4502 gSeason 01
+pokeb 4502 gDayOfMonth 05
+pokeb 4502 gHour 0a
+pokeb 4502 gSpawnPointIndex 56
+poke 4502 gGold 00001388
+pokeb 4504 mainLoopCallbackCurrentIndex+1 02
+shot 4700
+peek 4700 gPlayer+20 3
+stick 4710 12 0 80
+stick 4730 14 -80 80
+shot 4752
+press 4760 3 A
+shot 4790
+press 4880 3 A
+shot 4930
+press 4940 3 A
+press 5000 3 A
+press 5060 3 A
+press 5120 3 A
+press 5180 3 A
+shot 5230
+press 5240 3 A
+press 5300 3 A
+shot 5350
+press 5360 3 A
+press 5420 3 A
+press 5480 3 A
+press 5540 3 A
+shot 5590
+press 5600 3 A
+press 5660 3 A
+shot 5710
+peek 5712 gPlayer+20 3
+peek 5712 gGold 1
+press 5720 3 START
+shot 5780
+shot 5840
+press 5860 3 START
+shot 5940
+pokeb 6000 gHour 0a
+pokeb 6000 gSpawnPointIndex 5d
+pokeb 6002 mainLoopCallbackCurrentIndex+1 02
+shot 6200
+stick 6210 12 0 80
+stick 6230 14 -80 80
+shot 6252
+press 6260 3 A
+shot 6290
+press 6380 3 A
+press 6440 3 A
+press 6500 3 A
+press 6560 3 A
+press 6620 3 A
+press 6680 3 A
+press 6740 3 A
+shot 6790
+press 6800 3 A
+shot 6850
+press 6860 3 A
+shot 6910
+press 6920 3 A
+shot 6970
+press 6980 3 A
+shot 7030
+press 7040 3 A
+shot 7090
+press 7100 3 A
+shot 7150
+press 7160 3 A
+shot 7210
+peek 7200 gPlayer+20 3
+peek 7200 gGold 1
+shot 7210

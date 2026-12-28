@@ -159,6 +159,9 @@ spins on a local copy, `pending`, which never changes). func_8007BCF0's
       emulator's intro runs at a different speed, so the same retraces land
       on other screens. The menu needs presses of about 6 retraces: 3 are
       missed, 12 step twice. Battlelord (Play Mode) also starts and plays.
+- [x] Four players (`versus-4p`, port only, 2026-12-25): Deathmatch on SFO, all
+      four choosing, driving and firing. The screen in quarters, log clean, 30
+      pictures a second in Dolphin (as with one and two players).
 - [x] Every campaign mission (2026-12-17, `campaign-*`, port only, made by
       `gen_campaign_tests.py`): the other 18 missions started as a mission
       password would (gMissionSelectionState at 0x80125548 = {list entry,
@@ -209,3 +212,52 @@ spins on a local copy, `pending`, which never changes). func_8007BCF0's
       every sample). Each now passes what the original leaves in $a1-$a3.
       weapon `sel[1]` is indexed by byte offset. The rest are in
       checks-reviewed.txt.
+- [x] The frame's two lists of commands have about four times the N64's
+      room on the Wii (func_80079CB8, 2026-12-26): nothing checks them, the
+      main one holds 5596 commands, and the second buffer is followed by the
+      lists that start a frame. BattleTanx overflowed the same layout with
+      four players (its NOTES.md, "Slow stretches"); not seen here.
+- [x] Black pictures and only 20 new ones a second with the 60 fps setting,
+      four players (on the Wii, 2026-12-26; Dolphin too). The game's
+      scheduler shows the last frame buffer again when the next picture is
+      not ready after two retraces (func_800A1858), and by then may have
+      drawn one ahead. The runtime copied its cleared buffer for such a
+      swap, and took it for a new picture when it judged the game's pace, so
+      the in-between pictures were never stopped. Fixed in the runtime
+      (`n64rt_gfx_is_repeat`); BattleTanx has the same scheduler.
+      On the Wii with the fix (2026-12-28, `speed-4p+240p+60fps`): 30
+      throughout, 52.8 pictures a second on the TV on average (45.4 before).
+
+## A wrong constant, and the function check (2026-12-27; PORTING.md, step 3)
+
+- The burning hand of the bear on the 3DO logo (`800D942C_trigger_particles_update.c`): each spark lights
+  the points beside it with `life * 3.0f / 64.0f` in the decomp's C; the
+  original divides by 4 (the constant at 800752E8), 16 times as much. The code
+  matches, the constant beside it was not part of the decomp's proof. Set
+  under `TARGET_WII`. `const_check.py` finds no other in the game.
+- The comparison of functions covers the attract mode and the tank choice (197
+  functions, none different): the battle tests run on the port only, so there
+  is no original to take a dump from. It stops early in the attract mode's
+  dumps (func_800A6588, a camera with no object yet). With made-up arguments
+  1,507 functions got through.
+
+## 8 and 16-bit results and arguments (2026-12-27)
+
+A function that gives a `u8` or `s16` leaves the rest of the register as it
+is: its compiler (a GCC) let the caller cut the result down, by the caller's own
+declaration, and the function its own narrow parameters. GCC on the Wii relies
+on the other side having done it, and where a file declares a function
+otherwise than its definition nobody does. 45 such results and 598 arguments
+in the source here; `narrow.mk` (`wii/tools/narrow_calls.py`) cuts each at the
+call while the game is built. None is known to have shown.
+
+## Tanks that did not look for a way around (2026-12-27)
+
+`func_80081EA4` asks whether something stands between a computer's tank and
+where it wants to go; if it is a thing of kinds 1 to 4 it has the path made
+anew around it (`func_80081C78`). The kind is a variable of its own in the
+decomp's C (`info.id`), set nowhere: in the original's frame it lies in the
+0x24 bytes `func_800B49E0` writes through `&hit`, at 0x20. Here it was 0, so
+no tank ever did so. `info` is that part of the buffer now. Found by
+`uninit_check.sh`. The battle tests have no original to compare with; how the
+computer's tanks drive is for the Wii to show.

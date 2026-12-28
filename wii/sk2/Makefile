@@ -38,8 +38,11 @@ N64_INCS := -I$(DECOMP)/include -I$(DECOMP)/lib/ultralib/include -I$(DECOMP)/lib
             -I$(DECOMP)/lib/libmus/include/PR -I$(DECOMP)/lib/libmus/src -I$(DECOMP)/lib/f3dex2/PR \
             -I$(DECOMP)/src -I$(DECOMP)/assets/courses -I$(DECOMP)/assets/modelpayload \
             -I$(DECOMP)/build/include
-N64_CFLAGS := -g -O2 -std=gnu89 -funsigned-char -fno-strict-aliasing -fno-common -w \
-              -ftrivial-auto-var-init=zero -ffp-contract=off $(MACHDEP) $(N64_DEFS) $(N64_INCS)
+# -fwrapv: signed sums and products wrap round, as on the N64.
+# -fno-aggressive-loop-optimizations: some loops run past an array's declared
+# end into its neighbour, and GCC would take the declared size to bound them.
+N64_CFLAGS := -g -O2 -std=gnu89 -funsigned-char -fno-strict-aliasing -fno-aggressive-loop-optimizations -fwrapv -fno-common -w \
+              -ftrivial-auto-var-init=zero -ffp-contract=off $(N64_OWN_MATH) $(MACHDEP) $(N64_DEFS) $(N64_INCS)
 
 # Game code.
 # Only the sources the decomp's own build compiles (some .c files are included

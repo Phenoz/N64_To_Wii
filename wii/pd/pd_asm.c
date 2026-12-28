@@ -239,8 +239,12 @@ u32 random2(void) {
     return g_Rng2Seed;
 }
 
-void rng2_set_seed(u64 seed) {
-    g_Rng2Seed = seed + 1;
+/* The callers pass 32 bits, in one register: on the N64 the whole seed, with
+   its sign. Here a u64 would take that for the upper half and a leftover for
+   the lower one. It makes the corners of a destroyed object that share a place
+   move together (2026-12-27). */
+void rng2_set_seed(u32 seed) {
+    g_Rng2Seed = (u64)(s64)(s32)seed + 1;
 }
 
 /* ------------------------------------------------------------------------

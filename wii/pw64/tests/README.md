@@ -19,6 +19,7 @@ ones no script reaches.
 | Menus | file menu (new file 1), vehicle and class select, pilot select, class overview, test details | `hangglider-beginner` | covered |
 | Hang glider | Beginner test 1, the flight, landing, the results | `hangglider-beginner` | covered |
 | Rocket belt | Beginner test 1 and its flight, pilot Kiwi | `rocketbelt-beginner` | covered |
+| Rocket belt in the air | both thrusters, a turn, the small thruster, the fall; the clock and the fuel gauge run (the clock starts at the first A of the flight, so it stands at 0 in the two tests that stay on the ground; the original still has the menu's A there) | `rocketbelt-fly` | covered |
 | Gyrocopter | Beginner test 1 and its flight, pilot Goose | `gyrocopter-beginner` | covered |
 | Options | the options screen and back | `options` | covered (what each option does, not yet) |
 | Class A | hang glider test 1 and its flight, pilot Hawk | `class-a-hangglider` | covered (flight later than the original) |

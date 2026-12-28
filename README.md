@@ -90,21 +90,25 @@ as of December 2026.
   are fixed; the flicker at the laptop should be too, but needs a look on a
   TV.
 - **Tony Hawk's Pro Skater** ([tests](wii/thps/tests/README.md)): the logos,
-  the attract demo, the menus, free skating and the start of a stage match
-  the original, in Dolphin and on a Wii. The floor that flickered on a Wii is
-  fixed (checked on a TV in Career mode).
-- **Turok 2: Seeds of Evil** ([notes](wii/turok2/NOTES.md)): the intros,
-  the attract demo, the menus, a new game, later levels, a boss, saving and
-  loading, and two-player split screen match the original, in Dolphin and
-  on a Wii. Needs the first US release, not Rev 1.
+  the attract demo, the menus, free skating, Career Mode with its goals and
+  saves, a competition and the two-player games match the original, in Dolphin
+  and most of it on a Wii too. The floor that flickered on a Wii is fixed
+  (checked on a TV in Career mode).
+- **Turok 2: Seeds of Evil** ([notes](wii/turok2/NOTES.md)): the intros, the
+  attract demo, the menus, a new game, all six worlds from end to end (by their
+  doors, not played through), a boss, saving and loading, and split screen for
+  two to four players match the original, in Dolphin and most of it on a Wii
+  too. Needs the first US release, not Rev 1.
 - **Hybrid Heaven** ([tests](wii/hh/tests/README.md)): the intro, its demo, a
   new game into play, a Battle Mode fight, and saving and loading at a save
-  point match the original, in Dolphin and on a Wii.
-- **Hot Wheels Turbo Racing** ([tests](wii/hwtr/tests/README.md)): the
-  menus, Sign In with the profile saved to the Controller Pak, races for
-  one and two players, Practice and the Hot Wheels Cup match the original,
-  in Dolphin and on a Wii. After the first bumps, a race's other cars go
-  their own way.
+  point match the original, in Dolphin and on a Wii. So does the story's first
+  stretch, to the renewed code key (in Dolphin; the panels on a Wii too).
+  Nobody has played on from there yet.
+- **Hot Wheels Turbo Racing** ([tests](wii/hwtr/tests/README.md)): the menus,
+  Sign In with the profile saved to the Controller Pak, races for one and two
+  players to the finish, Practice and the Hot Wheels Cup match the original, in
+  Dolphin and most of it on a Wii too. After the first bumps, a race's other
+  cars go their own way.
 - **Jeopardy!** ([tests](wii/jeopardy/tests/README.md)): a whole show (the
   rounds, Daily Doubles, Final Jeopardy! and the champion) matches the
   original, in Dolphin and on a Wii, with two and three human players too.
@@ -114,11 +118,10 @@ as of December 2026.
 - **Rugrats: Scavenger Hunt** ([tests](wii/rugrats/tests/README.md)): all
   three boards to the end of a game, Pick A Toy and the toy cards match the
   original, in Dolphin and on a Wii.
-- **Sesame Street: Elmo's Letter Adventure** ([notes](wii/elmola/NOTES.md))
-  and **Elmo's Number Journey** ([notes](wii/elmonj/NOTES.md)): boot and
-  walk around their first level, matching the original in Dolphin and on a
-  Wii; the other levels load and play in Dolphin, not yet tried on a Wii.
-  Not tested: playing a level to its end.
+- **Sesame Street: Elmo's Letter Adventure** ([notes](wii/elmola/NOTES.md)) and
+  **Elmo's Number Journey** ([notes](wii/elmonj/NOTES.md)): the first level on
+  foot, every other kind of level, the bonus games and the end of a level match
+  the original, in Dolphin and nearly all of it on a Wii.
 
 Only the US versions are supported. Each port exists because a
 decompilation project did the hard part: please credit and support them, and
@@ -279,14 +282,15 @@ one setting per line:
 
 | Line | Effect |
 |---|---|
-| `video=240p` | 240-line progressive output like the N64's, for CRT TVs. Offered only for games the N64 showed in 240p |
+| `video=240p` | 240-line progressive output like the N64's, for CRT TVs, its edges smoothed as the N64 did. Offered only for games the N64 showed in 240p |
+| `video=240p-sharp` | The same without the smoothing: sharper, but small details shimmer as they move |
 | `aspect=4:3` | Always keep the picture 4:3 with side bars (default: only when the console is set to 16:9) |
 | `aspect=stretch` | Always fill the screen |
 | `speed=double` | Harvest Moon 64: 60 game steps a second instead of 30 (everything moves twice as fast) |
-| `split=smooth` | Snowboard Kids games: split screen draws 30 pictures a second where the N64 drew 15; the game runs at the same speed |
+| `split=smooth` | Split screen at the one-player frame rate, 30 pictures a second: the Snowboard Kids games (the N64 drew 15), and Turok 2 with three or four players (20). The game runs at the same speed. In the settings menu: "Split screen" |
 | `draw=far` | Snowboard Kids games: scenery and objects are drawn twice as far away in races |
 | `rumble=on` | Games with Rumble Pak support: a Rumble Pak in every controller, except controller 1 in a game that saves to a Controller Pak there (default). `rumble=all` puts one in controller 1 too (that game then has no Controller Pak); `rumble=off` none. The GameCube controller's or Wii Remote's motor rumbles |
-| `fps=60` | Experimental: pictures in between the game's own, so a game drawn at 30 or 20 a second is shown at 60. The game runs at its usual speed. Things that cannot be matched from one frame to the next (2D overlays, things appearing) still move at the game's own rate |
+| `fps=60` | Experimental: pictures in between the game's own, so a game drawn at 30 or 20 a second is shown at 60. The game runs at its usual speed: in scenes too busy to draw twice the extra pictures pause. Things that cannot be matched from one frame to the next (2D overlays, things appearing) still move at the game's own rate |
 
 ### Saves
 

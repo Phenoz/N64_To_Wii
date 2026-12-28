@@ -46,6 +46,23 @@ index 1af4951..00f0e7d 100644
  /* 370 */ u8 unk370;
  /* 374 */ UnkStruct_80204D94_Unk374 unk374;
  /* 38C */ u16 viewX0;
+diff --git a/src/app/env_sound.c b/src/app/env_sound.c
+index b02e14f..25cffb1 100644
+--- a/src/app/env_sound.c
++++ b/src/app/env_sound.c
+@@ -232,6 +232,12 @@ void envSound_802E2A00(s32 eventType, void* arg1, s32 eventData) {
+         if (D_8034EF28 == 2) {
+             envSound_802E3310(esState);
+         }
++#ifdef TARGET_WII
++        /* Set on Crescent Island only. The N64 compared whatever its stack
++           held; the Wii build's zero is a real number here, and gave nearly
++           every sound of the other levels another volume and pitch each frame. */
++        sp26C = -1;
++#endif
+         if (D_80362690->map == MAP_CRESCENT_ISLAND) {
+             sp26C = D_80362690->unkC[D_80362690->unk9C].unk8;
+             if (sp26C != esState->unk7F8) {
 diff --git a/src/kernel/audio_manager.c b/src/kernel/audio_manager.c
 index 0a3d7fe..6a6dbba 100644
 --- a/src/kernel/audio_manager.c
@@ -66,6 +83,29 @@ index 0a3d7fe..6a6dbba 100644
  
  ALSeqPlayer* gSeqPlayer = (ALSeqPlayer*)&gALCSPlayer;
  ALSndPlayer* gSndPlayer = &gALSndPlayer;
+diff --git a/src/kernel/graphics.c b/src/kernel/graphics.c
+index f565b9d..62162f7 100644
+--- a/src/kernel/graphics.c
++++ b/src/kernel/graphics.c
+@@ -409,6 +409,18 @@ void uvGfxStateDraw(uvGfxState_t* arg0) {
+         gGfxBoundTexture = var_t1;
+         gGfxStateStackData = var_a3;
+     }
++#ifdef TARGET_WII
++    else {
++        /* The test below reads both of these: with the state unchanged the
++           N64 found the last call's still on its stack, the Wii build zeros,
++           which gave an untextured surface the textured colour mode. */
++        renderMask = GFX_STATE_DECAL | GFX_STATE_XLU | GFX_STATE_AA | GFX_STATE_ZBUFFER;
++        textureId = gGfxBoundTexture & GFX_STATE_TEXTURE_MASK;
++        if (textureId == 0xFFE) {
++            textureId = GFX_STATE_TEXTURE_NONE;
++        }
++    }
++#endif
+     if ((var_a3 & GFX_STATE_FOG) && ((var_a3 & renderMask) == (GFX_STATE_XLU | GFX_STATE_AA | GFX_STATE_ZBUFFER))) {
+ #if !defined(VERSION_JP)
+         if (textureId == GFX_STATE_TEXTURE_NONE) {
 diff --git a/src/kernel/system.c b/src/kernel/system.c
 index 2802288..e52b39e 100644
 --- a/src/kernel/system.c

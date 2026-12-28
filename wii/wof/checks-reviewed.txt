@@ -11,3 +11,6 @@ no-return src/main/func_8003A698.c alLoadParam
 no-return src/main/func_8003A86C.c alLoadParam
 no-return src/main/func_8003AC18.c alLoadParam
 no-return src/main/func_8003AD44.c alLoadParam
+# Stops the game for good (func_80009F38 loops for ever): there is no result.
+return-type src/main/func_800A2D84.c func_800A4AD8
+return-type src/main/func_800A38F8.c func_800A4AD8

@@ -1,3 +1,31 @@
+diff --git a/src/game/bondmove.c b/src/game/bondmove.c
+index 0ae63c185..20e874183 100644
+--- a/src/game/bondmove.c
++++ b/src/game/bondmove.c
+@@ -801,6 +801,11 @@ void bmove_process_input(bool allowc1x, bool allowc1y, bool allowc1buttons, bool
+ 						aimoffhist[i] = !aimonhist[i];
+ 					}
+ 
++#ifdef TARGET_WII
++					/* No new sample since the last frame: the original read what lay on
++					 * the stack before the list. The button is as it was. */
++					if (numsamples > 0)
++#endif
+ 					g_Vars.currentplayer->insightaimmode = aimonhist[numsamples - 1];
+ 				}
+ 
+@@ -1104,6 +1109,11 @@ void bmove_process_input(bool allowc1x, bool allowc1y, bool allowc1buttons, bool
+ 						aimoffhist[i] = !aimonhist[i];
+ 					}
+ 
++#ifdef TARGET_WII
++					/* No new sample since the last frame: the original read what lay on
++					 * the stack before the list. The button is as it was. */
++					if (numsamples > 0)
++#endif
+ 					g_Vars.currentplayer->insightaimmode = aimonhist[numsamples - 1];
+ 				}
+ 
 diff --git a/src/game/camdraw.c b/src/game/camdraw.c
 index 9a5e76aa7..418a7ffce 100644
 --- a/src/game/camdraw.c
@@ -40,6 +68,44 @@ index 537cb998b..e8ca55a36 100644
  	for (dsty = 0; dsty < BLURIMG_HEIGHT; dsty++) {
  
  		for (dstx = 0; dstx < BLURIMG_WIDTH; dstx++) {
+diff --git a/src/game/sparks.c b/src/game/sparks.c
+index aa0273420..7f74996fd 100644
+--- a/src/game/sparks.c
++++ b/src/game/sparks.c
+@@ -388,8 +388,15 @@ Gfx *sparks_render(Gfx *gdl)
+ 						diff2 = group->age - type->unk12;
+ 						frac = (f32)(diff1 - diff2) / diff1;
+ 
++#ifdef TARGET_WII
++						/* Past its age frac is negative, and IDO turned a
++						 * negative number into 0xff here. */
++						colours[0].a = colours[0].a * frac > -1.0f ? (u8)(colours[0].a * frac) : 0xff;
++						colours[1].a = colours[1].a * frac > -1.0f ? (u8)(colours[1].a * frac) : 0xff;
++#else
+ 						colours[0].a *= frac;
+ 						colours[1].a *= frac;
++#endif
+ 					}
+ 
+ 					gSPColor(gdl++, osVirtualToPhysical(colours), 2);
+diff --git a/src/include/constants.h b/src/include/constants.h
+index 7b0f4d550..5366fc44e 100644
+--- a/src/include/constants.h
++++ b/src/include/constants.h
+@@ -65,7 +65,13 @@
+ #define LINEHEIGHT          (VERSION == VERSION_JPN_FINAL ? 14 : 11)
+ #define MIXCOLOUR(dialog, property) dialog->transitionfrac < 0.0f ? g_MenuColours[dialog->type].property : colour_blend(g_MenuColours[dialog->type2].property, g_MenuColours[dialog->type].property, dialog->colourweight)
+ #define MPCHR(index)        ((index) < MAX_PLAYERS ? &g_PlayerConfigsArray[index].base : &g_BotConfigsArray[(index) - MAX_PLAYERS].base)
++#ifdef TARGET_WII
++/* As IDO converts an unsigned number: as a signed one, then 2^32 added to a
++ * negative result, so those from 2^31 up are rounded twice. */
++#define RANDOMFRAC()        ({ s32 r_ = random(); f32 f_ = r_; if (r_ < 0) f_ += 4294967296.0f; f_ * (1.0f / U32_MAX); })
++#else
+ #define RANDOMFRAC()        (random() * (1.0f / U32_MAX))
++#endif
+ #define SECSTOTIME240(secs) (secs * 240)
+ #define SECSTOTIME60(secs)  (secs * 60)
+ #define PFS(device)         (device == SAVEDEVICE_GAMEPAK ? NULL : &g_Pfses[device])
 diff --git a/src/lib/audiomgr.c b/src/lib/audiomgr.c
 index 464ddb827..c8824bd3f 100644
 --- a/src/lib/audiomgr.c
@@ -260,6 +326,120 @@ index 26d74565b..fd45f621c 100644
  	s32 i;
  
  	if (g_MainChangeToStageNum < 0 && g_MainNumGfxTasks < NUM_GFXTASKS) {
+diff --git a/src/lib/modelasm_c.c b/src/lib/modelasm_c.c
+index b1ea53e68..d3952baea 100644
+--- a/src/lib/modelasm_c.c
++++ b/src/lib/modelasm_c.c
+@@ -6,6 +6,26 @@
+ #include "lib/mtx.h"
+ #include "types.h"
+ 
++#ifdef TARGET_WII
++/* The assembly adds 0x3fc90fda in cosf and two other places, one bit less than
++ * DTOR(90) (0x3fc90fdb), and rounds to the nearest whole number, halves to the
++ * even one (round.w.s). Checked against it by wii/pd/tests/check_asm_c.py. */
++#define QUARTER_TURN_LOW 1.5707962512969971f
++
++static f32 acos_f8; // what modelasm_acos_or_asin leaves in f8
++
++static inline s32 round_w(f32 x)
++{
++	union { f64 d; s32 w[2]; } u;
++
++	u.d = (f64) x + 6755399441055744.0;
++
++	return u.w[1];
++}
++#else
++#define QUARTER_TURN_LOW DTOR(90)
++#endif
++
+ struct t0slot {
+ 	u16 unk00;
+ 	u16 unk02;
+@@ -412,7 +432,15 @@ bool modelasm00018680(struct modelrenderdata *renderdata, struct model *model)
+ 					} else {
+ 						f7 = modelasm_acos_or_asin(f6);
+ 						f17 = f0;
++#ifdef TARGET_WII
++						// the assembly keeps 0.5 in f8, but the call
++						// above leaves the angle there. It only sets the
++						// quaternion's length, which math_pain4 takes out
++						// again, all but the rounding
++						f12 = f6 * acos_f8;
++#else
+ 						f12 = f6 * 0.5f;
++#endif
+ 						s1 = t1;
+ 						f0 = sinf(f12);
+ 						f3 *= f0;
+@@ -608,7 +636,7 @@ bool modelasm00018680(struct modelrenderdata *renderdata, struct model *model)
+ 				}
+ 
+ 				f1 = sinf(yrot);
+-				f0 = sinf(yrot + DTOR(90));
++				f0 = sinf(yrot + QUARTER_TURN_LOW);
+ 
+ 				f2 = -f1;
+ 
+@@ -1340,11 +1368,11 @@ static void modelasm_prepare_rot_mtx180(s32 t2, s32 t3, s32 t4)
+ 	f32 f6 = t2 * 0.000095873801910784f;
+ 
+ 	f5 = sinf(f8);
+-	f4 = sinf(f8 + DTOR(90));
++	f4 = sinf(f8 + QUARTER_TURN_LOW);
+ 	f3 = sinf(f7);
+-	f2 = sinf(f7 + DTOR(90));
++	f2 = sinf(f7 + QUARTER_TURN_LOW);
+ 	f1 = sinf(f6);
+-	f0 = sinf(f6 + DTOR(90));
++	f0 = sinf(f6 + QUARTER_TURN_LOW);
+ }
+ 
+ static void modelasm_prepare_rot_mtx360(s32 t2, s32 t3, s32 t4)
+@@ -1482,7 +1510,12 @@ static void modelasm_mtx_multiply(Mtxf *src, Mtxf *dst)
+ 		f9 = f1 * f22;
+ 		f10 = f2 * f23;
+ 
++#ifdef TARGET_WII
++		// the assembly's order, for the same rounding
++		dst->m[3][i] = (f8 + f9) + (f10 + f3);
++#else
+ 		dst->m[3][i] = f8 + f9 + f10 + f3;
++#endif
+ 	}
+ 
+ 	dst->m[0][3] = 0;
+@@ -1574,12 +1607,16 @@ static f32 modelasm_acos_or_asin(f32 f6)
+ 		t3 = 0xffff - t3;
+ 	}
+ 
++#ifdef TARGET_WII
++	acos_f8 = t3;
++#endif
++
+ 	return 0.000047937632189132f * t3;
+ }
+ 
+ f32 cosf(f32 radians)
+ {
+-	return sinf(radians + DTOR(90));
++	return sinf(radians + QUARTER_TURN_LOW);
+ }
+ 
+ f32 sinf(f32 radians)
+@@ -1616,7 +1653,11 @@ f32 sinf(f32 radians)
+ 		if (t0 < 310) {
+ 			f14 = radians * 0.31830987334251f;
+ 
++#ifdef TARGET_WII
++			t1 = round_w(f14);
++#else
+ 			t1 = (s32) (f14 > 0.0f ? f14 + 0.5f : f14 - 0.5f);
++#endif
+ 			f14 = t1;
+ 
+ 			f15 = DTOR(180);
 diff --git a/src/lib/mp3.c b/src/lib/mp3.c
 index 813adaac3..5e7beabcb 100644
 --- a/src/lib/mp3.c
@@ -314,6 +494,97 @@ index 813adaac3..5e7beabcb 100644
  
  	bcopy(bufptr, dst, len);
  
+diff --git a/src/lib/mtx_c.c b/src/lib/mtx_c.c
+index 6b96baeb9..16f53b4b9 100644
+--- a/src/lib/mtx_c.c
++++ b/src/lib/mtx_c.c
+@@ -56,10 +56,24 @@ void mtx4_mult_mtx4(Mtxf *mtx1, Mtxf *mtx2, Mtxf *dst)
+ 	f32 m33 = mtx2->m[3][3];
+ 
+ 	for (i = 0; i < 4; i++) {
++#ifdef TARGET_WII
++		// As the assembly: a column is read before it is written (dst may
++		// be mtx1)
++		f32 a = mtx1->m[0][i];
++		f32 b = mtx1->m[1][i];
++		f32 c = mtx1->m[2][i];
++		f32 d = mtx1->m[3][i];
++
++		dst->m[0][i] = a * m00 + b * m01 + c * m02 + d * m03;
++		dst->m[1][i] = a * m10 + b * m11 + c * m12 + d * m13;
++		dst->m[2][i] = a * m20 + b * m21 + c * m22 + d * m23;
++		dst->m[3][i] = a * m30 + b * m31 + c * m32 + d * m33;
++#else
+ 		dst->m[0][i] = mtx1->m[0][i] * m00 + mtx1->m[1][i] * m01 + mtx1->m[2][i] * m02 + mtx1->m[3][i] * m03;
+ 		dst->m[1][i] = mtx1->m[0][i] * m10 + mtx1->m[1][i] * m11 + mtx1->m[2][i] * m12 + mtx1->m[3][i] * m13;
+ 		dst->m[2][i] = mtx1->m[0][i] * m20 + mtx1->m[1][i] * m21 + mtx1->m[2][i] * m22 + mtx1->m[3][i] * m23;
+ 		dst->m[3][i] = mtx1->m[0][i] * m30 + mtx1->m[1][i] * m31 + mtx1->m[2][i] * m32 + mtx1->m[3][i] * m33;
++#endif
+ 	}
+ }
+ 
+@@ -123,6 +137,28 @@ void mtx00015be4(Mtxf *arg0, Mtxf *arg1, Mtxf *dst)
+ 	f32 m32 = arg1->m[3][2];
+ 	f32 m33 = arg1->m[3][3];
+ 
++#ifdef TARGET_WII
++	// As the assembly: a column is read before it is written (dst may be
++	// arg0), and the last row's terms are added in its order
++	s32 i;
++
++	for (i = 0; i < 3; i++) {
++		f32 a = arg0->m[0][i];
++		f32 b = arg0->m[1][i];
++		f32 c = arg0->m[2][i];
++		f32 d = arg0->m[3][i];
++
++		dst->m[0][i] = a * m00 + b * m01 + c * m02;
++		dst->m[1][i] = a * m10 + b * m11 + c * m12;
++		dst->m[2][i] = a * m20 + b * m21 + c * m22;
++		dst->m[3][i] = (a * m30 + b * m31) + (c * m32 + d);
++	}
++
++	dst->m[0][3] = 0;
++	dst->m[1][3] = 0;
++	dst->m[2][3] = 0;
++	dst->m[3][3] = 1;
++#else
+ 	dst->m[0][0] = arg0->m[0][0] * m00 + arg0->m[1][0] * m01 + arg0->m[2][0] * m02;
+ 	dst->m[0][1] = arg0->m[0][1] * m00 + arg0->m[1][1] * m01 + arg0->m[2][1] * m02;
+ 	dst->m[0][2] = arg0->m[0][2] * m00 + arg0->m[1][2] * m01 + arg0->m[2][2] * m02;
+@@ -142,6 +178,7 @@ void mtx00015be4(Mtxf *arg0, Mtxf *arg1, Mtxf *dst)
+ 	dst->m[3][1] = arg0->m[0][1] * m30 + arg0->m[1][1] * m31 + arg0->m[2][1] * m32 + arg0->m[3][1];
+ 	dst->m[3][2] = arg0->m[0][2] * m30 + arg0->m[1][2] * m31 + arg0->m[2][2] * m32 + arg0->m[3][2];
+ 	dst->m[3][3] = 1;
++#endif
+ }
+ 
+ void mtx3_copy(f32 src[3][3], f32 dst[3][3])
+diff --git a/src/lib/rng_c.c b/src/lib/rng_c.c
+index 8014e0251..01afed07c 100644
+--- a/src/lib/rng_c.c
++++ b/src/lib/rng_c.c
+@@ -21,10 +21,20 @@ u32 random(void)
+ /**
+  * Set the given seed as the RNG seed. Add 1 to make sure it isn't 0.
+  */
++#ifdef TARGET_WII
++/* The callers pass 32 bits, in one register: on the N64 the whole seed, with
++ * its sign; here a u64 would take that for the upper half and a leftover for
++ * the lower one. */
++void rng_set_seed(u32 seed)
++{
++	g_RngSeed = (u64)(s64)(s32)seed + 1;
++}
++#else
+ void rng_set_seed(u64 seed)
+ {
+ 	g_RngSeed = seed + 1;
+ }
++#endif
+ 
+ /**
+  * Rotate the given seed using the same algorithm as random().
 diff --git a/src/lib/sched.c b/src/lib/sched.c
 index 8a32c06c8..f3620055d 100644
 --- a/src/lib/sched.c

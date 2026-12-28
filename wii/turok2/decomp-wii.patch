@@ -233,10 +233,22 @@ index f144e515..8aee662f 100644
  /* The game mode (gEngineApp_m_Settings_mode, 13: the ambient track plays) reached from the camera
   * pool's symbol, 0x13D8 past it: one %hi for both, as in the ROM (a call in Rage Wars). */
 diff --git a/src/us/code/CCache/CCache.c b/src/us/code/CCache/CCache.c
-index 86fce14c..f92b0254 100644
+index 86fce14c..fa2e6eb2 100644
 --- a/src/us/code/CCache/CCache.c
 +++ b/src/us/code/CCache/CCache.c
-@@ -1660,7 +1660,7 @@ void **CCache__LoadPersistantIndex(s32 arg0, void **arg1, sptr arg2, void *arg3)
+@@ -1351,7 +1351,11 @@ void CCache__Flush(void) {
+     ((void (*)(s32))CCache__WaitForDisplayLists)(0);   /* the ROM passes an argument */
+     do {
+ 
++#ifdef TARGET_WII /* what it leaves in v0 is this function's result; in line, GCC may lose it */
++    } while (CCache__FreeOldestMemEntry(0, 2, 0) != 0);
++#else
+     } while (((s32 (*)(s32, s32, s32))CCache__FreeOldestMemEntryWithFlags)(0, 0, 0) != 0);   /* reads the v0 it leaves */
++#endif
+     CCache__Compact(0, 1);
+     temp_v0 = __osDisableInt();
+     temp_v1_2 = gCache_mutex_count - 1;
+@@ -1660,7 +1664,7 @@ void **CCache__LoadPersistantIndex(s32 arg0, void **arg1, sptr arg2, void *arg3)
  
  #include "m2c_macros.h"
  #include "protos/iset.h"
@@ -245,7 +257,7 @@ index 86fce14c..f92b0254 100644
  /* The N64 function is void, but returns CCache__Request's result in v0 and every caller
   * reads it (the handle of the sub-block). arg5 is the decompression callback. */
  void *CCache__LoadPersistantSubBlock(s32 arg0, sptr arg1, s32 arg2, s32 arg3, sptr arg4, sptr arg5, sptr arg6) {
-@@ -1993,7 +1993,7 @@ void CCache__FreeMemEntry(s32 unused, CMemEntry *entry) {
+@@ -1993,7 +1997,7 @@ void CCache__FreeMemEntry(s32 unused, CMemEntry *entry) {
      gCache.freeEntryCount++;
  }
  
@@ -268,10 +280,34 @@ index 3bb08711..18e6674c 100644
          return 0;
  #else
 diff --git a/src/us/code/CEngineApp/CEngineApp_engine.c b/src/us/code/CEngineApp/CEngineApp_engine.c
-index 3c4d85dc..c8721bf6 100644
+index 3c4d85dc..fc724bfb 100644
 --- a/src/us/code/CEngineApp/CEngineApp_engine.c
 +++ b/src/us/code/CEngineApp/CEngineApp_engine.c
-@@ -1293,7 +1293,7 @@ void mainproc(void) {
+@@ -999,6 +999,9 @@ void CEngineApp__UpdatePlayTime(CEngineApp *arg0);
+ extern s32 Cinema_GetScriptId(void);
+ extern void Cinema_StopAtEnd(void);
+ extern s32 Cinema_IsFinished(void);
++#ifdef TARGET_WII
++extern volatile int n64rt_opt_smooth_split; /* the runtime's settings */
++#endif
+ /* Retraces per frame: the mean of the last four frames without the slowest, at least `min`. */
+ #define SLOWEST ({ u32 _m = a; if (_m < d) _m = d; if (_m < c) _m = c; if (_m < b) _m = b; _m; })
+ #define MEAN ((sum - ({ u32 _t = SLOWEST; _t - 2; })) / 3)
+@@ -1038,7 +1041,13 @@ void CEngineApp__Update(CEngineApp *level) {
+         break;
+     default:
+         gNextTicks = frameRetraces(2);
++#ifdef TARGET_WII
++        /* Wii option: three and four players at 30 frames a second, as one
++           and two (the N64 held them at 20). */
++        if ((u32) gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_nCount >= 3 && !n64rt_opt_smooth_split) {
++#else
+         if ((u32) gEngineApp_m_Game_m_PlayerList_m_ActiveList_m_nCount >= 3) {
++#endif
+             gNextTicks = frameRetraces(3);
+         }
+         if (Cinema_PathPlaying() != 0) {
+@@ -1293,7 +1302,7 @@ void mainproc(void) {
  #define APP_AUTOMAP T2_OFFSETOF(CEngineApp, m_Game.m_Automap)
  
  void CEngineApp__NewGame(sptr arg0, s32 arg1, s32 arg2) {
@@ -347,7 +383,7 @@ index a8e1f0d0..0dbd84c0 100644
  #define Actors_GetLightVolumeFalloff_f3 Actors_GetLightVolumeFalloff
  #else
 diff --git a/src/us/code/CParticle/CParticle.c b/src/us/code/CParticle/CParticle.c
-index 45bb4029..6d197c25 100644
+index 45bb4029..b9eb4c63 100644
 --- a/src/us/code/CParticle/CParticle.c
 +++ b/src/us/code/CParticle/CParticle.c
 @@ -9,7 +9,7 @@
@@ -359,6 +395,15 @@ index 45bb4029..6d197c25 100644
  void CMtxF__SetRotateZ_i(void *m, s32 angle);
  #else
  void CMtxF__SetRotateZ_i(void *m, s32 angle) __asm__("CMtxF__SetRotateZ");
+@@ -3593,7 +3593,7 @@ s32 CParticleSystem__Spawn(void *sys, void *source, void *owner, s32 *refCount,
+                     }
+                     effect->flags |= 0x1000000;
+                 }
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+                 /* type is the impact's m_ImpactEventType[4] (the extra effect), 0xFFFF (none) for
+                  * most effects; CParticle__HandleImpactEvent checks for 0xFFFF, this does not. The N64
+                  * then reads 0x7FFF8 bytes past the 34-entry table, RAM 0x8012D07C: 0x00C800FF in
 @@ -4182,7 +4182,7 @@ struct B19Obj {
  
  void *DLight_Spawn(void *, s32);
@@ -400,9 +445,36 @@ index a08771e7..44a51f75 100644
  #else
      arg0->m_nCurrentPointIndex = CScene__FindNearestPathPoint(&gScene);
 diff --git a/src/us/code/CPlayer/CPlayer.c b/src/us/code/CPlayer/CPlayer.c
-index da86d095..43664fa0 100644
+index da86d095..afcf6004 100644
 --- a/src/us/code/CPlayer/CPlayer.c
 +++ b/src/us/code/CPlayer/CPlayer.c
+@@ -3309,7 +3309,7 @@ void CBarrel__Fill(CBarrel *menu, s32 rows, s32 *owned, s32 perRow, CPlayer *pla
+ 
+     menu->m_nCount = 0;
+     for (i = 0; i < perRow * rows; i++) {
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+         /* soak S9b: the slot layout loop overruns the same way (2 rows of 24: 48 slots; the
+          * 37th..48th wrote angles and scales over the player's HUD overlays) */
+         if (i >= (s32) (sizeof(menu->m_Items) / sizeof(menu->m_Items[0]))) {
+@@ -3323,7 +3323,7 @@ void CBarrel__Fill(CBarrel *menu, s32 rows, s32 *owned, s32 perRow, CPlayer *pla
+     n = 0;
+     for (i = 0; i < rows; i++) {
+         for (w = 0; w < 35; w++) {
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+             /* soak S9: rows * count slots can pass the 36 of m_Items (CBarrel__Open picks 2 rows for
+              * up to 26 weapons: 19+ weapons in the strip wheel, e.g. T2_GIVE_WEAPONS): the slots past
+              * 36 overran the CBarrel into the player, and the items[36] of CBarrel__DrawRing (stack) */
+@@ -5488,7 +5488,7 @@ f32 GameObject_GetHeightAboveRegionBottom(CGameObjectInstance *body);
+ 
+ static __inline__ s32 try_jump_250EC0(CPlayer *player, CGameObjectInstance *body) {
+     if (player->m_SniperMode == 0 && !(11.25f < player->m_TimeOffGround) && !(body->m_AI.m_dwFlags & 0x6000)
+-#ifdef TARGET_PORT /* soak S8: a body with no intelligence (climbing after a debug warp) read NULL: no jump */
++#if defined(TARGET_PORT) || defined(TARGET_WII) /* soak S8: a body with no intelligence (climbing after a debug warp) read NULL: no jump */
+         && body->header.m_pIntelligence != NULL
+ #endif
+         && (body->header.m_pIntelligence->m_dwTypeFlags & 2) && (player->m_ContState.m_dwButtonsSingle & 0x10)) {
 @@ -8695,7 +8695,12 @@ s32 GameObject_GetFrameDelta(sptr, sptr);
  #define Sound__Play Sound__Play_i3
  #endif
@@ -417,7 +489,7 @@ index da86d095..43664fa0 100644
  void CVector3__Add(CVector3 *, CVector3 *, CVector3 *);
  
 diff --git a/src/us/code/CScene/CScene.c b/src/us/code/CScene/CScene.c
-index 796ce279..28b65971 100644
+index 796ce279..cd17641d 100644
 --- a/src/us/code/CScene/CScene.c
 +++ b/src/us/code/CScene/CScene.c
 @@ -273,7 +273,7 @@ VM_TEXT void MatrixHeap_Construct(MtxPool *arg0, MtxBlock *arg1, s32 arg2) {
@@ -459,6 +531,15 @@ index 796ce279..28b65971 100644
              if (Actors_GetLightVolumeFalloff(o, t0.x, t0.y, t0.z, &g, &wb[k]) != 0) {
  #else
              if (Actors_GetLightVolumeFalloff(o, t0, &g, &wb[k]) != 0) {
+@@ -3171,7 +3175,7 @@ void CScene__ComputeLights(B19bLObj **ents, s32 n, f32 *pos, u8 *out) {
+         do {
+             o = ents[k];
+             pw = &wp[k];
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+             /* dirs[k]: the ROM reaches it as w + 128 because its frame puts dirs right after w;
+              * a host frame need not (macOS arm64 read other stack words there, so the actors'
+              * light colours changed with unrelated code, e.g. T2_ACTOR_LOG) */
 @@ -3702,12 +3706,12 @@ void CScene__Blast(CScene *world, CVector3 *target) {
      }
  }
@@ -501,7 +582,7 @@ index 3cf52ca2..e6d0908c 100644
  #endif
  
 diff --git a/src/us/code/EnemyAI/EnemyAI.c b/src/us/code/EnemyAI/EnemyAI.c
-index 23d94c6a..c2a4fbfc 100644
+index 23d94c6a..5d653add 100644
 --- a/src/us/code/EnemyAI/EnemyAI.c
 +++ b/src/us/code/EnemyAI/EnemyAI.c
 @@ -220,7 +220,7 @@ struct Object {
@@ -513,6 +594,28 @@ index 23d94c6a..c2a4fbfc 100644
  #define AI_SetTargetOverride AI_SetTargetOverride_f
  #endif
  
+@@ -2105,7 +2105,7 @@ void EnemyMode_InteractiveIdle_Update(CGameObjectInstance *obj, CAI *ai) {
+  * interior symbols gEnemyAlertPoint_y/_z (a struct argument shares one base register and does
+  * not match), so the N64 build calls AI_AngleToPoint as taking three floats, which on MIPS go in
+  * the same registers. */
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+ #define AlertPointAngle(self) AI_AngleToPoint(self, gEnemyAlertPoint)
+ #else
+ #define AlertPointAngle(self) \
+diff --git a/src/us/code/GameObject/GameObject.c b/src/us/code/GameObject/GameObject.c
+index 4617e70e..f34d3978 100644
+--- a/src/us/code/GameObject/GameObject.c
++++ b/src/us/code/GameObject/GameObject.c
+@@ -15,7 +15,7 @@ s32 GameObject_IsSolid(CGameObjectInstance *actor) {
+     u32 flags;
+     u32 mask;
+ 
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+     /* Port guard (STABILITY.md S17): T2_WARP_TO=3999 drops the player into the ending (engine
+      * mode 16) with no body intelligence: not solid (as S8: no ladder jump without one). */
+     if (actor->header.m_pIntelligence == NULL) {
 diff --git a/src/us/code/ImpactEvent/ImpactEvent.c b/src/us/code/ImpactEvent/ImpactEvent.c
 index a5ab95d0..98ede5fe 100644
 --- a/src/us/code/ImpactEvent/ImpactEvent.c
@@ -844,10 +947,49 @@ index 2c2cf274..dc61d0f5 100644
  #endif
  
 diff --git a/src/us/vm1/MenuItem/func_00413230.c b/src/us/vm1/MenuItem/func_00413230.c
-index a240045e..7140fc3a 100644
+index a240045e..3e569cb5 100644
 --- a/src/us/vm1/MenuItem/func_00413230.c
 +++ b/src/us/vm1/MenuItem/func_00413230.c
-@@ -1924,7 +1924,12 @@ void Menu_Close(Menu *arg0) {
+@@ -895,12 +895,12 @@ void Menu_Construct(Menu *p, void *a1, MenuDesc *t, s32 a3, struct CPlayer *a4,
+ void Menu_MoveCursor(Menu *menu, u8 dir) {
+     MenuItem *entry;
+     s32 old;
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+     s32 guard = 0;
+ #endif
+     entry = &menu->items[menu->cursor];
+     do {
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+         /* Port guard (STABILITY.md S15): with the cursor on an item that is no longer selectable
+          * (the save portal's "health" once taken) and a link of 0 in that direction, the loop
+          * never moves and the game thread spins forever. Stop after a full turn. */
+@@ -1856,7 +1856,11 @@ void *MenuItem_GetTextStyle(MenuItem *arg0) {
+ /* A type-5 item's value, as a float (MenuItem_GetValue). */
+ f32 MenuItem_GetBindingValue(MenuItem *arg0) {
+  MenuBinding *v = arg0->binding;
++#ifdef TARGET_WII
++ void *p = v->storage(arg0); /* the original left the item in a0 */
++#else
+  void *p = v->storage();
++#endif
+  switch(v->type) {
+  default: return 0.0f;
+  case 0: return *(f32 *)p;
+@@ -1879,7 +1883,11 @@ void MenuItem_SetBindingValue(MenuItem *item,float value) {
+  MenuBinding *binding;
+  unsigned int *word;
+  binding=item->binding;
++#ifdef TARGET_WII
++ storage=binding->storage(item); /* the original left the item in a0 */
++#else
+  storage=binding->storage();
++#endif
+  switch(binding->type) {
+  case 0:*(float *)storage=value;return;
+  case 3:*(signed char *)storage=(int)value;return;
+@@ -1924,7 +1932,12 @@ void Menu_Close(Menu *arg0) {
  
      temp_v0 = arg0->desc->close;
      if (temp_v0 != NULL) {
@@ -860,6 +1002,19 @@ index a240045e..7140fc3a 100644
      }
      temp_v0_2 = arg0->controller;
      temp_v0_2->buttons = 0;
+diff --git a/src/us/vm1/MpMenu/MpMenu.c b/src/us/vm1/MpMenu/MpMenu.c
+index 5c748bad..8385108f 100644
+--- a/src/us/vm1/MpMenu/MpMenu.c
++++ b/src/us/vm1/MpMenu/MpMenu.c
+@@ -594,7 +594,7 @@ s32 RumbleMenu_Play(s32 arg0, void *arg1) {
+     Controller_UnwatchPak((sptr) menu->controller->port);
+     Controller_ResetRumble(menu->controller);
+     Controller_SetRumbleOption(menu->controller, 1);
+-#ifdef TARGET_PORT
++#if defined(TARGET_PORT) || defined(TARGET_WII)
+     if (menu->player != NULL)
+ #endif
+         menu->player->m_bEnteringDeathmatch = 0;
 diff --git a/src/us/vm1/Primagen/Primagen.c b/src/us/vm1/Primagen/Primagen.c
 index f6b4384c..afb3b9cb 100644
 --- a/src/us/vm1/Primagen/Primagen.c

@@ -130,7 +130,7 @@ index 78fce6a7..8551dc29 100644
  /**
   * Uses GCC specific code to get the current stack pointer.
 diff --git a/src/hasm/collision.c b/src/hasm/collision.c
-index 76171d9a..767ed338 100644
+index 76171d9a..b72feb43 100644
 --- a/src/hasm/collision.c
 +++ b/src/hasm/collision.c
 @@ -28,7 +28,12 @@ extern s32 gNumCollisionCandidates;
@@ -146,7 +146,36 @@ index 76171d9a..767ed338 100644
      s32 minX, maxX, minZ, maxZ;
      s32 counter;
      LevelModelSegment *segments[10];
-@@ -176,6 +181,9 @@ void generate_collision_candidates(s32 numPoints, Vec3f *origins, Vec3f *targets
+@@ -137,10 +142,18 @@ void generate_collision_candidates(s32 numPoints, Vec3f *origins, Vec3f *targets
+                 continue;
+             }
+ 
++#ifdef TARGET_WII
++            // The assembly: a batch with no texture is solid, with surface type 0
++            if (seg->batches[batchIndex].textureIndex == 255) {
++                surface = 0;
++                goto triangles;
++            }
++#else
+             // Skip batches with no texture, since the surface type is stored in the texture data
+             if (seg->batches[batchIndex].textureIndex == 255) {
+                 continue;
+             }
++#endif
+ 
+             // Skip surfaces that are non-solid or selectively passable depending on the vehicle type:
+             // - SURFACE_WATER_CALM is passable by all objects (treated like water surface).
+@@ -152,6 +165,9 @@ void generate_collision_candidates(s32 numPoints, Vec3f *origins, Vec3f *targets
+                 continue;
+             }
+ 
++#ifdef TARGET_WII
++        triangles:
++#endif
+             // Iterate over triangles in the batch and add eligible ones based on grid mask intersection
+             for (triIndex = seg->batches[batchIndex].facesOffset; triIndex < seg->batches[batchIndex + 1].facesOffset;
+                  triIndex++) {
+@@ -176,6 +192,9 @@ void generate_collision_candidates(s32 numPoints, Vec3f *origins, Vec3f *targets
  
  out:
      gNumCollisionCandidates = j;
@@ -156,8 +185,20 @@ index 76171d9a..767ed338 100644
  }
  #else
  GLOBAL_ASM("asm/collision/generate_collision_candidates.s")
+@@ -258,7 +277,11 @@ s32 compute_grid_overlap_mask(LevelModelSegmentBoundingBox *bbox, s32 x1, s32 z1
+     cell_z = bbox_z1;
+ 
+     for (i = 0; i < 8; i++) {
++#ifdef TARGET_WII /* the assembly: the row's own edge */
++        if (cell_z + cell_height >= z1 && z2 >= cell_z) {
++#else
+         if (cell_z + cell_height >= z1 && z2 >= bbox_z1) {
++#endif
+             mask |= v1;
+         }
+ 
 diff --git a/src/hasm/math_util.c b/src/hasm/math_util.c
-index 6b0b1992..a910083f 100644
+index 6b0b1992..5d52a3ee 100644
 --- a/src/hasm/math_util.c
 +++ b/src/hasm/math_util.c
 @@ -1,3 +1,6 @@
@@ -167,7 +208,31 @@ index 6b0b1992..a910083f 100644
  #include "math_util.h"
  
  #include "game.h"
-@@ -645,9 +648,16 @@ void vec3f_rotate_py(Vec3s *rotation, Vec3f *vec) {
+@@ -187,6 +190,23 @@ GLOBAL_ASM("asm/math_util/mtxf_mul.s")
+  * Converts a floating-point 4×4 matrix to a Mtx fixed-point matrix.
+  * Official name: mathMtxF2L
+  */
++#ifdef TARGET_WII
++/* cvt.w.s: the nearest whole number, halves to the even one. */
++static inline s32 round_w(f32 x) {
++    union {
++        f64 d;
++        s32 w[2];
++    } u;
++#ifdef __PPC__
++    __asm__("fctiw %0,%1" : "=d"(u.d) : "f"(x));
++#else
++    u.d = (f64) x + 6755399441055744.0;
++#endif
++    return u.w[1];
++}
++#undef FTOFIX32
++#define FTOFIX32(x) round_w((x) * 65536.0f)
++#endif
+ void mtxf_to_mtx(MtxF *mf, Mtx *m) {
+     s32 i, j;
+     s32 e1, e2;
+@@ -645,9 +665,16 @@ void vec3f_rotate_py(Vec3s *rotation, Vec3f *vec) {
  
      z = vec->z;
  
@@ -184,7 +249,7 @@ index 6b0b1992..a910083f 100644
  }
  #else
  GLOBAL_ASM("asm/math_util/vec3f_rotate_py.s")
-@@ -732,6 +742,44 @@ GLOBAL_ASM("asm/math_util/mtxf_from_scale.s")
+@@ -732,6 +759,44 @@ GLOBAL_ASM("asm/math_util/mtxf_from_scale.s")
  #endif
  
  #ifdef NON_MATCHING
@@ -229,7 +294,7 @@ index 6b0b1992..a910083f 100644
  // Blatantly stolen from SM64 :)
  static u16 atan2_lookup(f32 y, f32 x) {
      u16 ret;
-@@ -785,12 +833,17 @@ s32 atan2s(s32 xDelta, s32 zDelta) {
+@@ -785,12 +850,17 @@ s32 atan2s(s32 xDelta, s32 zDelta) {
      }
      return ret;
  }
@@ -247,6 +312,19 @@ index 6b0b1992..a910083f 100644
      return atan2s((s32) (y * 255.0f), (s32) (x * 255.0f));
  }
  #else
+@@ -888,7 +958,12 @@ f32 area_triangle_2d(f32 x0, f32 z0, f32 x1, f32 z1, f32 x2, f32 z2) {
+     f32 d1 = sqrtf((dx1 * dx1) + (dz1 * dz1)); // Distance between points 1 & 2
+     f32 d2 = sqrtf((dx2 * dx2) + (dz2 * dz2)); // Distance between points 2 & 0
+     f32 m = 0.5f * (d0 + d1 + d2);             // Half the sum of the distances?
++#ifdef TARGET_WII
++    /* in the assembly's order, for the same rounding */
++    f32 result = ((m - d0) * m) * ((m - d1) * (m - d2));
++#else
+     f32 result = m * (m - d0) * (m - d1) * (m - d2);
++#endif
+     if (result < 0.0f) {
+         result = 0.0f;
+     }
 diff --git a/src/main.c b/src/main.c
 index 2e4e49f9..553e52df 100644
 --- a/src/main.c
@@ -265,6 +343,44 @@ index 2e4e49f9..553e52df 100644
      bzero(&gMainMemoryPool, RAM_END - (s32) (&main_BSS_START));
  #endif
      osCreateThread(&gThread1, 1, &thread1_main, 0, &gThread1Stack[STACKSIZE(STACK_IDLE)], OS_PRIORITY_IDLE);
+diff --git a/src/menu.c b/src/menu.c
+index 589e9912..b8c4bb22 100644
+--- a/src/menu.c
++++ b/src/menu.c
+@@ -12464,7 +12464,11 @@ void ghostmenu_generate(void) {
+     u8 *mainTrackIds;
+     s32 i;
+     s32 j;
++#ifdef TARGET_WII
++    u16 validIDs[6]; /* a Controller Pak holds six ghosts; behind the N64's four was unused stack */
++#else
+     u16 validIDs[4];
++#endif
+     u16 swap;
+     u16 swapByte;
+     UNUSED s32 pad;
+diff --git a/src/tracks.c b/src/tracks.c
+index 3c00d650..d7dbafb7 100644
+--- a/src/tracks.c
++++ b/src/tracks.c
+@@ -3874,9 +3874,17 @@ void func_8002F440(void) {
+     Triangle *tri;
+     Vertex *vert;
+     s32 alpha;
++#ifdef TARGET_WII
++    /* Up to eight corners (unk2 below): the N64's compiler had left unused
++       stack behind both arrays, here the seventh of one is the other's first. */
++    s16 sp90[8];
++    s32 var_s2;
++    s16 sp80[8];
++#else
+     s16 sp90[6];
+     s32 var_s2;
+     s16 sp80[6];
++#endif
+     f32 temp_f18;
+     f32 yRotCos;
+     f32 yRotSin;
 diff --git a/src/waves.c b/src/waves.c
 index 89762c00..0f87c48f 100644
 --- a/src/waves.c

@@ -1,0 +1,142 @@
+# covers: the multiplayer arenas, alone: warps 9001 9002 9003 9004 9005 9006 9007 9008 9009 9010 one after another (written by gen_tour.py)
+pak
+refclock
+poke 3 8011ad40 0
+poke 50 8011ac80 41280000
+poke 1500 gEngineApp_m_Settings_unlockedCheats 07ff0000
+press 1600 4 START
+press 1660 4 DD
+press 1680 4 DD
+press 1700 4 A
+press 1760 4 DU
+press 1780 4 A
+# 9001
+poke 2150 gScene_m_WarpTime 0
+poke 2150 gScene_m_WarpFade 1
+poke 2150 gScene_m_WarpID 2329
+poke 2150 gScene_m_WarpState 1
+shot 2260
+press 2265 30 CR
+shot 2300
+press 2305 50 CU
+shot 2340
+press 2365 6 Z
+shot 2370
+shot 2400
+# 9002
+poke 2410 gScene_m_WarpTime 0
+poke 2410 gScene_m_WarpFade 1
+poke 2410 gScene_m_WarpID 232a
+poke 2410 gScene_m_WarpState 1
+shot 2520
+press 2525 30 CR
+shot 2560
+press 2565 50 CU
+shot 2600
+press 2625 6 Z
+shot 2630
+shot 2660
+# 9003
+poke 2670 gScene_m_WarpTime 0
+poke 2670 gScene_m_WarpFade 1
+poke 2670 gScene_m_WarpID 232b
+poke 2670 gScene_m_WarpState 1
+shot 2780
+press 2785 30 CR
+shot 2820
+press 2825 50 CU
+shot 2860
+press 2885 6 Z
+shot 2890
+shot 2920
+# 9004
+poke 2930 gScene_m_WarpTime 0
+poke 2930 gScene_m_WarpFade 1
+poke 2930 gScene_m_WarpID 232c
+poke 2930 gScene_m_WarpState 1
+shot 3040
+press 3045 30 CR
+shot 3080
+press 3085 50 CU
+shot 3120
+press 3145 6 Z
+shot 3150
+shot 3180
+# 9005
+poke 3190 gScene_m_WarpTime 0
+poke 3190 gScene_m_WarpFade 1
+poke 3190 gScene_m_WarpID 232d
+poke 3190 gScene_m_WarpState 1
+shot 3300
+press 3305 30 CR
+shot 3340
+press 3345 50 CU
+shot 3380
+press 3405 6 Z
+shot 3410
+shot 3440
+# 9006
+poke 3450 gScene_m_WarpTime 0
+poke 3450 gScene_m_WarpFade 1
+poke 3450 gScene_m_WarpID 232e
+poke 3450 gScene_m_WarpState 1
+shot 3560
+press 3565 30 CR
+shot 3600
+press 3605 50 CU
+shot 3640
+press 3665 6 Z
+shot 3670
+shot 3700
+# 9007
+poke 3710 gScene_m_WarpTime 0
+poke 3710 gScene_m_WarpFade 1
+poke 3710 gScene_m_WarpID 232f
+poke 3710 gScene_m_WarpState 1
+shot 3820
+press 3825 30 CR
+shot 3860
+press 3865 50 CU
+shot 3900
+press 3925 6 Z
+shot 3930
+shot 3960
+# 9008
+poke 3970 gScene_m_WarpTime 0
+poke 3970 gScene_m_WarpFade 1
+poke 3970 gScene_m_WarpID 2330
+poke 3970 gScene_m_WarpState 1
+shot 4080
+press 4085 30 CR
+shot 4120
+press 4125 50 CU
+shot 4160
+press 4185 6 Z
+shot 4190
+shot 4220
+# 9009
+poke 4230 gScene_m_WarpTime 0
+poke 4230 gScene_m_WarpFade 1
+poke 4230 gScene_m_WarpID 2331
+poke 4230 gScene_m_WarpState 1
+shot 4340
+press 4345 30 CR
+shot 4380
+press 4385 50 CU
+shot 4420
+press 4445 6 Z
+shot 4450
+shot 4480
+# 9010
+poke 4490 gScene_m_WarpTime 0
+poke 4490 gScene_m_WarpFade 1
+poke 4490 gScene_m_WarpID 2332
+poke 4490 gScene_m_WarpState 1
+shot 4600
+press 4605 30 CR
+shot 4640
+press 4645 50 CU
+shot 4680
+press 4705 6 Z
+shot 4710
+shot 4740

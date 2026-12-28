@@ -39,6 +39,11 @@
 # wii/out/<game>-sw/ (<game>-strict-sw/ with N64RT_STRICT=1). GPU_SLOWDOWN
 # (default 25) scales the time allowed.
 #
+# N64RT_FPS60=1: the port with the 60 fps setting (in-between pictures); no
+# original. Each screenshot is four pictures (settings line fps=60-check,
+# wii/n64rt/gfx_gx.c), judged by tools/fps60check.py: inbetween.txt and
+# inbetween.png per test. Results go to wii/out/<game>-fps60/.
+#
 # AUDIO=1: keep the port's sound (Dolphin's dump, port/port-audio.wav) and
 # compare it with the original's (ref/ref-audio.wav, recorded whenever the
 # reference runs; an older reference run may have lost it: delete
@@ -48,6 +53,13 @@
 # N64RT_HW_LOG=<folder>: no Dolphin; the port's side is the log a real Wii
 # wrote (wii/tools/hw-test.sh), <folder>/<test>.log. Results go to
 # wii/out/<game>-wii/.
+#
+# N64RT_ELF=<program.elf>: run that build of the port instead of building one;
+# results in wii/out/<game>-<its name without "<game>-">/ (number_check.sh).
+# N64RT_LANE=<n> (2, 3...): in a Dolphin profile of its own (wii/out/lane<n>/,
+# made here with the games it runs), so that tests of different games can run
+# at the same time; each lane under its own lock. Two lanes at most on four
+# cores, and not for the same game (they would share its report.md).
 set -uo pipefail
 
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -59,18 +71,37 @@ gdir="$wii/$game"
 [ -f "$gdir/game.conf" ] || { echo "no $gdir/game.conf"; exit 2; }
 conf() { sed -n "s/^$1=//p" "$gdir/game.conf" | head -1; }
 py="$root/.venv/bin/python"
-rom="$wii/dolphin-user/Load/WiiSDSync/n64wii/$game/$game.z64"
+user="$wii/dolphin-user"
+shots="$wii/shots"
+if [ -n "${N64RT_LANE:-}" ] && [ -z "${N64RT_HW_LOG:-}" ]; then
+    main="$user"
+    user="$wii/out/lane$N64RT_LANE/dolphin"
+    shots="$wii/out/lane$N64RT_LANE/shots"
+    if [ ! -f "$user/Load/WiiSDSync/n64wii/$game/$game.z64" ]; then
+        mkdir -p "$user/Load/WiiSDSync/n64wii/$game" "$shots"
+        [ -d "$user/Config" ] || cp -r "$main/Config" "$main/GC" "$main/Wii" "$user/"
+        cp "$main/Load/WiiSDSync/n64wii/$game/$game.z64" "$user/Load/WiiSDSync/n64wii/$game/" 2>/dev/null
+    fi
+fi
+rom="$user/Load/WiiSDSync/n64wii/$game/$game.z64"
 [ -f "$rom" ] || { echo "put your ROM at $rom (the test SD card) first"; exit 2; }
 
 # The test SD card is the runner's own. Full-width picture, so the screenshots
 # line up with the original's whatever TV shape Dolphin reports.
-printf 'aspect=stretch\n' >"$wii/dolphin-user/Load/WiiSDSync/n64wii/$game/settings.txt"
+printf 'aspect=stretch\n' >"$user/Load/WiiSDSync/n64wii/$game/settings.txt"
+
+# N64RT_240P=1: with the 240p setting (results in wii/out/<game>-240p/).
+[ "${N64RT_240P:-0}" = 1 ] && printf 'video=240p\n' >>"$user/Load/WiiSDSync/n64wii/$game/settings.txt"
+# N64RT_FPS60=1: with in-between pictures (wii/out/<game>-fps60/).
+[ "${N64RT_FPS60:-0}" = 1 ] && printf 'fps=60-check\n' >>"$user/Load/WiiSDSync/n64wii/$game/settings.txt"
 
 # shellcheck disable=SC1091
 source "$root/toolchain/env.sh"
 elf="$gdir/$(conf test_elf)"
 # A Wii run's log is compared with the program it ran: no rebuild.
-if [ -z "${N64RT_HW_LOG:-}" ] || [ ! -f "$elf" ]; then
+if [ -n "${N64RT_ELF:-}" ]; then
+    elf="$N64RT_ELF"
+elif [ -z "${N64RT_HW_LOG:-}" ] || [ ! -f "$elf" ]; then
     echo "== building the test program"
     make -C "$gdir" SHOTS=1 -j"$(nproc)" >"$wii/out-build-$game.log" 2>&1 || { tail -20 "$wii/out-build-$game.log"; exit 2; }
     rm -f "$wii/out-build-$game.log"
@@ -87,7 +118,10 @@ out="$wii/out/$game"
 [ "${N64RT_STRICT:-0}" = 1 ] && out="$wii/out/$game-strict"
 [ "${N64RT_GPU:-}" = sw ] && out="$out-sw"
 [ "${N64RT_FF:-0}" = 1 ] && out="$out-ff"
+[ "${N64RT_240P:-0}" = 1 ] && out="$out-240p"
+[ "${N64RT_FPS60:-0}" = 1 ] && out="$out-fps60"
 [ -n "${N64RT_HW_LOG:-}" ] && out="$wii/out/$game-wii"
+[ -n "${N64RT_ELF:-}" ] && out="$out-$(basename "$N64RT_ELF" .elf | sed "s/^$game-//")"
 # REF_GFX=angrylion: the original drawn by angrylion-rdp-plus, as the N64's
 # RDP draws (run-reference.sh); results in wii/out/<game>-angrylion/. A game
 # whose game.conf says ref_gfx=angrylion always uses it (in wii/out/<game>/).
@@ -182,10 +216,10 @@ PY
 
 failed=0
 for t in "${tests[@]}"; do
-    script="$gdir/tests/$t.txt"
-    [ -f "$script" ] || { echo "no test $script"; failed=1; continue; }
+    script="$("$here/test_script.sh" "$game" "$t")" || { failed=1; continue; }
     covers="$(sed -n 's/^# *covers: *//p' "$script" | head -1)"
     portonly=0; grep -q '^# *port-only' "$script" && portonly=1
+    [ "${N64RT_FPS60:-0}" = 1 ] && portonly=1
     last="$(awk '$1=="shot"{print $2}' "$script" | sort -n | tail -1)"
     want="$(awk '$1=="shot"{print $2}' "$script" | sort -un | wc -l)"
     t_out="$out/$t"
@@ -241,14 +275,14 @@ for t in "${tests[@]}"; do
     # The port.
     # (Not for a Wii run's log: that leaves Dolphin's script and shots alone,
     # as a Dolphin run may be using them.)
-    sdgame="$wii/dolphin-user/Load/WiiSDSync/n64wii/$game"
+    sdgame="$user/Load/WiiSDSync/n64wii/$game"
     [ -n "$pakfrom" ] && [ -z "${N64RT_HW_LOG:-}" ] && cp "$src/port/pak.mpk" "$sdgame/$(cat "$src/port/pak.name")"
     [ -n "${N64RT_HW_LOG:-}" ] || { resolve_pokes "$script" "$symtab_port" | sed 's/^pak from .*/pak keep/'; printf '%s' "$watch_lines"
       if [ "${N64RT_FF:-0}" = 1 ] && [ "$(conf fastforward)" != no ]; then
           f="$(awk -v m="${FF_MARGIN:-60}" -f "$here/ff_frame.awk" "$script")"
           [ -n "$f" ] && echo "fastforward $f$({ [ "${FF_DRAW:-0}" = 1 ] || [ "$(conf fastforward)" = draw ]; } && echo " draw")"
-      fi; } >"$wii/dolphin-user/Load/WiiSDSync/n64wii/$game/test.txt"
-    [ -n "${N64RT_HW_LOG:-}" ] || rm -f "$wii"/shots/frame-*.png
+      fi; } >"$user/Load/WiiSDSync/n64wii/$game/test.txt"
+    [ -n "${N64RT_HW_LOG:-}" ] || rm -f "$shots"/frame-*.png
     rm -f "$t_out"/port/frame-*.png
     secs="$(awk -v b="$(conf boot_secs)" -v f="$(conf secs_per_frame)" -v n="$last" -v k="$(( $([ "${N64RT_STRICT:-0}" = 1 ] && echo "${STRICT_SLOWDOWN:-4}" || echo 1) * $([ "${N64RT_GPU:-}" = sw ] && echo "${GPU_SLOWDOWN:-25}" || echo 1) ))" 'BEGIN{printf "%d", k * (b + 1.5 * f * n)}')"
     if [ -n "${N64RT_HW_LOG:-}" ]; then
@@ -261,12 +295,21 @@ for t in "${tests[@]}"; do
             : >"$t_out/port/run.log"
         fi
     else
-        N64RT_STOP_AFTER_SHOT="$last" "$wii/run-headless.sh" "$elf" "$secs" >/dev/null 2>&1
-        mv "$wii"/shots/frame-*.png "$t_out/port/" 2>/dev/null
-        cp "$wii/dolphin-user/run.log" "$t_out/port/run.log"
+        # Again (twice at most) when the PC's own graphics chip hung: all
+        # pictures after that are black, whatever the port draws.
+        for again in 1 2 3; do
+            N64RT_STOP_AFTER_SHOT="$last" "$wii/run-headless.sh" "$elf" "$secs" >/dev/null 2>&1
+            grep -aqm1 VK_ERROR_DEVICE_LOST "$user/run.log" || break
+            [ $again = 3 ] && break
+            echo "   the PC's graphics chip hung (VK_ERROR_DEVICE_LOST): running $t again"
+            rm -f "$shots"/frame-*.png
+            [ -z "$pakfrom" ] || cp "$src/port/pak.mpk" "$sdgame/$(cat "$src/port/pak.name")"
+        done
+        mv "$shots"/frame-*.png "$t_out/port/" 2>/dev/null
+        cp "$user/run.log" "$t_out/port/run.log"
         [ -z "$pakfrom" ] || rm -f "$sdgame/$(cat "$src/port/pak.name")"
         if [ "${AUDIO:-0}" = 1 ]; then
-            dump="$(ls -t "$wii"/dolphin-user/Dump/Audio/*dspdump.wav 2>/dev/null | head -1)"
+            dump="$(ls -t "$user"/Dump/Audio/*dspdump.wav 2>/dev/null | head -1)"
             [ -n "$dump" ] && cp "$dump" "$t_out/port/port-audio.wav"
         fi
     fi
@@ -306,6 +349,10 @@ PY
         fi
     fi
     diffs="-"; split="-"
+    if [ "${N64RT_FPS60:-0}" = 1 ]; then
+        "$py" "$here/fps60check.py" "$t_out/port" "$t_out/inbetween.png" "$script" >"$t_out/inbetween.txt" 2>&1
+        diffs="$(tail -1 "$t_out/inbetween.txt")"
+    fi
     if [ $portonly = 0 ]; then
         if "$py" "$wii/reference/compare.py" "$t_out/port" "$t_out/ref" "$t_out/compare.png" 3 >"$t_out/compare.txt" 2>&1; then
             diffs="$(awk '/^frame/{print $4}' "$t_out/compare.txt" | sort -n | awk '{a[NR]=$1} END{if (NR) printf "%.1f / %.1f", a[int((NR+1)/2)], a[NR]}')"
@@ -317,6 +364,17 @@ PY
 
     result=PASS
     if [ "$got" -lt "$want" ] || [ "$log" != clean ]; then result=FAIL; failed=1; fi
+    # "# same at the end: <address>" in the script: the last value its "peek"
+    # lines read there must be the original's.
+    same="$(sed -n 's/^# same at the end: *\([0-9a-f]\{8\}\).*/\1/p' "$script" | head -1)"
+    if [ -n "$same" ] && [ $portonly = 0 ]; then
+        vref="$(sed -n "s/^PEEK [0-9]* $same: \([0-9a-f]*\).*/\1/p" "$t_out/ref/peeks.txt" | tail -1)"
+        vport="$(grep -a "PEEK [0-9]* $same: " "$t_out/port/run.log" | tail -1 | sed "s/.*PEEK [0-9]* $same: \([0-9a-f]*\).*/\1/")"
+        if [ -z "$vport" ] || [ "$vref" != "$vport" ]; then
+            result=FAIL; failed=1
+            echo "   value at $same: original ${vref:-none}, port ${vport:-none}"
+        fi
+    fi
     echo "   $result: $got/$want screenshots, log $log, diff $diffs"
     [ "$split" != "-" ] && echo "   first divergence: $split (see $t_out/first-diff.png)"
     [ "$log" != clean ] && sed 's/^/   /' "$t_out/logcheck.txt" | head -8

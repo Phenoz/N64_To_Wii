@@ -1,0 +1,77 @@
+# port-only
+# covers: speed of the 4-player race with the smooth split-screen option, the computer riding for all four players
+# For the frame rate on the Wii (hw-batch.sh, hwhealth.py): three screenshots only,
+# as the Wii stalls while it writes one to the card; the first is where split-screen play begins.
+# racers[0..3].isCpuControlled poked once the race is on; frames are drawn pictures.
+# ff-before: 1330
+set split=smooth
+press 1250 4 START
+stick 1300 6 0 -80
+press 1320 3 A
+stick 1372 6 80 0
+stick 1390 6 80 0
+stick 1408 6 80 0
+press 1430 3 A
+press 1484 3 A 1
+press 1488 3 A 2
+press 1492 3 A 3
+press 1496 3 A 4
+press 1544 3 A 1
+press 1548 3 A 2
+press 1552 3 A 3
+press 1556 3 A 4
+press 1604 3 A 1
+press 1608 3 A 2
+press 1612 3 A 3
+press 1616 3 A 4
+press 1664 3 A 1
+press 1668 3 A 2
+press 1672 3 A 3
+press 1676 3 A 4
+press 1724 3 A 1
+press 1728 3 A 2
+press 1732 3 A 3
+press 1736 3 A 4
+press 1784 3 A 1
+press 1788 3 A 2
+press 1792 3 A 3
+press 1796 3 A 4
+press 1844 3 A 1
+press 1848 3 A 2
+press 1852 3 A 3
+press 1856 3 A 4
+press 1904 3 A 1
+press 1908 3 A 2
+press 1912 3 A 3
+press 1916 3 A 4
+press 1964 3 A 1
+press 1968 3 A 2
+press 1972 3 A 3
+press 1976 3 A 4
+press 2024 3 A 1
+press 2028 3 A 2
+press 2032 3 A 3
+press 2036 3 A 4
+press 2084 3 A 1
+press 2088 3 A 2
+press 2092 3 A 3
+press 2096 3 A 4
+press 2144 3 A 1
+press 2148 3 A 2
+press 2152 3 A 3
+press 2156 3 A 4
+press 2204 3 A 1
+press 2208 3 A 2
+press 2212 3 A 3
+press 2216 3 A 4
+press 2264 3 A 1
+press 2268 3 A 2
+press 2272 3 A 3
+press 2276 3 A 4
+pokeb 2300 8025b6aa 1
+pokeb 2300 8025c292 1
+pokeb 2300 8025ce7a 1
+pokeb 2300 8025da62 1
+shot 2320
+shot 3100
+shot 3900

@@ -178,6 +178,26 @@ and library units lifted with too few parameters taken as prototypes
 (Wheel of Fortune's `wof_lib.c` gives the true ones, so it should not
 have this).
 
+## A byte of a number under its own name (2026-12-27)
+
+`D_800E6E52`, `56` and `5A` of `D_800E6E50`, `54` and `58`: a position in
+three numbers whose low halves have names (`func_80017188`).
+
+Each is a variable that begins in the middle of another. GCC takes them for
+two, and read the part before the whole was written: the value of the frame
+before. One name under `TARGET_WII` (`#define PART (((u8 *)&WHOLE)[3])`);
+`static_checks.py`'s two-names finds them.
+
+## 8 and 16-bit results and arguments (2026-12-27)
+
+A function that gives a `u8` or `s16` leaves the rest of the register as it
+is: its compiler (a GCC) let the caller cut the result down, by the caller's own
+declaration, and the function its own narrow parameters. GCC on the Wii relies
+on the other side having done it, and where a file declares a function
+otherwise than its definition nobody does. 3 such results and 57 arguments
+in the source here; `narrow.mk` (`wii/tools/narrow_calls.py`) cuts each at the
+call while the game is built. None is known to have shown.
+
 ## Next
 
 - The real Wii: a release build on the card (the menu, a show to Final
@@ -188,3 +208,9 @@ have this).
   Settings after it (nofinal). Configure New Game and Quit are not tested.
 - Wheel of Fortune (`wii/wof`, same engine) has the same task list: its
   tests would need the same countdowns set with the seed.
+
+## The function check (2026-12-27; PORTING.md, step 3)
+
+117 functions run beside the original's in frames of the tests, one different
+(the third word of a returned struct, which nothing sets or reads); 358 with
+made-up arguments, 5 different, each looked at: values the game never has.

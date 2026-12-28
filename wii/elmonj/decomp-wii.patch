@@ -26,6 +26,18 @@ index e5b3fa1..94e3f49 100644
  void *MusPtrBankSetSingle(void *arg0);
  void MusPtrBankSetCurrent(void *arg0);
  s32 MusPtrBankGetCurrent(void);
+diff --git a/src/game/func_8000ADBC.c b/src/game/func_8000ADBC.c
+index 141350d..4e8cd84 100644
+--- a/src/game/func_8000ADBC.c
++++ b/src/game/func_8000ADBC.c
+@@ -1,4 +1,7 @@
+ #include "common.h"
++#ifdef TARGET_WII /* one variable: GCC would read its low part before it is written */
++#define D_80071753 (((u8 *)&D_80071750)[3])
++#endif
+ 
+ /* credits screen: advances the visible line range with a fade, then draws the title and lines */
+ void func_8000ADBC(s32 arg0) {
 diff --git a/src/game/func_80013410.c b/src/game/func_80013410.c
 index 4280efd..48ff72f 100644
 --- a/src/game/func_80013410.c
@@ -72,6 +84,20 @@ index c4e334d..b1c6b8c 100644
          f = (f32)(t - ((RotKey *)b)->time) / (f32)(((RotKey *)a)->time - ((RotKey *)b)->time);
          frac = f;
          u = 1.0f - f;
+diff --git a/src/game/func_800394FC.c b/src/game/func_800394FC.c
+index 5d5efb2..f11e1a1 100644
+--- a/src/game/func_800394FC.c
++++ b/src/game/func_800394FC.c
+@@ -7,6 +7,9 @@ typedef struct Obj {
+     f32 unk_1B4;
+ } Obj;
+ extern u16 D_80107CBA;
++#ifdef TARGET_WII /* one variable: GCC would read its low part before it is written */
++#define D_8012F13B (((u8 *)&D_8012F138)[3])
++#endif
+ 
+ /* Normalises a horizontal vector from obj and sets a 0..128 magnitude level; handles button input. */
+ void func_800394FC(Obj *arg0) {
 diff --git a/src/game/func_8004EBE4.c b/src/game/func_8004EBE4.c
 index 984fbd6..6a7c78b 100644
 --- a/src/game/func_8004EBE4.c

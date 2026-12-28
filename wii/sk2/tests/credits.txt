@@ -1,0 +1,68 @@
+# covers: the credits: a new story, and while its save slot is chosen the session is set to the state after the last level's closing scene (gSchedulerPool's first scheduler, awaitPostRaceCutscene; currentLevel 11), so that the choice leads to the credits as winning the story does
+press 1250 4 START
+press 1350 3 A
+press 1410 3 A
+press 1470 3 A
+press 1530 3 A
+press 1590 3 A
+poke 1440 gSchedulerPool+0x4c0 &awaitPostRaceCutscene
+pokeb 1440 802590d7 b
+pokeb 1460 802590d7 b
+pokeb 1480 802590d7 b
+pokeb 1500 802590d7 b
+pokeb 1520 802590d7 b
+pokeb 1540 802590d7 b
+pokeb 1560 802590d7 b
+pokeb 1580 802590d7 b
+pokeb 1600 802590d7 b
+pokeb 1620 802590d7 b
+pokeb 1640 802590d7 b
+pokeb 1660 802590d7 b
+pokeb 1680 802590d7 b
+# The save screen leaves the picture faded to black; the scene that comes
+# before the credits in the story does not.
+pokeb 1700 gRootViewport+0xbf 0
+pokeb 1700 gRootViewport+0xc0 0
+pokeb 1700 gRootViewport+0xc1 0
+pokeb 1720 gRootViewport+0xbf 0
+pokeb 1720 gRootViewport+0xc0 0
+pokeb 1720 gRootViewport+0xc1 0
+shot 1430
+shot 1620
+shot 1680
+shot 1740
+shot 1800
+shot 1860
+shot 1920
+shot 1980
+shot 2100
+shot 2340
+shot 2580
+shot 2820
+shot 3060
+shot 3300
+shot 3540
+shot 3780
+shot 4020
+shot 4260
+shot 4500
+shot 4740
+shot 4980
+shot 5220
+shot 5460
+shot 5700
+shot 5940
+shot 6180
+shot 6420
+shot 6660
+shot 6900
+shot 7140
+shot 7380
+shot 7620
+shot 7860
+shot 8100
+shot 8340
+shot 8580
+shot 8820
+shot 9060
+shot 9300

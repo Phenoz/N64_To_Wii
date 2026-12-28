@@ -51,7 +51,7 @@ N64_DEFS := -DTARGET_N64 -DTARGET_WII -D__unaligned=
 N64_BASE := -g -O2 -std=gnu89 -fno-strict-aliasing -fno-aggressive-loop-optimizations -fno-common -fwrapv -w -funsigned-char \
             -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-function-declaration \
             -Wno-error=return-mismatch -Wno-error=implicit-int \
-            -ftrivial-auto-var-init=zero -ffp-contract=off $(MACHDEP)
+            -ftrivial-auto-var-init=zero -ffp-contract=off $(N64_OWN_MATH) $(MACHDEP)
 RT_CFLAGS := $(N64_BASE) -I$(ULTRALIB)/include -I$(ULTRALIB)/include/PR -I$(ULTRALIB)/include/compiler/gcc \
              -D_LANGUAGE_C -D_FINALROM -DNDEBUG -D_MIPS_SZLONG=32 -D_MIPS_SZINT=32 -DBUILD_VERSION=VERSION_K \
              -DF3DEX_GBI_2 -DTARGET_WII
@@ -170,17 +170,22 @@ $(BUILD)/layout.o: $(BUILD)/layout.c
 $(LNK)/tramp.o: $(LNK)/tramp.c
 	@$(CC) $(MACHDEP) -O2 -c $< -o $@
 
+include ../narrow.mk
+
 # Each file goes through hh_fix.py (GCC's reading of some IDO C), then
 # unpin.py (MIPS register pins and empty asm
-# barriers). The game's main is hh_main (the Wii program has a main).
-$(BUILD)/game/%.o: $(DECOMP)/%.c hh_fix.py argfix.txt $(BUILD)/n64_readelf.txt ../tools/unpin.py ../tools/cast_calls.py $(BUILD)/cast_index.tsv ../tools/sp_frame.py ../tools/shift_count.py
+# barriers) and others; last ido_unsigned.py (negative floats cast to
+# unsigned, as IDO did). The game's main is hh_main (the Wii program has a main).
+$(BUILD)/game/%.o: $(DECOMP)/%.c hh_fix.py argfix.txt $(BUILD)/n64_readelf.txt ../tools/unpin.py ../tools/cast_calls.py $(BUILD)/cast_index.tsv ../tools/sp_frame.py ../tools/shift_count.py ../tools/ido_unsigned.py ../tools/narrow_calls.py $(BUILD)/narrow.tsv
 	@mkdir -p $(dir $@)
 	@echo CC $*.c
 	@python3 hh_fix.py $< $(BUILD)/game/$*.fixed.c $(BUILD)/n64_readelf.txt
 	@python3 ../tools/unpin.py $(BUILD)/game/$*.fixed.c $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/cast_calls.py rewrite $(BUILD)/cast_index.tsv $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/sp_frame.py $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
+	@$(NARROW) $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@python3 ../tools/shift_count.py $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
+	@python3 ../tools/ido_unsigned.py $(BUILD)/game/$*.unpinned.c $(BUILD)/game/$*.unpinned.c
 	@$(CC) $(N64_BASE) $(SDK_INCS) $(N64_DEFS) $(WRAPDEFS) -Dmain=hh_main \
 	  $(if $(STACKCHECK),-fstack-protector-all) -I$(dir $<) -fdata-sections -mno-sdata -c $(BUILD)/game/$*.unpinned.c -o $(abspath $@)
 

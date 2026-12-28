@@ -24,6 +24,7 @@ void n64rt_gfx_set_microcode(int ucode);
 /* The task that just ran asked for a buffer swap: present the frame. */
 /* `wait`: wait for the GPU to finish the frame first (hang detection). The
    copy is queued after the frame's draws either way. */
+int n64rt_gfx_is_repeat(const void *fb, unsigned int tasks);
 void n64rt_gfx_swap(int wait);
 /* The game presents this frame buffer (osViSwapBuffer). A task that draws
    into any other colour image is drawing a picture for later use (Dr. Mario

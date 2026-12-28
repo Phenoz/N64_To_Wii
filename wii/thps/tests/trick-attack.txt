@@ -1,0 +1,156 @@
+# covers: two players: the choice of game, Select Players, Boards and Course, the rules page, then a game of Trick Attack (the higher score), two minutes: the scores, Game Over, the winner, the menu after it (written by gen_twoplayer.py)
+stick 10 2 0 0 2
+press 120 6 A
+press 320 6 A
+press 1400 6 START
+press 1610 6 START
+press 1880 6 DD
+press 2060 6 A
+press 2180 6 DD
+press 2360 6 A
+press 2640 6 A
+press 2800 6 A
+press 2820 6 A 2
+press 3000 6 A
+press 3020 6 A 2
+press 3240 6 A
+press 3560 6 A
+stick 3800 60 0 80
+stick 3800 60 0 80 2
+press 3900 25 A
+press 3922 12 DL
+press 3927 6 CL
+press 3900 25 A 2
+press 3922 12 DL 2
+press 3927 6 CL 2
+press 4100 25 A
+press 4122 12 DR
+press 4127 6 CL
+press 4100 25 A 2
+press 4122 12 DR 2
+press 4127 6 CL 2
+press 4300 25 A
+press 4322 12 DL
+press 4327 6 CL
+press 4300 25 A 2
+press 4322 12 DL 2
+press 4327 6 CL 2
+stick 4380 40 60 60
+stick 4380 40 -60 60 2
+press 4500 25 A
+press 4522 12 DR
+press 4527 6 CL
+press 4500 25 A 2
+press 4522 12 DR 2
+press 4527 6 CL 2
+press 4700 25 A
+press 4722 12 DL
+press 4727 6 CL
+press 4700 25 A 2
+press 4722 12 DL 2
+press 4727 6 CL 2
+press 4900 25 A
+press 4922 12 DR
+press 4927 6 CL
+press 4900 25 A 2
+press 4922 12 DR 2
+press 4927 6 CL 2
+stick 4980 40 60 60
+stick 4980 40 -60 60 2
+press 5100 25 A
+press 5122 12 DL
+press 5127 6 CL
+press 5100 25 A 2
+press 5122 12 DL 2
+press 5127 6 CL 2
+press 5300 25 A
+press 5322 12 DR
+press 5327 6 CL
+press 5300 25 A 2
+press 5322 12 DR 2
+press 5327 6 CL 2
+press 5500 25 A
+press 5522 12 DL
+press 5527 6 CL
+press 5500 25 A 2
+press 5522 12 DL 2
+press 5527 6 CL 2
+stick 5580 40 60 60
+stick 5580 40 -60 60 2
+press 5700 25 A
+press 5722 12 DR
+press 5727 6 CL
+press 5700 25 A 2
+press 5722 12 DR 2
+press 5727 6 CL 2
+press 5900 25 A
+press 5922 12 DL
+press 5927 6 CL
+press 5900 25 A 2
+press 5922 12 DL 2
+press 5927 6 CL 2
+press 6100 25 A
+press 6122 12 DR
+press 6127 6 CL
+press 6100 25 A 2
+press 6122 12 DR 2
+press 6127 6 CL 2
+stick 6180 40 60 60
+stick 6180 40 -60 60 2
+press 6300 25 A
+press 6322 12 DL
+press 6327 6 CL
+press 6300 25 A 2
+press 6322 12 DL 2
+press 6327 6 CL 2
+press 6500 25 A
+press 6522 12 DR
+press 6527 6 CL
+press 6500 25 A 2
+press 6522 12 DR 2
+press 6527 6 CL 2
+press 6700 25 A
+press 6722 12 DL
+press 6727 6 CL
+press 6700 25 A 2
+press 6722 12 DL 2
+press 6727 6 CL 2
+stick 6780 40 60 60
+stick 6780 40 -60 60 2
+press 6900 25 A
+press 6922 12 DR
+press 6927 6 CL
+press 6900 25 A 2
+press 6922 12 DR 2
+press 6927 6 CL 2
+press 7500 6 A
+shot 2140
+shot 2320
+shot 2500
+shot 2740
+shot 2920
+shot 3140
+shot 3340
+shot 3520
+shot 3700
+shot 3900
+shot 4100
+shot 4300
+shot 4500
+shot 4700
+shot 4900
+shot 5100
+shot 5300
+shot 5500
+shot 5700
+shot 5900
+shot 6100
+shot 6300
+shot 6500
+shot 6700
+shot 6900
+shot 7100
+shot 7300
+shot 7450
+shot 7560
+shot 7660

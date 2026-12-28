@@ -1,0 +1,75 @@
+# covers: the ending: the last cup counted as won (progressionLevel and cupPlacements[6] poked), one lap to the goal, results, the pass award, then the credits
+press 1650 4 START
+press 1720 3 A
+press 1780 3 A
+press 1840 3 A
+press 1900 3 A
+press 1960 3 A
+press 2020 3 A
+press 2080 3 A
+press 2120 3 DU
+press 2160 3 A
+press 2220 3 A
+press 2280 3 A
+press 2340 3 A
+press 2400 3 A
+press 2460 3 A
+press 2520 3 A
+press 2580 3 A
+press 2640 3 A
+press 2700 3 A
+press 2760 3 A
+press 2820 3 A
+pokeb 3300 80121d84 1
+pokeb 3300 80121b53 1
+pokeb 3300 800eca3c 2
+pokeb 3300 800eca2a 1
+press 6200 3 A
+press 6270 3 A
+press 6340 3 A
+press 6410 3 A
+press 6480 3 A
+press 6550 3 A
+press 6620 3 A
+press 6690 3 A
+press 6760 3 A
+press 6830 3 A
+press 6900 3 A
+press 6970 3 A
+press 7040 3 A
+press 7110 3 A
+press 7180 3 A
+press 7250 3 A
+press 7320 3 A
+press 7390 3 A
+press 7460 3 A
+press 7530 3 A
+press 7600 3 A
+press 7670 3 A
+press 7740 3 A
+press 7810 3 A
+press 7880 3 A
+press 7950 3 A
+shot 6000
+shot 6200
+shot 6400
+shot 6600
+shot 6800
+shot 7000
+shot 7200
+shot 7400
+shot 7600
+shot 7800
+shot 8000
+shot 8200
+shot 8400
+shot 8600
+shot 8800
+shot 9000
+shot 9200
+shot 9400
+shot 9600
+shot 9800
+shot 10000
+shot 10200
+shot 10400

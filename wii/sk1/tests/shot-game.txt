@@ -1,0 +1,137 @@
+# covers: Skill Game, Shot Game: menus, board select, the run with the computer steering (isCpu) but for the moments of the shots (Z), the goal, the results
+press 1650 4 START
+press 1720 3 A
+press 1780 3 A
+press 1840 3 A
+press 1900 3 A
+press 1960 3 A
+press 2020 3 A
+press 2080 3 A
+press 2120 3 DU
+press 2160 3 A
+press 2220 3 A
+press 2280 3 A
+press 2340 3 A
+press 2440 2 DD
+press 2490 3 A
+press 2600 2 DD
+press 2660 3 A
+press 2730 3 A
+press 2800 3 A
+press 2870 3 A
+press 2940 3 A
+press 3010 3 A
+press 3080 3 A
+pokeb 3140 80121d84 1
+pokeb 3200 80121d84 0
+press 3201 3 Z
+pokeb 3206 80121d84 1
+pokeb 3260 80121d84 0
+press 3261 3 Z
+pokeb 3266 80121d84 1
+pokeb 3320 80121d84 0
+press 3321 3 Z
+pokeb 3326 80121d84 1
+pokeb 3380 80121d84 0
+press 3381 3 Z
+pokeb 3386 80121d84 1
+pokeb 3440 80121d84 0
+press 3441 3 Z
+pokeb 3446 80121d84 1
+pokeb 3500 80121d84 0
+press 3501 3 Z
+pokeb 3506 80121d84 1
+pokeb 3560 80121d84 0
+press 3561 3 Z
+pokeb 3566 80121d84 1
+pokeb 3620 80121d84 0
+press 3621 3 Z
+pokeb 3626 80121d84 1
+pokeb 3680 80121d84 0
+press 3681 3 Z
+pokeb 3686 80121d84 1
+pokeb 3740 80121d84 0
+press 3741 3 Z
+pokeb 3746 80121d84 1
+pokeb 3800 80121d84 0
+press 3801 3 Z
+pokeb 3806 80121d84 1
+pokeb 3860 80121d84 0
+press 3861 3 Z
+pokeb 3866 80121d84 1
+pokeb 3920 80121d84 0
+press 3921 3 Z
+pokeb 3926 80121d84 1
+pokeb 3980 80121d84 0
+press 3981 3 Z
+pokeb 3986 80121d84 1
+pokeb 4040 80121d84 0
+press 4041 3 Z
+pokeb 4046 80121d84 1
+pokeb 4100 80121d84 0
+press 4101 3 Z
+pokeb 4106 80121d84 1
+pokeb 4160 80121d84 0
+press 4161 3 Z
+pokeb 4166 80121d84 1
+pokeb 4220 80121d84 0
+press 4221 3 Z
+pokeb 4226 80121d84 1
+pokeb 4280 80121d84 0
+press 4281 3 Z
+pokeb 4286 80121d84 1
+pokeb 4340 80121d84 0
+press 4341 3 Z
+pokeb 4346 80121d84 1
+pokeb 4400 80121d84 0
+press 4401 3 Z
+pokeb 4406 80121d84 1
+pokeb 4460 80121d84 0
+press 4461 3 Z
+pokeb 4466 80121d84 1
+pokeb 4520 80121d84 0
+press 4521 3 Z
+pokeb 4526 80121d84 1
+pokeb 4580 80121d84 0
+press 4581 3 Z
+pokeb 4586 80121d84 1
+press 6000 3 A
+press 6070 3 A
+press 6140 3 A
+press 6210 3 A
+press 6280 3 A
+press 6350 3 A
+shot 2640
+shot 2760
+shot 2880
+shot 3000
+shot 3120
+shot 3230
+shot 3340
+shot 3450
+shot 3560
+shot 3670
+shot 3780
+shot 3890
+shot 4000
+shot 4110
+shot 4220
+shot 4330
+shot 4440
+shot 4550
+shot 4660
+shot 4770
+shot 4880
+shot 4990
+shot 5100
+shot 5210
+shot 5320
+shot 5430
+shot 5540
+shot 5650
+shot 5760
+shot 5870
+shot 5980
+shot 6090
+shot 6200
+shot 6310

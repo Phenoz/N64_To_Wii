@@ -1,0 +1,74 @@
+# port-only
+# covers: a full-length game (4 puzzles) by three computer players: every round to its end, the jackpot round among them, the winner's bonus round, the credits, back to the title
+# Port only: the computer players' turns come from guRandom, drawn once per
+# game step, so the original plays another game (README.md, "Random numbers").
+press 700 6 START
+# Set Game Length: left from Full Game twice to 4, A to Done, A.
+press 1000 6 DD
+press 1050 6 DD
+press 1100 6 DD
+press 1150 6 A
+press 1300 6 DL
+press 1400 6 DL
+press 1500 6 A
+press 1600 6 A
+# Change player information: player 1 to Computer, down to Done, A.
+press 1750 6 DD
+press 1800 6 A
+press 1950 6 DR
+press 2050 6 DD
+press 2100 6 DD
+press 2150 6 DD
+press 2250 6 A
+poke 2390 xseed.0 a6b9acd
+press 2400 6 A
+# The round (D_800B619C), the number of puzzles (D_800B96C0), whose turn
+# (D_800FB808).
+watch 800b619c 4 round
+watch 800b96c0 4 puzzles
+shot 1450
+shot 1700
+shot 2000
+shot 2300
+shot 3500
+shot 4500
+shot 5500
+shot 6500
+shot 7500
+shot 8500
+shot 9500
+shot 10500
+shot 11500
+shot 12500
+shot 13500
+shot 14500
+shot 15500
+shot 16500
+shot 17500
+shot 18500
+shot 19500
+shot 20500
+shot 21500
+shot 22500
+shot 23500
+shot 24500
+shot 25500
+shot 26500
+shot 27500
+shot 28500
+shot 29500
+shot 30500
+shot 31500
+shot 32500
+shot 33500
+shot 34500
+shot 35500
+shot 36500
+shot 37500
+shot 38500
+shot 39500
+shot 40500
+shot 41500
+shot 42500
+shot 43500
+shot 44500

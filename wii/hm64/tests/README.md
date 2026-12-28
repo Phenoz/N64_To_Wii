@@ -12,7 +12,8 @@ Every part of the game, and the script that checks it against the original
 | How to Play | other tutorials (crops, chickens, tools) | | not yet (black animals seen once on a real Wii) |
 | Farm work | tools, planting, watering, harvest, shipping | `farm` | passes, log clean; every frame matches (diff 3) |
 | Animals | cows and chickens in the barn and coop: feeding, milking, eggs | `animals` | passes, log clean; every frame matches (diff 1-3); buying, the horse not yet |
-| Town | shops, villagers, dialogue | | partly (`newgame-wander`) |
+| Shops | seeds in the flower shop, a brush at Rick's: the money, the rucksack with both in it | `shop` | passes, log clean, 22 frames, every one matches (diff 3-4); money and tool slots as in the original |
+| Town | villagers, dialogue | | partly (`newgame-wander`) |
 | Days | sleeping, the next day, weather, seasons | `days` | passes, log clean, 25 frames; only one differs (7878, a night visitor) |
 | Events | festivals, cutscenes with the farm visit bank | `festivals-1`, `festivals-2` | pass, logs clean, 56 frames; the dog race ends differently (random) |
 | Saves | save in the diary, reload after a restart | | checked by hand on a real Wii |
@@ -34,6 +35,12 @@ Script notes:
 
 - The scripts that set the game's variables (the day, the money, the animals)
   name them: this game's variables are not at their N64 addresses in the port.
+
+- `shop` is there for a bug every build had until 2026-12-26: a tool or seeds
+  bought in a shop cost their money and never arrived. `storeTool` (and
+  `checkHaveTool`, `removeTool`) goes past the end of an array on purpose, and
+  GCC took that as leave to drop the whole function. The Makefile's
+  `-fno-aggressive-loop-optimizations` prevents it.
 
 Known differences from the original, accepted for now:
 

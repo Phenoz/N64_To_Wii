@@ -119,11 +119,17 @@ Each check comes from a bug a port actually had:
 |---|---|---|
 | overlay-call | Code that is always loaded calls an overlay by address. The original reached whichever overlay was loaded; the decomp named the address after one of them; the port links all overlays at once, so on Sunny Mountain it ran a Linda's Castle function. | In the patch, call the function of the overlay that is loaded at that point, under `TARGET_WII` |
 | dropped-arg | `((void (*)(void))fn)()`: the original left the argument in a register | Pass the argument explicitly (read the original's assembly to see what it was) |
-| arg-count | A prototype with fewer parameters than the definition; callers through it pass garbage | Same; or show that the parameter is never read on those paths |
+| arg-count | A prototype with fewer parameters than the definition; callers through it pass garbage. Also a call of a function the file never declares, with fewer arguments than it takes: on the N64 the value was still in its register from the line before, on the Wii that is luck (Banjo-Kazooie had seven; they worked until another build option moved a register) | Same; or show that the parameter is never read on those paths |
 | arg-order | An argument `(p = 0, x)` that assigns a variable another argument of the same call reads; the original compiler evaluated left to right, GCC may not (a game hung) | Drop the assignment under TARGET_WII when it has no later use |
 | short-array | A struct member declared `T name[1];` with more members after it, indexed past 0. Decomps write `[1]` where the size is unknown; GCC assumes the index is 0. Pilotwings 64 found no free object transform, so the title logo and the aircraft were never drawn (the game's own warning, in the test log, said so) | Declare the real size under `TARGET_WII` |
+| loop-option | The Makefile lacks `-fno-aggressive-loop-optimizations`: GCC takes an array's declared size for the most a loop over it can count to. Harvest Moon 64's loops run to 9 over a rucksack of 8, so `storeTool` became `return 1` and nothing bought in a shop was stored | Add the option |
+| wrap-option | The Makefile lacks `-fwrapv`: GCC takes signed sums and products never to overflow and rewrites comparisons on that ground (`a*b - c*d >= 0` as `a*b >= c*d`); on the N64 they wrap round, and fixed-point code (ground heights, collisions, random numbers) can get there | Add the option |
 | endless-loop | A loop runs until a pointer into one variable reaches the address of the next. GCC decided pointers to different objects are never equal and dropped the exit: Snowboard Kids froze at boot, having overwritten all memory | `-fno-tree-pta` for the game code (or a patch) |
-| two-names | One address reached under two names in the same function (or a same-file function it calls, which GCC may inline): a field, index or `&x + k` of one variable that is another variable. GCC takes different variables never to overlap and reorders or drops accesses between them: Hybrid Heaven's `fileStreamEnd` cleared `D_8008D54C[4]` (= `gMainWork.unk42A0`) around an inlined `fileStreamBegin` that sets it; the clear was dropped, every file stream stayed busy and the next room change was refused (the intro skip hung, fights never started) | One name under `TARGET_WII`, e.g. `#define D_8008D54C ((u8 *)&gMainWork + 0x429C)` after its last declaration. Safe shapes to mark reviewed: a read of one name before a write of the other, separate branches or calls, a real call in between |
+| return-type | Callers that declare a function to return 8 or 16 bits where it returns 32 (or the other sign), or a value where it returns nothing. On the N64 a function cut its own narrow parameters down, and GCC's callers a narrow result (IDO's do not: they use the whole register); GCC on the Wii expects the other side to have done it. BattleTanx's random numbers were used with all 32 bits: `rnd() * range / 65535` gave garbage for the speed, turn and size of its debris | `include ../narrow.mk` before the rule for the game's files and `narrow_calls.py` in it (see `wii/bt1/Makefile`): it cuts results and arguments at each such call. `wii/tools/narrow_calls.py list <source>...` in the decomp's folder shows them. A function without a return value gave what was left in the register: right on the Wii too when its last act is a call, else write the value down |
+| struct-arg | A function that takes a struct by value where a caller declares three numbers in its place, or the other way round. The N64 passes both in the same registers; the Wii passes a struct as the address of a copy, one register, and the function reads the rest from whatever lies in the others. The shadow check cannot see it (its C is built for the N64's processor). BattleTanx's spinning markers got an address and two leftovers for their place. Also a struct of 8 bytes or less as a result: in registers on the Wii, through a hidden pointer on the N64 | The caller's declaration under `TARGET_WII` as the function takes it, passing the members (`*(s32 *)&position.x` where it takes a float's bits) |
+| lost-result | The same through a cast, `((s32 (*)(void))f)()`, with `f` defined `void` in the same file: GCC puts `f` in line and nothing holds the value any more. Hot Wheels' `Save_NewId` gave every driver and every save the number 0 | A function that returns it, under `TARGET_WII`. With `f` in another file the value is usually still in r3; look at the Wii's code |
+| two-names | One address reached under two names in the same function (or a same-file function it calls, which GCC may inline): a field, index or `&x + k` of one variable that is another variable. GCC takes different variables never to overlap and reorders or drops accesses between them: Hybrid Heaven's `fileStreamEnd` cleared `D_8008D54C[4]` (= `gMainWork.unk42A0`) around an inlined `fileStreamBegin` that sets it; the clear was dropped, every file stream stayed busy and the next room change was refused (the intro skip hung, fights never started) | One name under `TARGET_WII`, e.g. `#define D_8008D54C ((u8 *)&gMainWork + 0x429C)` after its last declaration. Safe shapes to mark reviewed: a read of one name before a write of the other, separate branches or calls, a real call in between. Also a variable that begins in the middle of another (a byte of a number with a name of its own), read after the whole was written: BattleTanx, both Elmo games, Jeopardy! and others used last frame's value; `#define PART (((u8 *)&WHOLE)[3])`. Some decomps name a variable twice on purpose, so that IDO reads it again: make those one name for the whole game (an `aliases.h` of `#define` lines, included before every file; Hybrid Heaven's `hh_fix.py` joins `B_`, `D_` and `func_` names of one address). `#pragma weak A = B` does not help, GCC still takes them for two |
+| side-by-side | A local's address goes to a function while the local declared after it is only ever written, or only ever read: the function was meant to use both, a vector in three separate variables the N64 build had side by side. GCC puts them where it likes. Snowboard Kids 2's rising puffs started at two coordinates of rubbish; Wheel of Fortune's clock lost its fractions of a second | An array under `TARGET_WII` (or `sp_frame.py` in the Makefile, for a decomp that names its locals by their place, `sp18`) |
 | placement | A variable did not land at its N64 address, so an overflow hits a different neighbour. With four controllers, a write to the fourth stick value wiped the connected-controller mask. | Usually a section attribute the Makefile's `sed` does not strip |
 
 Fix each finding, or add it to `wii/<game>/checks-reviewed.txt` with the
@@ -140,6 +146,235 @@ follow a value up or down one call. Its walk is linear: where it says
 "branch target between", check the path by hand (it reads across `if`s that
 return). Hybrid Heaven keeps its fixes in `wii/hh/argfix.txt`, which its
 pre-pass applies, rather than in the patch.
+
+Then the slow one (2 to 6 minutes a game, at low priority):
+
+```bash
+wii/tools/bounds_check.sh <game>
+```
+
+It compiles the game with GCC's analyser and lists code that reaches past its
+own local variables. The N64's neighbour on the stack was what the code meant;
+the Wii's is something else. Three kinds so far: an array reached through the
+one before it (Turok 2 lit its actors at random), a later argument read by
+stepping past the first (`p = &arg0; p[1]`: Hybrid Heaven's item menu took a
+random row), and a store past the end of a local structure (the N64 put an
+argument back in its own place there: here it overwrites whatever follows).
+Fix each under `TARGET_WII`; none may be left. (A write through a list whose
+length the game keeps small, or in a function nothing calls, is no fault:
+note it and go on.)
+
+Likewise for variables nothing ever sets (1 to 4 minutes a game):
+
+```bash
+wii/tools/uninit_check.sh <game>
+```
+
+The ports are built with `-ftrivial-auto-var-init=zero`, so such a variable is 0
+on the Wii; the N64 read whatever the place on the stack or the register held.
+Three kinds so far: the rest of something declared too short that the function
+or one it calls does fill (Wheel of Fortune's wedges stayed at 0, 0, 0; in
+BattleTanx 2 the kind of thing a computer's tank had run into, so it never
+looked for a way around), a value left by the function called before, always
+the same (whether to free a scene's objects: always yes on the N64, no on the
+Wii), and chance, or a use without effect. Look at the original's code for the
+place it reads, then for what wrote there last. Join the first kind to its
+neighbour and set the second to its value under `TARGET_WII`; note the third
+and go on. The function check cannot see these: the C is built for the N64
+there, and often lands on the same place.
+
+`MAYBE=1` in front also names variables that only some ways through a function
+set. Those are many (about 500 in all games) and read quickly: a `switch` over every
+value there is, a flag tested twice. None was a fault so far. Where the
+original does read a leftover (a byte in Perfect Dark's shrunken grey
+textures), its result in the test's memory dumps tells what it was.
+
+After the first test build, look for functions GCC threw away:
+
+```bash
+wii/tools/shrunk_check.py <game>
+```
+
+It lists the functions that came out less than half as big as the N64's and
+call nothing else, with their first instructions. A handful of lines, mostly
+harmless; a function that does work in the source and is `li r3,1 ; blr` here
+is a bug no test may have met: Harvest Moon 64's `storeTool` (above), and
+seven functions of Hybrid Heaven called without the model they take, which
+GCC turned into `return 0`.
+
+And the calls no check by name can follow, those through function pointers
+and C++ virtual tables (2 to 4 minutes a game):
+
+```bash
+wii/tools/ptrcall_check.py <game>
+```
+
+It compares each such call with the original's machine code and lists those
+where the original set an argument register the C does not pass. "sure" ones
+are faults. For the "maybe" ones look at the function the pointer holds: if it
+reads the argument, pass it under `TARGET_WII`. Most exposed is C marked
+NON_MATCHING: Tony Hawk's script runner called `vt->e8.fn(o)`, the comment
+above it puzzled over an extra `andi a1,v1,0xFFFF` in the game, and that was
+the missing argument, the script command itself.
+
+The strongest check of all runs the original's code and the port's C side by
+side (seconds to minutes a game):
+
+```bash
+wii/tools/shadow/shadow_sweep.sh <game> [test ...]   # dumps, then the check
+wii/tools/shadow/shadow_check.py <game> <dump ...>   # again, after a fix
+```
+
+The sweep plays the game's tests on the original and saves the console's
+memory a few times in each. On each dump a small N64 processor
+(`wii/tools/shadow/shadow.c`) runs the game's own frame function, and at every
+call of a function the port has in C it runs that C too, built by the port's
+own Makefile for the N64's processor, from the same state. It compares the
+value returned and every word of memory the two left behind, and names the
+first that differs. What the original itself leaves unset (padding, unused
+bytes of a message) it recognises, by running the original again over other
+leftovers. `wii/<game>/shadow.conf` says which function draws a frame, or
+whose endless loop to run a pass of, and what not to compare;
+shadow_check.py's head explains its lines (also for a decomp with no ELF, for
+code run through the TLB, and for games with 32 float registers of 64 bits).
+A few hundred to over a thousand functions a game are reached, and a difference is one of:
+
+- a fault: Diddy Kong Racing's untextured ground was not solid (the C beside
+  its handwritten collision code had never been right);
+- arithmetic the N64's compiler did another way: IDO turns an unsigned number
+  into a float in two rounding steps (as a signed one, then 2^32 added), GCC
+  in one, so every `random() * (1.0f / U32_MAX)` of Perfect Dark
+  was off in its last digits;
+- one address under two names that no static check saw (through a pointer or a
+  macro): Hybrid Heaven's play clock;
+- a variable of the function's own that is too small: the C loses a register
+  it had to give back, or jumps nowhere. The N64's compiler had left something
+  unused behind it;
+- something the port does differently on purpose: `skip=` it, with the reason.
+
+Read its line "use or leave something the original never set" too: the port
+starts such variables at zero, and zero may mean something. Pilotwings 64
+compared each level sound with a number set on one island only; with zero
+nearly every sound of the other levels got a new volume and pitch each frame.
+Unused halves of a message or fields nobody reads are the harmless rest.
+
+The frames run what those moments of the game run. For the rest, add made-up
+calls:
+
+```bash
+wii/tools/shadow/shadow_check.py <game> <dump ...> --frames 1 --fuzz 60
+```
+
+Every function the original keeps in memory is called 60 times, both ways,
+with arguments seen in real calls or made up to fit its types, over memory in
+which a few of the words it reads were changed. That reaches half to three
+quarters of a game's code (one to five minutes a dump), and names each
+function that came out different with how often, what differed and the
+arguments. Many of those are nothing: seven players in a game for four,
+overlapping pointers, a library function whose address in the original is
+unknown ("read of 00000000 at 00000000"). Read them from the top, where a
+function differs in every call or in half of them, and leave a case that needs
+a value the game never has, but only after finding which value that is: "0
+instead of a random number" was passed over once and was Hot Wheels' driver
+numbers. It found, all in code no test had caught:
+
+- text put together below its own buffer, where the Wii has the saved return
+  address (Snowboard Kids' prize money);
+- a value read a moment before it was written, because the decomp gives a byte
+  in the middle of a variable a name of its own: `#define PART (((u8
+  *)&WHOLE)[3])` under `TARGET_WII` (seven games; static_checks.py's two-names
+  now looks for these);
+- three places in Rugrats: Scavenger Hunt where the decomp's C is not what the
+  original does, though it is marked as matching. A decomp can be wrong
+  (BattleTanx's `spawn_unit` too: an `else` the original does not have);
+- negative numbers turned into unsigned ones, below.
+
+**Negative numbers into unsigned (IDO games).** C leaves open what `(u8)x` is
+for a negative float. IDO's code gave all ones (0xFF, 0xFFFF), the Wii's gives
+the low bits of the negative integer. Hybrid Heaven computes a colour as
+`(u16)(u32)(sin(a) * 40.0f) + 0x96`: on the N64 it rests at 0x95 for half of the wave,
+here it swung down to 0x6E. A decomp whose files go through rewriting steps
+gets IDO's rule for every written-out cast from `wii/tools/ido_unsigned.py`
+(last step; `wii/hh/Makefile`). For the conversions nobody wrote a cast for,
+and for other decomps:
+
+```bash
+wii/tools/number_check.sh <game> [test ...]
+```
+
+builds the game with GCC's own checks for such numbers, runs its tests and
+lists every place that got a negative one, with the number (games with
+`ido=yes` in `game.conf`; KMC GCC did as the Wii's compiler does). Give those
+that can be seen or that the code goes on to use the original's result under
+`TARGET_WII`. The same run, in every game, watches for two things the
+processors do differently: a shift count past 31 that `shift_count.py` missed,
+and a division by zero (the N64 stops, the Wii goes on with any number, so one
+means the port got a value the original never has). And it lists indexes past
+the end of a function's own array: what lies there on the N64 is another
+variable or nothing, in GCC's frame it may be a saved register. Give the array
+the room it needs under `TARGET_WII`. Overruns of the game's own variables are
+only counted (`ALL=1` lists them): those stand at the N64's addresses with the
+same neighbours.
+
+**Unsigned bit-fields (IDO games).** IDO takes `u32 alpha : 8` for an unsigned
+number in a sum, GCC (and the C standard) for a signed one. `alpha - 10 < 0`,
+`(alpha - 10) / 2` and `(f32)(alpha - 10)` differ once the sum is below zero.
+
+```bash
+wii/tools/bitfield_check.py <game>
+```
+
+lists the places (one to four minutes). Read the `minus` ones: where the sum
+does go below zero, a cast to `u32` under `TARGET_WII` gives the original's
+result. The original's code shows which it is: `sltu` or `slt`, `srl` or `sra`.
+
+**Wrong constants.** A decomp proves its C by the machine code it compiles to.
+The numbers with a fraction lie beside the code, and when a decomp does not
+compare those too, a wrong one stays. BattleTanx 2's burning hand on the 3DO logo
+spread its light with `life * 3.0f / 64.0f` where the game divides by 4.
+
+```bash
+wii/tools/shadow/const_check.py <game>
+```
+
+lists, for each function, constants the original loads and the C does not have
+(seconds; it reads what the last full shadow_check.py run left). The values
+come with their addresses: one in the game's variables is no constant, and one
+made by a macro (`DTOR(30)`) is a false alarm. A handful a game is left to read.
+
+**One place under two names.** The function check builds the C for the N64, so it
+does not see what GCC does for the PowerPC alone. Decomps name data by its
+address, and one place often has two names (`D_800631EA` is the sixth
+halfword of `gMotionHeader`). GCC takes two variables never to overlap and may read one
+before it has written the other. In Hybrid Heaven each motion got the length of
+the motion loaded before it.
+
+```bash
+make -C wii/<game> SHOTS=1
+wii/tools/shadow/alias_check.py <game>
+```
+
+lists (seconds) every such place the compiled code reaches by two names, one of
+them writing, with the order of reads and writes in both programs. The same
+order is harmless; a read that the source has after the write is a fault. Give
+both one name under `TARGET_WII`. static_checks.py's two-names reads the source
+instead, and misses fields with a name.
+
+Handwritten assembly deserves a check of its own, on random numbers and with
+awkward arguments (output on top of input, both lists empty):
+`wii/tools/mipsrun.py` runs single functions of both from Python, and
+`wii/dkr/tests/check_asm_c.py` and `wii/pd/tests/check_asm_c.py` are examples.
+Such C is often marked NON_MATCHING or "functionally equivalent", which nobody
+has checked: look for the order of additions, rounding (`cvt.w.s` rounds to
+the nearest, a C cast cuts off), registers a callee changes that the caller
+reads afterwards, and branches the C left out.
+
+If the decomp has a PC port of its own, read what it changed
+(`grep -rn 'TARGET_PORT\|AVOID_UB' src`): most of it is for 64-bit pointers
+and little-endian data, but some repairs code that leaned on the N64's
+compiler or memory layout, and the Wii build needs that too. Turok 2 had five
+(`wii/turok2/NOTES.md`): one array reached through the end of another gave
+every actor random lighting, and a full weapon wheel wrote past two arrays.
 
 Done when: the script reports `0 to look at`.
 
@@ -246,6 +481,15 @@ same moment on both sides.
    load differs (Turok 2's spawn, `wii/turok2/NOTES.md`). The
    original's `break` lines need the emulator's debugger, which does not
    come on here (input_script prints "debugger on" when it does).
+   A game with recorded demos on its title screen has the strictest test
+   there is built in: the same buttons must lead to the same end, so one
+   last digit off anywhere shows up seconds later. Play each demo on both
+   sides, `peek` a word that sums up the run (the random seed, the player's
+   position) every 25 frames, and halve the gap where the two first differ
+   with more peeks until one frame and one function are left
+   (`shadow_check.py` on a dump of that frame names it at once). A script
+   line `# same at the end: <address>` makes the runner fail the test unless
+   the last value peeked there is the original's.
 5. **Run them**: `wii/tools/run-tests.sh <game> [names]`. The runner builds
    the test program, runs both sides (the original's results are cached
    while the script is unchanged), compares and writes
@@ -346,8 +590,16 @@ display list commands.
    like `collect`, writes `wii/out/hw-batch/health.md` (`hwhealth.py`: the
    game's frame rate and sound level on the Wii against Dolphin's run of the
    same test, between screenshots, and GPU lock-ups; SLOW under 90% of
-   Dolphin's rate, QUIET under a third of its sound), and clears the batch
-   off the card. A test on the fatal
+   Dolphin's rate, DIPS when only its slowest tenth is, QUIET under a third
+   of its sound, DROPS when the 60 fps setting is on and fewer pictures
+   reached the TV than in Dolphin), and clears the batch
+   off the card. A test meant for speed (`speed-*`) takes three screenshots
+   only, over a minute of play, as the Wii stalls while it writes one; a
+   line `# ff-before: <frame>` keeps the fast-forward out of its menus. Any
+   test can be named with settings on, here and in `run-tests.sh`:
+   `<test>+240p`, `+60fps`, `+smooth`, `+far` (draw distance), and `+speed`
+   for three of its screenshots only (`wii/tools/test_script.sh`), as in
+   `hw-batch.sh prepare sk1:speed-4p+240p,speed-4p+240p+60fps`. A test on the fatal
    error screen goes back to the launcher after 10 s, one whose main loop
    stops after 15 s (`debugfatal <frame>` and `debughang <frame>` try
    both), and the batch goes on. One that crashes (a CPU exception) goes
@@ -505,10 +757,14 @@ Signs of a port bug, and where they came from before:
 | An animation ahead or behind the original at the same frame (Pilotwings 64's intro) | The game moves things by its clock, not per frame; the two runs draw a different number of frames per second. Not a bug; compare the screen's state, not the frame, or use `clockstep` (step 4) |
 | An old picture (another scene) or black laid over the game for as long as an effect lasts: being hit or dazed, night vision, scanners, a camera's lens (Perfect Dark) | The effect draws the frame buffer back over itself row by row: one LoadBlock and one texture rectangle per line. Only LoadTile out of a frame buffer was known until 2026-12-24, so the rows came from the N64 memory, which the port never draws into. Now `cmd_load` knows both. A game that reads the *last* frame (the buffer on screen, not the one being drawn) also needs `-DN64RT_LAST_PICTURE` in its RT_DEFS. No level tour shows these effects: look in the decomp for reads of the front and back buffer and write a test that turns each on (`wii/pd/tests/gadgets.txt`) |
 | Haze on far scenery missing; or people, objects and the gun in hand at full brightness in dark places while the room is dark (Perfect Dark: Extraction, Infiltration, Air Base at night) | Fog the runtime did not know (`gfx_f3dex2.c`, `d->fog`). The RDP's blender mixes the fog colour in by the shade's alpha (distance, `G_RM_FOG_SHADE_A`) or by the fog colour's own alpha (`G_RM_FOG_PRIM_A`: a fixed amount, how a game shades an object to the light where it stands), in two-cycle mode or, with FORCE_BL, in one-cycle mode. Until 2026-12-24 only the first of the two in two-cycle mode was drawn. Glide shows both right |
+| Some surfaces drawn with a texture that isn't theirs, stretched into streaks (Elmo's Letter Adventure's seaweed, undersea) | The second texture (TEXEL1, or TEXEL0 in the second cycle) taken from the next tile where the game never set one up. With texture LOD on (`G_TL_LOD`) and one level (`gSPTexture` level 0; always for a rectangle), the RDP reads the first tile for both. Handled in `gfx_f3dex2.c` since 2026-12-27; the log says "one texture level" the first time |
 | A black hole in a wall, door or floor the camera is right against, the N64 showing the surface (Perfect Dark, Turok 2); a close model part cut open | The game's microcode does no near clipping, and the build doesn't say so. The setting is in the microcode's data: its table of clip planes ends in `0000 0000 0001 FFFF` (far) followed by the near one, `0000 0000 0001 0001` (z + w: it clips) or `0000 0000 0000 0001` (w alone: it does not). Not only the ones named NoN: the Fast3D of Perfect Dark and Pilotwings 64 does not either. Search the ROM (or the decomp's ELF, where the ROM's is packed) and give the runtime `-DN64RT_UCODE_NON` in the Makefile's `RT_DEFS`. Since 2026-12-24 the part between the eye and the near plane is drawn in perspective with its depth at the plane (`draw_triangle`, `at_near`) |
 | Thin lines, borders and title bars missing in 2D menus drawn with a perspective matrix (Perfect Dark) | Quads exactly on the near plane (z = -w): rounding put them past it and GX clipped them. Handled by a small depth offset in `gfx_gx.c` (`NEAR_EPS`) |
 | Floor (or any big surface near the camera) smeared and warped in wavy streaks for a frame now and then as the camera moves, in Dolphin and on the Wii alike; on the TV a flickering floor (Tony Hawk, F3DEX2.NoN games) | Under the no-near-clipping microcode a triangle reaching past the near plane was drawn all flat (x, y over w), which loses perspective-correct texturing. Since 2026-12-18 it is split (`gfx_f3dex2.c`, `draw_triangle`, `clip_and_emit` with near 2): the part beyond the plane drawn as usual, only the part past it flat (since 2026-12-24 in perspective too, its depth at the plane), both cut at the guard band. The log counts them ("triangles past the near plane split"); the test script line `noflatcut` brings back the old way, to compare. Floor brightness frame to frame is the measure: the original's jumps at most 10.7 in Tony Hawk's `stage-start`, the port's jumped 18.9 |
 | Distant surfaces sharper or noisier than the original's | Texture LOD (mipmaps, `G_TL_LOD` with levels in `gSPTexture`): since 2026-12-18 the levels are put into one mipmapped GX texture (`mip_combiner`, `plat_gfx_tex_mip`; the log says "mipmaps at frame ..."). Sharpen and detail modes are not done. `N64RT_NO_MIPMAPS` builds without, to compare |
+| Walls close by covered in a coarse, loud grain where the original has a smooth surface with a faint one | "Detail" textures (`G_TD_DETAIL` with `G_TL_LOD`): tile 0 is only a fine grain, the texture's own levels start at the next tile, and close up the RDP mixes the two, never less than the primitive colour's min level of the texture. The runtime drew tile 0 by itself. Since 2026-12-25 the grain is mixed into two extra, larger levels above the texture (`plat_gfx_tex_grain`); log line `grain over a ... texture` |
+| A band of another player's sky across a view in split screen, in some frames only; or a sky drawn as raw RDP triangles a line off | The edges of a raw triangle (`G_RDPHALF_1` / `_CONT`) are given for the top of the scanline the first vertex is in, not for the vertex: on a nearly level edge that is hundreds of pixels. `rdp_triangle` since 2026-12-25 |
+| Water (or another surface) in a wrong colour, and still where the original ripples | An 8-bit palette image drawn through RGBA16 tiles with TLUT mode on: the RDP looks the high byte of each 16-bit texel up in the palette. And `PRIM_LOD_FRAC`, which mixes two tiles by a set amount. Both in the runtime since 2026-12-25; log lines `16-bit texels looked up in the palette`, `PRIM_LOD_FRAC`. The usual reference renderer gets this wrong too: check with `REF_GFX=angrylion` |
 | Thin lines (dashed or faint) along the edges of big triangles, the sky's or the ground's, on the Wii only, Dolphin clean (Pilotwings 64's sky, Goemon's stages) | Triangles crossing the near plane are cut in software (`gfx_f3dex2.c`, `clip_and_emit`); a shared edge's cut point came out a rounding apart in the two triangles (worked out from opposite ends), and the Wii's GPU shows the gap. Each cut is worked out from the edge's inside end; triangles far past the screen's sides are cut too, so the GPU never clips |
 | Far scenery drawn in pieces across the sky in a Fast3D game, light strips and stepped edges along the horizon; the original shows sky there (Pilotwings 64 from high up: its sea) | The geometry lies past the far plane. Fast3D cuts triangles there, F3DEX2 does not (depth saturates), and the runtime had stopped cutting for all. `gfx_f3dex2.c` cuts at the far plane for the Fast3D family (`g.fast3d`). A test that looks far is needed to see it (`pw64/tests/sea-high.txt`) |
 | A game slows to 8-16 frames a second after a stage or cutscene loads, in Dolphin and on the Wii alike; the log says "picture drawn into memory at <address> (320 wide...) read back" for addresses that are the game's frame buffers (Perfect Dark's opening cutscenes, 57 such addresses over its tests) | The game moved its frame buffers, and the runtime kept the first four it had seen shown for good: every frame drawn into the new ones was taken for a picture in other memory and read back from the GPU pixel by pixel. It now keeps the four shown last (`n64rt_gfx_note_framebuffer`). The frame rate, from the log's retrace lines (gfx tasks per 60 retraces), shows it |
@@ -530,7 +786,9 @@ Signs of a port bug, and where they came from before:
 | Characters drawn flat or not at all, their shadows drawn; a model matrix with zero rows in a `N64RT_DL_TRACE` (Elmo's Letter Adventure) | A struct passed by value (a `Vec3`) to a function that takes its words as separate integers or floats: o32 passes the struct's words as arguments, the PowerPC a pointer to a copy. `cast_calls.py` lays such arguments out as o32's argument words |
 | A camera, path or object set up with wrong values from locals `spXX` (Elmo's Letter Adventure's camera pitch and camera zones) | The code passes `&sp38` for a vector declared as separate locals `sp38`, `sp3C`, `sp40`: neighbours in the MIPS frame, anywhere on the PowerPC. `wii/tools/sp_frame.py` puts each such function's `spXX` locals into one buffer at their offsets. Find it by logging the value where it is made and comparing with a `peek` of the original |
 | A null message on a game queue right after a controller read; the game reads it as a pointer (Elmo's Letter Adventure) | The game gives the SI event the same queue it passes to `osContStartReadData`, and the runtime sent both its completion message and the event. `N64RT_CONT_EVENT_ONLY` sends only the event when the queues are the same |
-| Menu text and icons grey and dim where the original has colours (Elmo's Letter Adventure) | I4 or I8 tiles drawn with TLUT mode on: the RDP reads every 4- and 8-bit texel as a palette index then, whatever the tile's format. `N64RT_TLUT_ANY_FORMAT` (opt-in until every game has been checked with it) |
+| Fire, flashes or other sprites missing altogether, though the game draws them | `gSPModifyVertex` with `G_MWO_POINT_XYSCREEN` (vertices at one point, moved to the sprite's corners on the screen): ignored until 2026-12-25. The log says "vertex moved on the screen" when a game uses it |
+| Smoke or dust drawn over what stands in front of it | rectangles with one depth each (`G_ZS_PRIM` and `gDPSetPrimDepth`), drawn without a depth test until 2026-12-25. The log says "primitive depth" when a game uses it |
+| Menu text and icons grey and dim where the original has colours (Elmo's Letter Adventure), or small pictures all but invisible (Banjo's egg and feather counters, too small to show in the scores) | I4 or I8 tiles, or 4-bit ones marked RGBA, drawn with TLUT mode on: the RDP reads every 4- and 8-bit texel as a palette index then, whatever the tile's format. The runtime does so for every game since 2026-12-25 (n64rt-3 and older: only with `N64RT_TLUT_ANY_FORMAT`) |
 | A crash writing to a tiny address (DAR 0x3) on the Wii only, in a callback; Dolphin (not strict) runs on | A function passed as a typedef'd callback declares float parameters as integers (or the reverse): MIPS passed both in the same slots, the PowerPC passes floats in FPRs, so later parameters come from the wrong registers. static_checks `callback-type` |
 | Sound effects silent while music plays | A call through the game's own declaration of a libultra function with an integer where the library takes a float (Turok 2's `alSndpSetPitch(sndp, s32)`: pitch read from f1). static_checks `param-type` compares against libultra's `PR/*.h` prototypes |
 | No sound at all; the mixer logs 0 voices; the game's audio thread made one or two frames and stopped | The game's audio manager waits for the audio interface's interrupt (`osSetEventMesg(OS_EVENT_AI, ...)`), which the runtime did not post (Turok 2; `N64RT_AI_FIFO_STATUS` games now get it as buffers play) |
@@ -559,16 +817,18 @@ Signs of a port bug, and where they came from before:
 | A hang: one thread "running", the rest waiting normally | A busy loop or a loop that never ends. The hang report prints where each game thread last stopped (saved PC and LR): `powerpc-eabi-addr2line -f -i -e <elf>` on them |
 | A hang with one game thread "running" and its PC on a branch to itself (BattleTanx's start-up) | A wait on a flag another thread changes, `while (flag != 0) {}`, with no call in the loop: KMC GCC reloaded the variable, GCC reads it once. Read it through a `volatile` pointer in the patch. To find them all: a `b`/`bc` to its own address in `powerpc-eabi-objdump -d` of the game's functions |
 | Rectangles or colours with random values (BattleTanx's blue and green screens) | A function that takes the address of one parameter and reads the next ones as an array (`colors = &red; colors[1]`): consecutive stack slots in the MIPS calling convention, registers on the PowerPC. Use the named parameters in the patch |
-| Objects all on one line or at the origin, a level missing (BattleTanx's level objects) | A float passed where the definition takes an integer (or the reverse): MIPS o32 passes a float after an integer argument in an integer register, so the decomp's declarations disagree and still match; the PowerPC passes floats in float registers. Compare each function's declarations across files; convert in a wrapper (`wii/bt2/gen_float_wrappers.py`; it also reads functions that return a pointer to an array, `f32 (*f(...))[4]`, which it once skipped: Tony Hawk's Pro Skater's rotations took garbage angles and objects spun about tilted axes). Give it every source file, C++ ones too, and check it sees definitions written `extern "C"`: it once skipped both, and Tony Hawk's two-player cameras passed their field of view as integers. A decomp that calls functions by their address name (`func_801C4908` for `objTurnToPoint2`) needs `--aliases` with the N64 build's `readelf -s` output: matched by name only, Hybrid Heaven's save point turned the hero toward garbage and the save never came |
+| Objects all on one line or at the origin, a level missing (BattleTanx's level objects) | A float passed where the definition takes an integer (or the reverse): MIPS o32 passes a float after an integer argument in an integer register, so the decomp's declarations disagree and still match; the PowerPC passes floats in float registers. Compare each function's declarations across files; convert in a wrapper (`wii/bt2/gen_float_wrappers.py`; it also reads functions that return a pointer to an array, `f32 (*f(...))[4]`, which it once skipped: Tony Hawk's Pro Skater's rotations took garbage angles and objects spun about tilted axes). Give it every source file, C++ ones too, and check it sees definitions written `extern "C"`: it once skipped both, and Tony Hawk's two-player cameras passed their field of view as integers. A decomp that calls functions by their address name (`func_801C4908` for `objTurnToPoint2`) needs `--aliases` with the N64 build's `readelf -s` output: matched by name only, Hybrid Heaven's save point turned the hero toward garbage and the save never came. Until 2026-12-27 the tool did not read old-style (K&R) definitions or names the symbol table marks OBJECT: Hybrid Heaven's test for "is the player near" took its distance as an integer, so nobody could be talked to and no panel or sign answered |
 | A coloured outline round cut-out textures (Elmo's hedges: blue against the sky) that the original has faintly or not at all | Texture-edge modes (`CVG_X_ALPHA`): the N64 mixes the edge with what is behind it by its coverage; the runtime drew it solid. `-DN64RT_EDGE_BLEND` in the game's `RT_DEFS`. Check against `REF_GFX=angrylion`, not Glide64 |
 | Controls feel a step late in a game with 60 steps a second | The runtime samples the controllers at every second retrace (Harvest Moon 64 needs that). `-DN64RT_PADS_EVERY_RETRACE` in the game's `WII_CFLAGS` |
 | One flat (2D) element missing, the rest of the screen right (Hybrid Heaven's gauge); in a `N64RT_DL_TRACE` its projection matrix is all zeros and every vertex's `clip` is 0 | The same float-as-integer mistake on a library call: `guOrtho` called by its address name, declared with integers. The wrappers only cover functions with a body in the game's sources. Declare it with floats under `TARGET_WII` (the fields that hold the values too); gen_float_wrappers.py `--aliases` stops on these |
 | A jump to an address that is no code, from a routine pointer in an object just created; the object's settings are PowerPC instructions (Hybrid Heaven's fight demo) | With overlays: the decomp wrote a data address as another overlay's function name plus an offset (`obj049WaitCueCamLine208 + 0xDC`), or called one overlay's function by the name of another's at the same address. Both match on the N64, where only the number counts. Look for relocations against functions with an offset (`readelf -r` on the objects) and use the N64 address (`wii/hh/hh_fix.py`). A log line in the function that creates objects, with the descriptor and the callers, names the place in one run |
+| Seconds of slowdown in the busiest scenes, single frames with 10-20 times the usual commands (`-DN64RT_STATS_EVERY=1` logs each frame), "display lists nested deeper" and "a task completion waits for room in a full queue" in the log (BattleTanx, four players) | The game's buffer for a frame's display list is full and the list runs on into the next buffer, here the list that starts the frame, so the frame is drawn again inside itself. The N64 had the same limit and was too slow to reach it. Give the buffers more room in the port (`#ifdef TARGET_WII`, where the game sets their addresses) |
 | A subsystem that never acts (BattleTanx's AI tanks stood still, never fired), or memory overwritten far from any obvious write | A u8/s8/u16/s16 parameter that callers declare as 32 bits and pass a larger value (a key such as 0x1002 for index 2): the MIPS callee masked it, GCC on the Wii trusts the caller to have narrowed it. `static_checks.py` (param-type) lists calls with constants that do not fit; mask in the definition under TARGET_WII |
 | Hangs or garbage only on the real Wii, at boot or at random, while every Dolphin run is clean (a game waited for ever for its first controller read) | Memory the game expects zeroed that nothing clears. Dolphin starts with RAM zeroed, a Wii with whatever the launcher left. The runtime clears all of the N64 RAM below the program except the loaded ranges (gen_layout.py writes the list into `build/layout.c`); a game linked without gen_layout needs the same. Before this, variables the decomp only names by address (PROVIDE, no C definition) were never cleared |
 | A value that is right in the original and 0 or garbage in the port, coming from a function with no `return` | The original left the value in v0 from a call just before. GCC usually turns a final call into a tail call (same result) but not always; an empty function returns its first argument. `static_checks.py` (no-return); return the value under TARGET_WII |
 | A room change, scene exit or fight that never happens after a skip or a load; the game keeps drawing and taking input (Hybrid Heaven: the intro skipped with START froze on its last picture, a Battle Mode creature never engaged) | A busy flag left set because GCC reordered stores to one address under two names. `static_checks.py` (two-names). To find the flag: peek the room-change function's guards on both sides (`peek`), then log the flag's writers |
 | Menu text or names missing while the menu itself works (Hybrid Heaven's battle moves: no UPPER R PUNCH...), invalid reads of 0 or of text like 0x5f454e44 ("_END") | An overlay's variable whose name another overlay in the same slot defines as read-only data (file 99's string D_8038CD70, file 57's punch count): the port linked the name to the string's Wii copy, so the menu read the list after it from Wii memory. Hybrid Heaven's gen_syms.py now places such read-only data at its N64 address whenever another object uses the name |
+| Moving objects of a level that differ from the original's a little or stand still, or an object id past the end of the level's list (Tony Hawk's Roswell: number 1000 of 324, an invalid read at 0) | The script runner called its command handler through a virtual table without the command word: the handler ran whatever the register held. `wii/tools/ptrcall_check.py` lists these |
 | A move or hit that never takes effect, invalid reads at a small address in the callee (Hybrid Heaven: Step never failed, `battleSetHitReaction` read 0x3E) | A call with fewer arguments than the callee reads, marked harmless in an earlier review. Re-check reviewed arg-count entries against the callee's body: does it read the missing parameter? (argregs.py `--callers` says what the original passed) |
 | "Controller Pak is not connected" (or "no note") although the runtime has a pak image and `osPfsInitPak` succeeds (Hybrid Heaven's Game Start) | Only part of libultra's pak file system is built: the rest (`osPfsFindFile`, `osPfsReadWriteFile`, `osPfsAllocateFile`...) falls to the runtime's weak stand-ins, which answer "no pak". Build all the `pfs*` units the game links (`nm` the ELF: they must be `T`, not `W`) |
 | Typed text that keeps only the last letter ("AB" becomes "B"; Hot Wheels Turbo Racing's name entry) | A buffer declared as one byte (`extern u8 gKeyboardText;`) and used as a string: GCC folds `strlen(&gKeyboardText)` to 0. `-fno-builtin-strlen` for the game code, or the real size under `TARGET_WII` |
@@ -589,7 +849,10 @@ Signs of a port bug, and where they came from before:
 | Animated characters invisible (their shadows drawn), or invalid reads and a crash in model drawing right after boot (Banjo-Kazooie) | A local `f32 sp88[3]` given to a function that writes a 3x3 matrix (`animMtxList_setBoned` → `func_80345274`): the extra floats overwrote the caller's saved registers. A stack-protector build hid it (other frame layout) and, left in the build directory, mixed objects of both kinds. To find the call: store r14-r31 (`stmw`) before and after each call in the suspect loop and log any change. Stack-check builds now use their own directory and names (`build-stackcheck/`, `<game>-wii-stackcheck.elf`) |
 | A function called with fewer arguments than it takes (`func_X()`) | The original left them in $a0/$a1. Check the caller in the ROM (mips-linux-gnu-objdump of its bytes) for what the registers hold; usually the caller's own arguments, so callers declared (void) must take and forward them |
 | Invalid reads at 0xB0xxxxxx (BattleTanx's audio) | Cartridge ROM addressed through the PI bus (KSEG1 0xB0000000 or physical 0x10000000) where the runtime expects a ROM offset; the synthesizer's `sample_ptr` maps both |
-| Lit models darker than the original, or a loop that stops after its first pass (Global Assault's intro had no directional lights) | A struct that ends in a one-element array used for more (`AreaLight areas[1]`, one per level area): GCC knows the declared object's size, takes the loop over it to run at most once and drops the rest, the call after the loop included. KMC GCC did not. Every game is built with `-fno-aggressive-loop-optimizations` (since 2026-12-05; the pinned Harvest Moon 64 and Snowboard Kids 1 and 2 are not); `wii/tools/objdiff.py` lists the functions it changes (build once with and once without). `RT_EXTRA=-DN64RT_DL_TRACE=<frame>` and peeks of the display lists on both sides found this one |
+| A crash on the Wii at an address that is a small number (3 + an item's number, 0x2006), where Dolphin goes on; or a point, angle or picture made from junk | A number, or three floats, passed to a function that takes a struct by value (the declaration or a cast says otherwise than the definition). On MIPS the registers are the same; the PowerPC passes such a struct by address. `wii/bt2/gen_float_wrappers.py` stops the build at a declaration like that; for casts compile with `-Wcast-function-type`. Give the function what it takes under `TARGET_WII` |
+| A ray, distance or move that starts from the right x and a wrong y and z | `(Vec3f *) &x` of a function's parameters x, y, z: neighbours in the MIPS caller's frame, and GCC stores only the one whose address is taken. Fill a local vector first (Goemon's Great Adventure, `vramCheck`) |
+| Lit models darker than the original, or a loop that stops after its first pass (Global Assault's intro had no directional lights) | A struct that ends in a one-element array used for more (`AreaLight areas[1]`, one per level area): GCC knows the declared object's size, takes the loop over it to run at most once and drops the rest, the call after the loop included. KMC GCC did not. Every game is built with `-fno-aggressive-loop-optimizations` (since 2026-12-05; Harvest Moon 64 and Snowboard Kids 1 and 2 only since 2026-12-26: Harvest Moon had lost every purchase of seeds and tools to it; static_checks.py's `loop-option` insists on it now); `wii/tools/objdiff.py` lists the functions it changes (build once with and once without). `RT_EXTRA=-DN64RT_DL_TRACE=<frame>` and peeks of the display lists on both sides found this one |
+| Now and then a level's first pictures in wrong colours or full of junk, with "unhandled display list command" in the log, on one build always and on the next never (Perfect Dark's Air Force One, 2026-12-26) | The runtime copied a finished picture back into its frame buffer when a texture was read from there, one level later: the memory was the new level's by then. It depended on which of the two buffers was shown last. Only a picture the GPU still has is copied now. To find who wrote junk: a ring of the last commands walked, dumped at the first bad one, and what the junk looks like (`09551157 01131157`: 16-bit pixels) |
 | Heap corruption (invalid reads in the game's allocator) soon after a frame is drawn into memory and read back | The read-back wrote more lines than the frame buffer has (Turok 2: 392 lines, from its VI mode, into a 360-line buffer). The runtime now stops at the display task's lowest scissor edge (`gfx_f3dex2.c`, `read_back_if_offscreen`); the log line gives the lines read back |
 | The picture squashed or stretched vertically, everything else right (Turok 2) | The game builds its VI registers from `osViModeTable`, which the runtime leaves empty, so `N64RT_VI_SIZE` reads a meaningless y scale. Have the game report the size it asked for (`n64rt_gfx_vi_size`, wii/turok2/decomp-wii.patch) |
 | A boot screen held far longer than in the original, then everything after it late (Turok 2's Controller Pak check) | A timer counted in retraces while the original's first frames take dozens of retraces each in Mupen (loading). Not a bug; peek the timer on both sides and poke it in the script |
@@ -601,6 +864,19 @@ Signs of a port bug, and where they came from before:
 | An effect that never appears (Turok 2's light rays over the Acclaim logo), a handler acting on a huge or random value | A function called only through a table in the game's data, which the callers pass a small struct by value (an 8-byte event value) and whose definition declares that parameter as an `int`. MIPS put the struct's first word in that register; on the PowerPC a struct by value is passed as a pointer to a copy, so the handler reads an address (0x9xxxxxxx). abicheck cannot see these, as no call names them: read the dispatcher's call and each handler's parameters; under `TARGET_WII` take the struct and use its first word |
 | Text or a surface with dark or coloured horizontal lines that the original does not have (Turok 2's menu letters) | A tile declared with a line of 0 (`G_SETTILE`, bits 9-17). The RDP then reads row 0 for every row; the runtime decodes such a tile as one row (`gfx_f3dex2.c`, `lookup_texture_once`). If a texture still stripes, trace the frame (`N64RT_DL_TRACE`) and read the tile's line and the combiner |
 | Enemies invisible and harmless while the rest of the level matches (Turok 2's attract demo); the AI's animation id a code address's low 16 bits, its animation index -1 | A test whether a value is code (`IsCodePointer`) against the address range of a function symbol plus a size. In the Wii build the symbol is the Wii function, while the value, from the game's data, is the N64 address, so a picker function was taken for an id. Under `TARGET_WII`, test the N64 ranges (their start from the decomp's layout, `versions/port_layout.us.json`); grep the decomp for range tests against function symbols |
+| Something turned by a fixed angle stands a hair off, and from there on guards, cars or random numbers go other ways than the original's | GCC knows `sinf` and `cosf`: it works out constant angles itself and merges the two into the C library's `sincosf`, whose last digits are not libultra's. `$(N64_OWN_MATH)` (`wii/runtime.mk`) in the game's CFLAGS keeps its own functions; a game that calls them by another name needs them pointed at libultra's too (`--defsym=sinf=__sinf`, both Elmo games). To check: `powerpc-eabi-nm` on the ELF finds no `sincosf` called by the game |
+| Random choices that differ from the original's now and then, the generator itself the same | IDO turns an unsigned number into a float in two roundings (as a signed one, then 2^32 added), GCC in one: `random() * (1.0f / U32_MAX)` differs in its last digit for values from 2^31 up. Convert the way IDO did (Perfect Dark's `RANDOMFRAC`) |
+| Marks, shadows or light patches on a wall seen through what stands in front of it (Hybrid Heaven's light over a ladder), or flickering where they lie | Decals (`ZMODE_DEC`) are drawn only where they are about as far as the surface under them. How close is "about" follows the triangle's slope, as on the N64 (`decal_reach`, `gfx_f3dex2.c`), since 2026-12-27; before, it was one fixed distance |
+| A solid block of colour, or a whole figure, where the original shows only a line of it (Hybrid Heaven's VS menu) | The N64 draws a decal within its reach on both sides of a surface; the Wii's depth test has one side. A game that shows it defines `n64rt_decals_both_sides` (`hh_stubs.c`): two passes, and a frame buffer with six bits a colour |
+| Something shows that an invisible surface in front of it should hide | Blended surfaces that write depth do so on the N64 where they are fully see-through too; the runtime left such pixels out until 2026-12-27 |
+| Every picture black from some frame on, in a test that passed before; `VK_ERROR_DEVICE_LOST` in Dolphin's part of the run log | The PC's graphics chip hung (the kernel log says so), not the port. `run-tests.sh` runs such a test again, twice at most, and `logcheck.py` reports the line |
+| White squares, or surfaces with no texture, in a level's busiest rooms, and "no room" for textures in the log | More textures in use at once than the runtime has places for: 1024 until 2026-12-27, now 4096 (`MAX_TEXTURES`, `TEX_CACHE_SIZE`) |
+| A camera, door or lamp that looks the wrong way or uses another object's setting, though the code reads as in the decomp | Two members of one name, one in a structure and one in an unnamed structure inside it. IDO took the outer one, GCC refuses to compile it, and renaming the wrong one compiles quietly. The original's machine code says which offset is meant |
+| A colour, brightness or texture position that swings the other way for part of a cycle, or runs on where the original stands still | A negative float turned into an unsigned number: IDO gave all ones. `wii/tools/number_check.sh` (section 3) lists the places |
+| One kind of ground not solid (racers sink into it or fall through), or a shape's hit test off at its edges | C written to stand in for handwritten assembly that left something out. Run it against the original's code (section 3, the shadow check) |
+| Things that should move together by a seeded random number come apart, or a seed that never repeats | A 64-bit parameter (`u64 seed`) whose callers declare 32 bits. In the N64's assembly, and in code by its GCC, one register holds either (IDO's C takes two, like the Wii's); on the Wii the value became the upper half and a leftover the lower (Perfect Dark's `rng_set_seed` and `rng2_set_seed`). `static_checks.py` (param-type) compares them, with the port's own files too |
+| Timed effects (flashes, explosions) that end at once, never end or do not show, while the game itself runs at the right speed | A function that reads a 64-bit clock, declared to return 32 bits in its own file and 64 in its callers'. The decomp's C matches because the compiler happened to load the other half into v1, and the callers use v1; the Wii's code loads it anywhere (BattleTanx's `func_8007B268`: the nuclear explosion of the opening was missing). The shadow check cannot see it, its C has v1 right too. `static_checks.py` (return-type) compares 64 with 32 bits |
+| One object drawn somewhere else, or not at all, and only sometimes | A structure one word longer than the decomp declares it at that place, with the word given as a variable of its own behind it (BattleTanx's matrices keep a 17th word, the address of the converted matrix; one function declared 16 and an `unused = 0`). On the Wii whatever lies there is taken for it. Look for all uses once the real size is known |
 
 Done when: every row of the coverage list has a passing script, and every
 difference in the sheets has a reason.
@@ -608,29 +884,94 @@ difference in the sheets has a reason.
 ## 5. Wii features
 
 - **Settings menu** (HOME, or L+R+Z on a GameCube pad): video mode (480i,
-  240p), picture shape, exit to the loader. Game speed only for games the
+  240p, sharp 240p), picture shape, exit to the loader. Game speed only for games the
   runtime paces (`n64rt_has_speed_setting`). Improvements over the original
   are options, off by default (tests run with them off): the game declares
   them in `n64rt_game_options` and its decomp patch reads
   `n64rt_opt_smooth_split` / `n64rt_opt_far_draw` (`plat.h`). Test scripts can
-  turn them on with `set split=smooth` and the like.
+  turn them on with `set split=smooth` and the like. Split screen: compare
+  the swaps per 60 retraces in the logs of a one-player and a four-player
+  test. A game that steps by elapsed time simply runs at its cap here; one
+  that lowers the cap by the number of players (Turok 2: 3 retraces a frame
+  from the third player on) or skips drawing
+  (the Snowboard Kids games) gets the option. The others checked (2026-12-25) keep their one-player rate.
 - **240p only for 240p games**: a game the N64 showed in 480i (an
   interlaced video mode in play: the run log's "game video mode interlaced")
   is built with `-DN64RT_NO_240P` in its WII_CFLAGS; the menu then shows the
   video setting as fixed and `video=240p` is ignored.
+- **240p is smoothed** (since 2026-12-25): the picture is drawn with twice
+  the lines and each pair blended into one before the copy to the display
+  buffer (`squeeze_picture`, `gfx_gx.c`), as the N64's own smoothing did in
+  effect. Drawn as 240 bare lines, small bright things jumped from line to
+  line as they moved: flicker on a CRT (Snowboard Kids 2's lamps).
+  `video=240p-sharp` is the old way; a game with no memory left for the big
+  picture (about 1.2 MB) falls back to it and says so in the log. Test with
+  `N64RT_240P=1` (results in `wii/out/<game>-240p/`).
 - **60 fps (in-between pictures)**, for every game, off by default
   (`fps=60`, settings menu "Frame rate"; `gfx_f3dex2.c`, "In-between
   frames"). The interpreter records each frame's draws and matches every
-  G_VTX load with the previous frame's (by command address, else vertex data
-  address, nearest on screen among repeats). At the swap the recording is
+  G_VTX load with the previous frame's: the same vertices first, whatever
+  their colours (by command, by address, then from anywhere), else, for
+  vertices the game moves itself, the nearest of what was at that address,
+  what that command drew and what came next in the drawing order, if the
+  shape or the texture coordinates are the same. At the swap the recording is
   drawn again with matched vertices half way (a third and two thirds at 20
   frames a second) and shown on the retrace before the game's own frame,
   which is one retrace later than without. Nothing in the decomp changes.
-  Check a game with `set fps=60-mid` (test builds: screenshots show the
-  in-between picture instead of the frame) in a port-only copy of a race or
-  walk test: look for stretched triangles and objects in two places, and
-  read the log's "in-between: N of M loads matched, P pictures" line (P
-  should be about the number of frames). Things that pop rather than move
+  "Nearest" is measured in space, against the thing's distance and size:
+  measured on screen, ground under the camera moves by whole screens between
+  two frames, found no partner and was left behind (gaps along fences and
+  walls), and a black bar crossed Snowboard Kids 2's start, most likely a thing
+  behind the camera paired with a look-alike (2026-12-25). Scenery that has just
+  come into view moves as the others drawn with its matrix did. Triangles are
+  recorded whole and cut at the view's edges only after they are moved.
+  After a camera cut (most things drawn once in both frames moved far) the
+  in-between picture is the new frame.
+  What Diddy Kong Racing and Perfect Dark showed (2026-12-25): a microcode
+  whose vertices are unpacked into a buffer first must pass the game's own
+  address on (by the buffer's, every load is the same one: torn sky, a
+  shrunken menu background); models kept in two copies used in turn match
+  neither by address nor by contents, only by drawing order (karts' wheels);
+  the order also decides between equal sprites (dots on a map); a sprite placed
+  about an anchor vertex needs the anchor's old place too; and a thing that
+  turned by more than about 40 degrees only moves along (half way between a
+  sprite and its mirror image has no width).
+  They must not cost the game its pace. The number of them used to follow
+  from the retraces a frame took, so a scene too heavy to draw twice looked like
+  a 20-a-second game and got two (Snowboard Kids with four players: 20 instead
+  of 30 for good, 2026-12-26). `pace_frame` measures the game without them
+  and stops them for 2 to 16 seconds when it slips with them and not
+  without; the log then says "stopped N times to keep the game's pace".
+  Speed: `<test>+60fps` and the "shown" count of the retrace lines
+  (`hwhealth.py`, "on TV").
+  A swap is not always a new picture: a game may show its last one again when
+  the next is not ready (both BattleTanx games). The drawing buffer is empty
+  by then and the copy came out black; such a swap now leaves the picture on
+  screen (`n64rt_gfx_is_repeat`) and counts neither as a frame of the game's
+  pace nor in `hwhealth.py` ("repeated N" in the retrace lines). Before,
+  30 swaps a second hid 20 pictures (2026-12-26): when a rate looks right
+  and the game does not, compare "gfx tasks" with "swaps".
+  What it costs is mostly remembering and matching each frame's vertices,
+  not the second drawing: Turok 2 with four players spends 15.6 ms of the
+  CPU on display lists with it and about 10 without, 1 ms on the in-between
+  picture (Dolphin, 2026-12-26; 17.5 before that day's savings). The log has
+  the times every 300 frames ("time a frame (us): lists, in-between, GPU done
+  N after the CPU, waited for it"): the last two mean something on a Wii
+  only, where Dolphin's GPU is done at once. A change there must leave the
+  pictures as they are, bit for bit: work it out the old way beside the new
+  one in a throwaway build and log any difference, as two runs of a game
+  driven by the clock differ anyway.
+  Check a game with `N64RT_FPS60=1 wii/tools/run-tests.sh <game> [test]`
+  (port only, results in `wii/out/<game>-fps60/`): `inbetween.txt` scores
+  each screenshot's in-between picture against the frames before and after
+  it, "stray" being the pixels neither has nearby (torn, stretched or in a
+  third place; small fast things and fine patterns count too, so look at the
+  sheet) and "again" what differs when
+  the frame is drawn a second time from the recording (should be 0).
+  `inbetween.png` shows the worst ones. Also read the log's "in-between: N
+  of M loads matched, P pictures" line (P should be about the number of
+  frames, 300 a line, unless they were stopped). `set fps=60-mid` in a test shows the in-between picture instead of
+  the frame. Things that pop rather than move
   smoothly: anything with no match (objects that appear, 2D rectangles,
   texture scrolling, colours).
 - **Video, baseline first**: test runs use `aspect=stretch` so screenshots

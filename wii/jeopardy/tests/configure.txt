@@ -1,0 +1,90 @@
+# covers: the menu after a show, Configure New Game: the options menu again, a setting changed there, a new show with it
+# The game's state variables, logged for the state coverage (wii/jeopardy/states.h;
+# run-tests.sh finds state variables in an N64 ELF, which is not built here).
+watch 800560f8 4 D_800560F8
+watch 80059998 4 D_80059998
+watch 80058858 4 D_80058858
+# The same game on both sides, as double.txt.
+poke 1290 D_80072198 2c5e3a17
+poke 1290 D_800E1008+0x38c 2
+poke 1290 D_800E1008+0x30c 3
+press 1300 4 A
+poke 4380 D_80072198 2c5e3a17
+poke 4380 D_800E1008+0x38c 2
+poke 4380 D_800E1008+0x30c 3
+# Double Jeopardy!'s last clue (round 1; the board as double.txt) with Player 1
+# at -$200 and the computer players at $0: nobody can play Final Jeopardy!.
+poke 4380 D_80059B10+0 0
+poke 4380 D_80059B10+4 0
+poke 4380 D_80059B10+8 0
+poke 4380 D_80059B10+12 0
+poke 4380 D_80059B10+16 0
+poke 4380 D_80059B10+20 0
+poke 4380 D_80059B10+28 0
+poke 4380 D_80059B10+32 0
+poke 4380 D_80059B10+36 0
+poke 4380 D_80059B10+40 0
+poke 4380 D_80059B10+44 0
+poke 4380 D_80059B10+48 0
+poke 4380 D_80059B10+52 0
+poke 4380 D_80059B10+56 0
+poke 4380 D_80059B10+60 0
+poke 4380 D_80059B10+64 0
+poke 4380 D_80059B10+68 0
+poke 4380 D_80059B10+72 0
+poke 4380 D_80059B10+76 0
+poke 4380 D_80059B10+80 0
+poke 4380 D_80059B10+84 0
+poke 4380 D_80059B10+88 0
+poke 4380 D_80059B10+92 0
+poke 4380 D_80059B10+96 0
+poke 4380 D_80059B10+100 0
+poke 4380 D_80059B10+104 0
+poke 4380 D_80059B10+108 0
+poke 4380 D_80059B10+112 0
+poke 4380 D_80059B10+116 0
+poke 4380 D_80059BA4 1
+poke 4380 D_80058858 1
+poke 4380 D_80058120 ffffff38
+# ENGLISH LITERATURE for $400 (the doubled board): nobody answers.
+press 4400 4 DD
+press 4460 4 A
+# "Sorry, no human players qualify for Final Jeopardy!" (from about 6400 on
+# both sides) waits for a button.
+press 7000 4 A
+# The menu after the show (from about 7400 on both sides), the cursor on
+# Continue With Same Settings: right to Configure New Game, A.
+press 7600 4 DR
+press 7650 4 A
+# The options menu, as after the title: Response Entry Options, Exact Spelling,
+# back, On With The Show.
+press 8100 4 DU
+press 8130 4 A
+press 8230 4 DR
+press 8290 4 B
+poke 8390 D_80072198 2c5e3a17
+poke 8390 D_800E1008+0x38c 2
+poke 8390 D_800E1008+0x30c 3
+press 8400 4 A
+shot 7300
+shot 7500
+# The cursor blinks every 5 steps: 5 frames later it is lit where it was not.
+shot 7505
+shot 7630
+shot 7700
+shot 7800
+shot 7900
+shot 8000
+shot 8090
+shot 8220
+shot 8280
+shot 8380
+shot 8385
+shot 8500
+shot 8700
+shot 8900
+shot 9100
+shot 9400
+shot 9700
+shot 10000
+shot 10300

@@ -13,12 +13,16 @@ reaches it and its screenshots match. See `PORTING.md`, step 4.
 | Story | each course as a story race (9 courses) | `story-<course>` (from `gen_story.py`) | pass, logs clean; the start and the course match, later the riders drift apart (their AI and items) |
 | Story | boss races: Crazy Jungle, Jingle Town, Ice Land | `boss-<course>` | pass, logs clean (the same drift) |
 | Story | Speed Cross, Shoot Cross, X Cross events | `speed-cross`, `shot-cross`, `x-cross` | pass, logs clean; X Cross showed the red start line below |
-| Story | credits, gallery | | not yet |
+| Story | ten courses ridden for 3600 frames, the computer steering the player: 26 pictures each along the course | `ride-<course>` (from `gen_story.py`) | pass, logs clean (2026-12-25); all of the scenery along the way looks as in the original. The riders drift apart as above, so the pictures are looked at, not compared one to one |
+| Story | the gallery: all five channels (courses, boards, characters, music, rumours) and entries of each. Reached through the board shop's door (`storyMapLocationHandlers` poked); the game opens it later in the story | `gallery` | passes, log clean (2026-12-25); every frame matches (median 5.9) |
+| Story | the credits, whole, and the save screen after them; the session set to the state after the last level's closing scene while the save slot is chosen (`gSchedulerPool`) | `credits` | passes, log clean (2026-12-25); every picture and name matches (median 4.3) |
 | Battle | 1 player vs CPU, Sunny Mountain | `race-1p` | covered |
 | Battle | 2-player split screen | `race-2p` | covered |
 | Battle | 3-player split screen | `race-3p` | passes, log clean; the riders drift apart as in the other races |
 | Battle | 4-player split screen | `race-4p` | covered |
-| Battle | other courses, items in use, finishing a race, results | | not yet |
+| Battle, option | the same race with `split=smooth` | `race-4p-smooth` | port only (its frames count drawn pictures, twice as many); 30 pictures a second instead of 15, and at equal times both races are at the same places (2026-12-25) |
+| Battle, speed | the same with the computer riding for all four (`isCpuControlled` poked; with four players the riders lie 0x1080 bytes further on than with one), three screenshots: for the frame rate on the Wii (`hw-batch.sh`) | `speed-4p` | port only; 30 a second throughout, in Dolphin and on the Wii (2026-12-26) |
+| Battle | a race of one lap ridden by the computer in the player's place (`lapCount`, `isCpuControlled` poked): items, the goal, WIN!, back through the menus to the next race | `race-finish` | passes, log clean (2026-12-25); the riders drift apart, the player wins at the same moment in both |
 | Training | training course and its instructions | `training` | passes, log clean; showed the red start line below |
 | Option | the options' battle rules (coins, shops, laps), back to the title | `options` | passes, log clean; goes on into Training, whose start line the default reference emulator draws wrong |
 | Option | sound test, camera options | | not yet |
@@ -28,9 +32,9 @@ reaches it and its screenshots match. See `PORTING.md`, step 4.
 
 The red start line ran out over the snow in Training and X Cross: the
 runtime blended the colours of flat-shaded triangles (PORTING.md, the table
-of failures). Fixed in the current runtime on 2026-12-24 (`RT_CURRENT=1`;
-Training's frame 2260 matches `REF_GFX=angrylion`; Glide64mk2 draws the line
-wrong too), not in n64rt-2, which this game is pinned to.
+of failures). Fixed on 2026-12-24 (Training's frame 2260 matches
+`REF_GFX=angrylion`; Glide64mk2 draws the line wrong too), in this game since
+its move to n64rt-3 (2026-12-25).
 
 Known differences from the original, accepted for now:
 
@@ -50,10 +54,23 @@ instead of 15, and more distant scenery in the 1-player race. Speed on a real
 Wii with either on is not measured yet.
 
 Reported from a real Wii, not looked into yet:
-- 240p: the lights in the tunnel of the first story stage flicker (not
-  compared with 480i; the game may blink them every other frame, which 480i's
-  field blending would soften).
-- Draw distance "Far" made little visible difference in a story-mode race:
-  the option changes the Battle-race camera setup (race_session.c) and the
-  object cull box; story races may set their cameras up elsewhere, and the
-  pop-in may come from another limit (objects spawned by track sector).
+- 240p: the lights in the tunnel of the first story stage flicker. The game
+  does not blink them (steady on the original, frame by frame): 240 bare lines
+  with no smoothing made their edges jump from line to line. 240p is smoothed
+  since 2026-12-25; to be checked on the TV.
+- Draw distance "Far" made little visible difference in a story-mode race
+  (2026-12-26): it did reach them (story and Battle races set their cameras up
+  in the same place, race_session.c, and `story-sunny-mountain+far` shows more
+  of the track), but the haze hid most of it. `gSPFogPosition` counts in
+  thousandths of the depth range, not of the distance, so with the far plane
+  twice as far out the haze only moved from 1950-3200 units to 2630-5500. It
+  now runs from 3000 to the far plane (7600). To be looked at on the TV.
+
+Arguments left out in the decomp's C and passed by the original (found
+2026-12-27 with GCC's warning for casts between function types; both passed
+under `TARGET_WII`):
+- `renderSprite` (sprite_table.c) calls `setupAndEnqueueSprite` without its
+  eleventh argument, the render flags: the original stores 0 there. On the
+  Wii the flags were whatever that place on the stack held.
+- `startSongWithSingleFxBank` (player.c) starts a song without its marker;
+  the register still held the song's address in both builds.

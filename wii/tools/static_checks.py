@@ -26,8 +26,8 @@ Checks:
                  parameters are not reported: the callee ignores the extras.
                  Also calls through a pointer set to a function (`p = &f;`)
                  with fewer arguments than that function takes.
-                 Calls through an unprototyped declaration, f(), are counted
-                 one by one.
+                 Calls through an unprototyped declaration, f(), or of a
+                 function not declared at all are counted one by one.
   placement      (games with N64_FIXED_RANGES) A variable the N64 build has in
                  a fixed range sits at a different address in the Wii build,
                  so its neighbours differ from the original's and overflows
@@ -42,6 +42,15 @@ Checks:
                  equal and drop the exit. Snowboard Kids' initMenuAssetHandles
                  overwrote all memory this way. Usual fix: -fno-tree-pta, or
                  a patch.
+
+  loop-option    The game's Makefile lacks -fno-aggressive-loop-optimizations.
+  wrap-option    The game's Makefile lacks -fwrapv.
+                 Without it GCC takes an array's declared size for the most
+                 its loops can count to, and works out the function's result
+                 from that. Harvest Moon 64's rucksack loops run to 9 over an
+                 array of 8: storeTool became "return 1", so nothing bought in
+                 a shop was ever stored. (wii/tools/shrunk_check.py finds
+                 functions this has happened to.)
 
   short-array    A struct member declared with one element, `T name[1];`,
                  followed by more members, and indexed somewhere with an index
@@ -89,6 +98,47 @@ Checks:
                  not fit are reported. Fix: mask or convert in the definition
                  under TARGET_WII.
 
+  return-type    A function that callers declare to return u8/s8/u16/s16 while
+                 its definition returns 32 bits (or the other sign, or
+                 nothing). The original's callers masked the value; GCC on
+                 the Wii takes it that the function has (BattleTanx's
+                 next_random_u32 under the name next_random_u16: every
+                 `next_random_u16() * range / 65535` was garbage). Fix:
+                 `include ../narrow.mk` in the game's Makefile
+                 (narrow_calls.py cuts these at each call, and arguments of
+                 functions that take less than callers declare). For a
+                 function that returns nothing the original used what was
+                 left in the register: usually the result of the last
+                 function it called, which the Wii's code leaves there too;
+                 an empty one gave whatever the caller had there (Tony
+                 Hawk's func_800964F8: 13).
+
+  lost-result    The same through a cast, `((s32 (*)(void))f)()`, with f defined
+                 void. In the same file GCC puts f in line and the value is
+                 gone: Hot Wheels' Save_NewId gave every driver and every
+                 save the number 0. Fix: a function that returns it, under
+                 TARGET_WII.
+
+  struct-pointer A function that takes a struct or union by value and is reached
+                 through a pointer whose declaration takes something else
+                 there, or that has no declared type to compare (void *, a
+                 table of words, an argument of a registering function). The
+                 N64 passes a small struct in the same registers as a pointer
+                 or as separate floats; on the Wii it goes as the address of a
+                 copy. Hybrid Heaven's obj004Main, which the object system
+                 calls with a list, took it as a struct holding the list: each
+                 room's haze went to the wrong part. Hot Wheels passed three
+                 floats where Track_SetLinkTransform takes a Vec3f. Fix: the
+                 type the callers pass, under TARGET_WII.
+
+  struct-arg     A struct passed by value on one side and numbers or a pointer
+                 on the other. The N64 passes a struct's members in the
+                 argument registers, the Wii the address of a copy
+                 (BattleTanx's spinning markers got an address for x and
+                 leftovers for y and z). Also a struct of 8 bytes or less as
+                 a result, which the Wii returns in registers. Fix: declare
+                 the function as it is defined, under TARGET_WII.
+
   no-return      A function with a return type but no return statement.
                  The original left the value it wanted in v0 from a call or a
                  computation just before; GCC on the Wii returns whatever r3
@@ -123,7 +173,19 @@ Checks:
                  sets it: the clear was dropped, the file stream stayed busy
                  and the next room change was refused). Index offsets are
                  counted in bytes, so wider arrays give some false reports.
+                 Also a variable that starts in the middle of another.
                  Fix: use one name under TARGET_WII.
+
+  side-by-side   A local variable's address goes to a function while the local
+                 declared after it, of the same type, is only ever written
+                 (the function was meant to read both) or only ever read (it
+                 was meant to fill both): variables the N64 build had side by
+                 side, a vector in three pieces. GCC puts them where it likes:
+                 Snowboard Kids 2 started its rising puffs at two coordinates
+                 of rubbish, Wheel of Fortune's clock lost its fractions.
+                 Locals named by their place (sp18) are in order in games
+                 whose Makefile runs sp_frame.py: not reported there. Fix: an
+                 array under TARGET_WII.
 
 checks-reviewed.txt: one entry per line, "<check> <file> <symbol>" as printed
 in brackets after each report, with a comment saying why it is fine.
@@ -165,9 +227,19 @@ reviewed = set()
 rpath = os.path.join(gdir, "checks-reviewed.txt")
 if os.path.exists(rpath):
     for line in open(rpath):
-        parts = line.split("#", 1)[0].split()
+        parts = re.split(r"(?:^|\s)#", line)[0].split()
         if len(parts) >= 3:
             reviewed.add(tuple(parts[:3]))
+
+# Calls whose missing arguments are added at build time (Hybrid Heaven's
+# argfix.txt, hh_fix.py).
+argfixed = set()
+apath = os.path.join(gdir, "argfix.txt")
+if os.path.exists(apath):
+    for line in open(apath):
+        m = re.match(r"(\S+):(\d+) (\w+):", line)
+        if m:
+            argfixed.add((m[1], int(m[2]), m[3]))
 
 reports = []  # (check, file, symbol, message)
 
@@ -215,26 +287,51 @@ def file_section(src):
             return c.most_common(1)[0][0] if c else None
     return None
 
+def condition(expr):
+    """What an #if expression comes to in the Wii build: True, False, or None
+    where it hangs on a macro neither the Makefile nor this script knows.
+    TARGET_PORT is another port's (Turok 2's decomp has one for the PC)."""
+    def known(name):
+        return True if name in defined else False if name == "TARGET_PORT" else None
+    e = re.sub(r"/\*.*?\*/|/\*.*$|//.*$", " ", expr).strip()
+    def either(e):
+        found = [both(x) for x in e.split("||")]
+        return True if True in found else None if None in found else False
+    def both(e):
+        found = [one(x.strip()) for x in e.split("&&")]
+        return False if False in found else None if None in found else True
+    def one(e):
+        m = re.fullmatch(r"(!?)\s*defined\s*\(?\s*(\w+)\s*\)?", e)
+        if m:
+            v = known(m[2])
+        else:
+            m = re.fullmatch(r"(!?)\s*(\w+)", e)
+            if not m:
+                return None
+            v = m[2] not in ("0", "0x0") if m[2].isdigit() else defined[m[2]] not in ("0", "0x0") if m[2] in defined else known(m[2])
+        return v if v is None or not m[1] else not v
+    return None if re.search(r"[()]", re.sub(r"defined\s*\(\s*\w+\s*\)", "", e)) else either(e)
+
 def wii_lines(path):
     """The file's lines, with the branch the Wii build does not compile
-    blanked out, for #ifdef/#ifndef/#if of a macro the Makefile defines
-    (TARGET_WII: the port's own fixes; AVOID_UB and the like)."""
-    out, stack = [], []  # stack entries: None (other #if), True/False (in Wii branch?)
+    blanked out, for #if, #ifdef, #ifndef and #elif of macros the Makefile
+    defines (TARGET_WII: the port's own fixes; AVOID_UB and the like)."""
+    out, stack = [], []  # stack entries: [this branch compiled?, one before it was?], None: not known
     for line in open(path, errors="replace"):
         t = line.strip()
-        if re.match(r"#\s*if(n?def)?\b", t):
-            m = re.match(r"#\s*(ifdef|ifndef)\s+(\w+)\s*(?:/[*/].*)?$", t) or re.match(r"#\s*(if)\s+(\w+)\s*(?:/[*/].*)?$", t)
-            if not m or m[2] not in defined:
-                stack.append(None)
-            elif m[1] == "if":
-                stack.append(defined[m[2]] not in ("0", "0x0"))
-            else:
-                stack.append(m[1] == "ifdef")
-        elif re.match(r"#\s*else\b", t) and stack and stack[-1] is not None:
-            stack[-1] = not stack[-1]
-        elif re.match(r"#\s*endif\b", t) and stack:
+        m = re.match(r"#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)", t)
+        if m and m[1] in ("ifdef", "ifndef", "if"):
+            name = re.match(r"\s*(\w+)", m[2])
+            v = condition(m[2]) if m[1] == "if" else condition(("!" if m[1] == "ifndef" else "") + f"defined({name[1]})") if name else None
+            stack.append([v, v])
+        elif m and stack and m[1] in ("elif", "else"):
+            before = stack[-1][1]
+            v = True if m[1] == "else" else condition(m[2])
+            now = False if before is True or v is False else None if before is None or v is None else True
+            stack[-1] = [now, True if before is True or now is True else None if None in (before, now) else False]
+        elif m and stack and m[1] == "endif":
             stack.pop()
-        out.append("" if any(x is False for x in stack) else line)
+        out.append("\n" if any(x[0] is False for x in stack) else line)
     return out
 
 sources = sorted(glob.glob(os.path.join(decomp, "src", "**", "*.c"), recursive=True))
@@ -353,6 +450,7 @@ for name, (n, rel) in sorted(defs.items()):
         if n == 0:
             continue
         t = decl_text[drel]
+        short_calls = 0
         for c in re.finditer(r"(?<![\w.>])" + re.escape(name) + r"\s*\(", t):
             pre = t[t.rfind("\n", 0, c.start()) + 1:c.start()]
             if re.match(r"\s*(?:extern\s+|static\s+|inline\s+)*(?!return\b|else\b)[A-Za-z_][\w\s\*]*$", pre):
@@ -364,9 +462,69 @@ for name, (n, rel) in sorted(defs.items()):
             args = t[c.end():i - 1].strip()
             k = 0 if not args else nparams(args)
             if k < n:
+                # Every call: each is named by its number in the file, so that a
+                # review or a fix of one does not hide the others (until
+                # 2026-12-26 only the first was reported).
+                short_calls += 1
                 line = t.count("\n", 0, c.start()) + 1
-                report("arg-count", drel, name, f"{drel}:{line}: {name} declared () and called with {k} argument(s); defined with {n} in {rel}")
-                break
+                if (drel, line, name) in argfixed:
+                    continue
+                report("arg-count", drel, name + (f"#{short_calls}" if short_calls > 1 else ""),
+                       f"{drel}:{line}: {name} declared () and called with {k} argument(s); defined with {n} in {rel}")
+
+# Calls of a function the file does not declare at all: GCC takes any number
+# of arguments there too (Banjo-Kazooie's commonParticle_markerDrawFunction
+# draws with func_8033F7F0(index), which takes three more: they were still in
+# the registers from its own caller, on the Wii as long as GCC happened not
+# to use those). With a prototype in sight GCC refuses such a call, so
+# only names it cannot have seen one for are left; a macro's arguments and a
+# static function of the same name in another file are left out.
+macros = set()
+least = {}  # name -> parameters; a decomp of several versions of a game has several definitions, the least counts
+for rel, t in decl_text.items():
+    macros.update(re.findall(r"^[ \t]*#[ \t]*define[ \t]+(\w+)\(", t, re.M))
+    # a name that stands for several arguments
+    macros.update(re.findall(r"^[ \t]*#[ \t]*define[ \t]+(\w+)[ \t]+(?!\()[^\n]*,", t, re.M))
+    for m in re.finditer(r"^[A-Za-z_][\w \t\*]*?\b(\w+)[ \t]*\(([^;{}()#]*)\)\s*(?:\{|#[^\n]*\n)", t, re.M):
+        if m[1] in defs:
+            least[m[1]] = min(nparams(m[2]), least.get(m[1], defs[m[1]][0]))
+for rel, t in sorted(decl_text.items()):
+    if not rel.endswith((".c", ".cpp")):
+        continue
+    seen_short = collections.Counter()
+    t = re.sub(r'"(?:[^"\\\n]|\\.)*"', lambda m: '"' + " " * (len(m[0]) - 2) + '"', t)  # names in messages
+    depth, body, declared = 0, [], set()  # calls are inside braces; outside, a name with parameters is declared
+    for c in re.finditer(r"[{}]|(?<![\w.>])(\w+)\s*\(", t):
+        if c[0] == "{":
+            depth += 1
+        elif c[0] == "}":
+            depth = max(depth - 1, 0)
+        elif c[1] not in defs or c[1] in macros:
+            continue
+        elif depth:
+            body.append(c)
+        elif t[c.end():c.end() + 80].lstrip()[:1] != ")":
+            declared.add(c[1])
+    for c in body:
+        name = c[1]
+        if defs[name][0] == 0 or name in declared or rel in unspec.get(name, ()):
+            continue
+        n = least.get(name, defs[name][0])
+        i = c.end()
+        depth = 1
+        while depth and i < len(t):
+            depth += (t[i] == "(") - (t[i] == ")")
+            i += 1
+        args = t[c.end():i - 1].strip()
+        k = 0 if not args else nparams(args)
+        if k >= n or "#" in args or any(w in macros for w in re.findall(r"\w+", args)):
+            continue
+        seen_short[name] += 1
+        line = t.count("\n", 0, c.start()) + 1
+        if (rel, line, name) in argfixed:
+            continue
+        report("arg-count", rel, name + (f"#{seen_short[name]}" if seen_short[name] > 1 else ""),
+               f"{rel}:{line}: {name} called with {k} argument(s) and not declared; defined with {n} in {defs[name][1]}")
 
 # Calls through a function pointer set to a known function (`p = &f;`,
 # `p = f;`): each call against the function's parameters. Hot Wheels Turbo
@@ -568,16 +726,71 @@ for rel, text in texts.items():
                 line = text.count("\n", 0, m.start() + len(m[0]) + r.start()) + 1
                 report("local-addr", rel, m[1], f"{rel}:{line}: {m[1]}() returns the address of its local {name}")
 
+# --- side-by-side --------------------------------------------------------------
+side_def = re.compile(r"^[A-Za-z_][^;\n{}]*?\b(\w+)\s*\([^;{}]*\)\s*\{", re.M)
+side_decl = re.compile(r"^[ \t]+((?:(?:volatile|register)\s+)*(?:[us](?:8|16|32)|f32|f64|float|double|(?:unsigned\s+)?(?:int|short|long|char)))"
+                       r"\s+([^;()\[\]{}]*?);", re.M)
+side_frame = "sp_frame.py" in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", game, "Makefile")).read()
+for rel, text in texts.items():
+    if not rel.endswith((".c", ".cpp")):
+        continue
+    for m in side_def.finditer(text):
+        depth, i = 1, m.end()
+        while depth and i < len(text):
+            depth += (text[i] == "{") - (text[i] == "}")
+            i += 1
+        body = text[m.end():i - 1]
+        names = []
+        for d in side_decl.finditer(body):
+            kind = re.sub(r"volatile|register|\s", "", d[1])
+            for v in d[2].split(","):
+                n = v.split("=")[0].strip()
+                if re.fullmatch(r"\w+", n):
+                    names.append((kind, n, d.end(), "=" in v))
+        for (k1, a, end, _), (k2, b, end2, init) in zip(names, names[1:]):
+            if k1 != k2 or init or re.search("pad|unused", b) or (side_frame and re.fullmatch(r"sp[0-9A-Fa-f]+", b)):
+                continue
+            # (a cast to an integer around the address: the Elmo games)
+            call = re.search(r"\w\s*\((?:[^;{}]*[,(])?\s*(?:\([^()]*\)\s*)*&\s*" + a + r"\b(?!\s*[\[.\-])", body[end:])
+            uses = [(body[u.end():], body[:u.start()].rstrip()) for u in re.finditer(r"(?<![\w.>])" + b + r"\b", body) if u.start() >= end2]
+            if not call or not uses:
+                continue
+            sets = [bool(re.match(r"\s*=[^=]", after)) for after, _ in uses]
+            if any(re.match(r"\s*(?:(?:[-+*/|&^]|<<|>>)=[^=]|\+\+|--)", after) or before.endswith(("++", "--")) or
+                   (before.endswith("&") and not before.endswith("&&")) for after, before in uses):
+                continue
+            if all(sets) or not any(sets):
+                line = text.count("\n", 0, m.end() + end + call.start()) + 1
+                report("side-by-side", rel, f"{m[1]}:{a}/{b}", f"{rel}:{line}: {m[1]}() passes &{a}; {b}, declared after it, is only {'written' if all(sets) else 'read'}")
+
 # --- param-type ----------------------------------------------------------------
 NARROW = {"u8", "s8", "u16", "s16", "char", "short", "unsigned char", "signed char",
           "unsigned short", "signed short", "short int", "unsigned short int"}
 WIDE = {"s32", "u32", "int", "unsigned", "unsigned int", "signed int", "long", "unsigned long", "signed", "uintptr_t", "intptr_t"}
 FLOAT = {"f32", "float"}
+LONG = {"u64", "s64", "OSTime", "long long", "unsigned long long", "signed long long", "long long int", "unsigned long long int"}
 # Also `T (*name(params))[N]`, a function returning a pointer to an array
 # (Tony Hawk's Pro Skater's matrix rotations: missed, their float angle went
 # unreported and unconverted).
 sig = re.compile(r"(?:^|[;}])\s*((?:extern\s+|static\s+|inline\s+|const\s+)*[A-Za-z_][\w\s\*]*?)(?:\(\s*\*\s*)?\b(\w+)\s*\(([^;{}()]*(?:\([^()]*\)[^;{}()]*)*)\)\s*"
                  r"(?:\)\s*(?:\[[^\]]*\]\s*)+)?(?:__asm__\s*\(\s*\"(\w+)\"\s*\))?\s*([;{])", re.M)
+# Definitions in the old style, `s32 f(a, b) T *a; s32 b; {`, as sig reads them
+# (Hybrid Heaven's objIsPlayerNear: its float distance went unreported).
+OLDSTYLE = re.compile(r"(\b\w+\s*\()\s*([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*\)\s*"
+                      r"((?:(?!return\b|goto\b)[A-Za-z_][^;{}()=]*;\s*)+)\{")
+def new_style(m):
+    types = {}
+    for decl in m[3].split(";"):
+        first, *more = decl.split(",")
+        got = re.match(r"\s*(.*?)([\s\*]+)(\w+)\s*((?:\[[^\]]*\]\s*)*)$", first, re.S)
+        if got:
+            types[got[3]] = first.strip()
+            for d in more:
+                types[re.sub(r"\[.*|\W", "", d.strip())] = f"{got[1]} {d.strip()}"
+    params = [p.strip() for p in m[2].split(",")]
+    if not types or any(p not in params for p in types):
+        return m[0]
+    return m[1] + ", ".join(types.get(p, "int " + p) for p in params) + ") {"
 def param_kind(p):
     p = re.sub(r"\b(?:const|volatile|register)\b", "", p).strip()
     if not p or "*" in p or "[" in p or "(" in p:
@@ -590,6 +803,8 @@ def param_kind(p):
         return "wide:" + typ
     if typ in FLOAT:
         return "float:" + typ
+    if typ in LONG:
+        return "long:" + typ
     return None
 # Games that convert float/integer mismatches with generated wrappers
 # (BattleTanx: Global Assault's gen_float_wrappers.py) list them in
@@ -611,7 +826,7 @@ psigs = collections.defaultdict(list)  # key -> [(is_def, rel, [kinds], name as 
 for rel, text in texts.items():
     labels = {}
     found = []
-    for m in sig.finditer(text):
+    for m in sig.finditer(OLDSTYLE.sub(new_style, text)):
         name, params, label, end = m[2], m[3], m[4], m[5]
         if name in ("if", "while", "for", "switch", "return", "sizeof") or "..." in params:
             continue
@@ -633,6 +848,7 @@ def literal(a):
 # compiles from lib/ (Turok 2 passed alSndpSetPitch's f32 as an s32 through a
 # declaration of its own; its sound effects played silent).
 libsigs = {}
+libm = []  # (file, match), for the results below
 for h in sorted(glob.glob(os.path.join(decomp, "**", "PR", "*.h"), recursive=True)):
     hrel = os.path.relpath(h, decomp)
     htext = re.sub(r"/\*.*?\*/", lambda m: "\n" * m[0].count("\n"), open(h, errors="replace").read(), flags=re.S)
@@ -642,6 +858,7 @@ for h in sorted(glob.glob(os.path.join(decomp, "**", "PR", "*.h"), recursive=Tru
         if end != ";" or name in ("if", "while", "for", "switch", "return", "sizeof") or "..." in params:
             continue
         plist = [] if params.strip() in ("", "void") else split_args(params)
+        libm.append((hrel, m))
         libsigs.setdefault(name, (True, hrel, [param_kind(x) for x in plist], name))
 for key, entries in sorted(psigs.items()):
     defs_ = [e for e in entries if e[0]]
@@ -680,6 +897,241 @@ for key, entries in sorted(psigs.items()):
                         report("param-type", rel, f"{key}:{i + 1}",
                                f"{rel}:{line}: {name} passes {args[i].strip()} as parameter {i + 1}, {a.split(':')[1]} in the definition ({drel}), {b.split(':')[1]} here")
                         break
+
+# 64 bits against 32: two registers against one (one for both in the N64's
+# assembly and its GCC's code; IDO's C takes two as well).
+# Against every definition, those in wii/<game>/ and the runtime too: a function
+# the port wrote itself often stands beside the decomp's, and some decomps have no
+# libultra headers.
+own = collections.defaultdict(list)
+ownm = []  # (file, match), for the results below
+for f in sorted(glob.glob(os.path.join(gdir, "*.c")) + glob.glob(os.path.join(root, "wii", "n64rt", "*.c"))):
+    text = re.sub(r"/\*.*?\*/|//[^\n]*", "", open(f, errors="replace").read(), flags=re.S)
+    for m in sig.finditer(text):
+        if m[5] == "{" and m[2] not in ("if", "while", "for", "switch", "return", "sizeof") and "..." not in m[3]:
+            plist = [] if m[3].strip() in ("", "void") else split_args(m[3])
+            ownm.append((os.path.relpath(f, root), m))
+            own[m[4] or m[2]].append((True, os.path.relpath(f, root), [param_kind(x) for x in plist], m[2]))
+# Registers, not places in the list: (context, unused, s64) and (context, s64)
+# put the number into the same pair (64 bits begin at an even one, on both).
+def registers(kinds):
+    out, n = {}, 0  # first register -> (place in the list, 64 bits?)
+    for i, k in enumerate(kinds):
+        c = (k or "").split(":")[0]
+        if c == "float":
+            continue
+        n += n % 2 if c == "long" else 0
+        out[n] = (i, c == "long")
+        n += 2 if c == "long" else 1
+    return out
+for key, entries in sorted(psigs.items()):
+    seen = set()
+    for _, drel, dk, _ in [e for e in entries if e[0]] + own.get(key, []) + ([libsigs[key]] if key in libsigs else []):
+        for is_def, rel, kinds, name in entries:
+            da, db = registers(dk), registers(kinds)
+            for n in sorted(set(da) & set(db)):
+                i = db[n][0]
+                a, b = dk[da[n][0]], kinds[i]
+                if a and b and not is_def and da[n][1] != db[n][1] and (rel, i) not in seen:
+                    seen.add((rel, i))
+                    report("param-type", rel, f"{key}:{i + 1}",
+                           f"{key} parameter {i + 1}: {a.split(':')[1]} in the definition ({drel}), {b.split(':')[1]} in {rel}: one takes two registers, the other one")
+
+# --- return-type ---------------------------------------------------------------
+# Callers that declare a function to return 8 or 16 bits where the definition
+# returns 32 (or 16 of the other sign), or nothing at all.
+def ret_kind(r):
+    r = " ".join(w for w in r.replace("*", " * ").split() if w not in ("extern", "static", "inline", "const", "volatile", "register", "__inline__", "INLINE"))
+    if "*" in r:
+        return "wide:pointer"
+    return "narrow:" + r if r in NARROW else "wide:" + r if r in WIDE else "float:" + r if r in FLOAT else "void:" if r == "void" else "long:" + r if r in LONG else None
+ownret, libret = collections.defaultdict(list), collections.defaultdict(list)
+for table, found in ((ownret, ownm), (libret, libm)):
+    for f, m in found:
+        table[m[4] or m[2]].append((f, ret_kind(m[1] + ("*" if re.search(r"\(\s*\*\s*" + m[2] + r"\s*\(", m[0]) else ""))))
+rsigs = collections.defaultdict(list)  # key -> [(is_def, rel, kind, name as written)]
+statics = collections.defaultdict(set)  # rel -> functions of its own
+for rel, text in texts.items():
+    labels, found = {}, []
+    for m in sig.finditer(OLDSTYLE.sub(new_style, text)):
+        if m[2] in ("if", "while", "for", "switch", "return", "sizeof") or re.search(r"\b(return|else|typedef|case|goto)\b", m[1]):
+            continue
+        if m[4]:
+            labels[m[2]] = m[4]
+        if re.search(r"\bstatic\b", m[1]):
+            statics[rel].add(m[2])
+        found.append((m[1] + ("*" if re.search(r"\(\s*\*\s*" + m[2] + r"\s*\(", m[0]) else ""), m[2], m[4], m[5]))
+    for typ, name, label, end in found:
+        rsigs[label or labels.get(name, name)].append((end == "{", rel, ret_kind(typ), name))
+cuts_narrow = "narrow.mk" in open(os.path.join(gdir, "Makefile")).read()
+SAME = {"unsigned char": "u8", "signed char": "s8", "char": "s8", "unsigned short": "u16", "unsigned short int": "u16", "short": "s16", "short int": "s16", "signed short": "s16"}
+for key, entries in sorted(rsigs.items()):
+    defs_ = [e for e in entries if e[0]]
+    if len(defs_) != 1 or not defs_[0][2]:
+        continue
+    _, drel, dk, _ = defs_[0]
+    da, db = dk.split(":")
+    for is_def, rel, kind, name in entries:
+        if is_def or not kind or name in statics[rel] or (rel, name) in wrapped:
+            continue
+        ca, cb = kind.split(":")
+        if "long" in (ca, da):
+            continue  # below
+        if ca == "void" or ca == da and SAME.get(cb, cb) == SAME.get(db, db) or ca == da != "narrow":
+            continue
+        if ca == "wide" and da == "narrow":
+            continue
+        if cuts_narrow and "narrow" in (ca, da) and da not in ("void", "float") and ca != "float":
+            continue  # narrow_calls.py cuts it at the call
+        if not re.search(r"(?<![;}])[^;{}\n]*[=(,&|!<>+\-*/%?:]\s*(?:\([^()]*\)\s*)?" + re.escape(name) + r"\s*\(|return\s+[^;]*\b" + re.escape(name) + r"\s*\(", texts[rel]):
+            continue  # its value is never used
+        report("return-type", rel, key, f"{rel}: {name} is declared to return {cb or ca}, but {drel} returns {db or da}: "
+               + ("the caller takes whatever is left in the register" if da in ("void", "float") or ca == "float" else "the original's callers cut the value down themselves, GCC on the Wii takes it as it comes"))
+
+# A 64-bit result taken for 32 bits is its upper half here, and the other way
+# round a value goes into the upper half. The port's own files and libultra's
+# prototypes count as definitions too, as for the parameters.
+for key, entries in sorted(rsigs.items()):
+    seen = set()
+    for drel, dk in [(e[1], e[2]) for e in entries if e[0]] + ownret.get(key, []) + libret.get(key, []):
+        for is_def, rel, kind, name in entries:
+            if is_def or not dk or not kind or rel in seen or name in statics[rel]:
+                continue
+            (da, db), (ca, cb) = dk.split(":"), kind.split(":")
+            if (da == "long") != (ca == "long") and "void" not in (da, ca):
+                seen.add(rel)
+                report("return-type", rel, key, f"{rel}: {name} is declared to return {cb}, but {drel} returns {db}: one uses two registers, the other one")
+
+# --- struct-arg ----------------------------------------------------------------
+# A struct passed by value travels in the argument registers on the N64, so a
+# caller may declare a function with a struct and its definition take three
+# numbers (BattleTanx's set_yaw_transform), or the other way round. The Wii
+# passes the address of a copy: one register, and the function reads whatever
+# lies in the others. The function check cannot see it (its C is built for
+# MIPS). A struct of 8 bytes or less comes back in registers on the Wii, a
+# larger one through a hidden pointer as on the N64.
+BASIC = {"f64": 8, "double": 8, "s64": 8, "u64": 8, "f32": 4, "float": 4, "bool": 1}
+def body_size(body):
+    """The size of a struct of plain numbers; None where it has anything else."""
+    n = 0
+    for d in body.split(";"):
+        d = re.sub(r"\b(?:const|volatile|signed|unsigned)\b(?=\s+\w+\s+\w)", "", d).strip()
+        if not d:
+            continue
+        m = re.fullmatch(r"(\w+)([\s\*]+)(\w+(?:\s*\[\s*\w+\s*\])*(?:\s*,\s*\**\s*\w+(?:\s*\[\s*\w+\s*\])*)*)", d)
+        one = 4 if m and "*" in m[2] else m and (BASIC.get(m[1]) or (4 if m[1] in WIDE else (1 if "8" in m[1] or "char" in m[1] else 2) if m[1] in NARROW else None))
+        if not one:
+            return None
+        for v in m[3].split(","):
+            count = 1
+            for a in re.findall(r"\[\s*(\w+)\s*\]", v):
+                if not re.fullmatch(r"0[xX][0-9a-fA-F]+|\d+", a):
+                    return None
+                count *= int(a, 0)
+            n = (n + one - 1) // one * one + one * count
+    return n
+def typedefs(text):
+    """name -> size of a struct (0: not known), or None for any other type."""
+    out = {}
+    for m in re.finditer(r"\b(typedef\s+)?(struct|union|enum)\b\s*(\w+)?\s*(?:__attribute__\s*\(\(.*?\)\)\s*)?\{", text):
+        depth, i = 1, m.end()
+        while depth and i < len(text):
+            depth += (text[i] == "{") - (text[i] == "}")
+            i += 1
+        size = None if m[2] == "enum" else (body_size(text[m.end():i - 1]) or 0) if m[2] == "struct" else 0
+        if m[3]:
+            out[m[2] + " " + m[3]] = size
+        name = m[1] and re.match(r"\s*(?:__attribute__\s*\(\(.*?\)\)\s*)?(\w+)\s*([;,\[])", text[i:i + 200])
+        if name:
+            out[name[1]] = size if name[2] != "[" else None
+    for m in re.finditer(r"\btypedef\s+((?:struct\s+|union\s+)?\w+)\s+(\w+)\s*(\[[^;]*)?;", text):
+        if m[3]:
+            out[m[2]] = None
+        elif m[1] in out:
+            out[m[2]] = out[m[1]]
+        elif m[1].startswith(("struct", "union")):
+            out[m[2]] = 0
+        elif m[1] in NARROW | WIDE | FLOAT | LONG:
+            out[m[2]] = None
+    return out
+types_all = {}
+types_of = {}
+for f in sorted(glob.glob(os.path.join(decomp, "**", "*.h"), recursive=True)):
+    for k, v in typedefs(re.sub(r"/\*.*?\*/|//[^\n]*", "", open(f, errors="replace").read(), flags=re.S)).items():
+        types_all.setdefault(k, v)
+for rel, text in texts.items():
+    types_of[rel] = typedefs(text)
+def struct_kind(p, rel, bare=False):
+    """("struct", size), ("one", type) for anything in one register, ("two",) for 64 bits, None: not known."""
+    p = " ".join(w for w in p.split() if w not in ("const", "volatile", "register", "extern", "static", "inline", "INLINE", "__inline__"))
+    if not p or p in ("void", "..."):
+        return None
+    if re.search(r"[*\[(&]", p):
+        return ("one", "a pointer")
+    words = p.split()
+    typ = " ".join(words[:2]) if words[0] in ("struct", "union") else p if bare or len(words) == 1 else " ".join(words[:-1])
+    size = types_of[rel].get(typ, types_all.get(typ, "none"))
+    if typ in LONG or typ in ("f64", "double"):
+        return ("two", typ)
+    if typ in NARROW | WIDE | FLOAT:
+        return ("one", typ)
+    if typ in types_of[rel] or typ in types_all:
+        return ("struct", size, typ) if size is not None else ("one", typ)
+    return ("struct", 0, typ) if words[0] in ("struct", "union") else None
+struct_sigs = collections.defaultdict(list)
+for rel, text in texts.items():
+    text = OLDSTYLE.sub(new_style, text)
+    # Names a file changes: `#define Sound__Play Sound__Play_f3`.
+    renames = collections.defaultdict(list)
+    for m in re.finditer(r"(?m)^[ \t]*#[ \t]*(?:undef[ \t]+(\w+)|define[ \t]+(\w+)[ \t]+(\w+)[ \t]*$)", text):
+        renames[m[2] or m[1]].append((m.start(), m[3]))
+    labels, found = {}, []
+    for m in sig.finditer(text):
+        if m[2] in ("if", "while", "for", "switch", "return", "sizeof") or re.search(r"\b(return|else|typedef|case|goto)\b", m[1]):
+            continue
+        now = [new for at, new in renames.get(m[2], ()) if at < m.start(2)]
+        name = now[-1] if now and now[-1] else m[2]
+        if m[4]:
+            labels[name] = m[4]
+        plist = [] if m[3].strip() in ("", "void") else split_args(m[3])
+        ret = "*" if re.search(r"\(\s*\*\s*" + m[2] + r"\s*\(", m[0]) else m[1]
+        found.append((name, m[4], m[5] == "{", [struct_kind(x, rel) for x in plist],
+                      ("void",) if re.sub(r"\b(?:extern|static|inline)\b", "", ret).strip() == "void" else struct_kind(ret, rel, True), m[2]))
+    for name, label, is_def, kinds, ret, written in found:
+        struct_sigs[label or labels.get(name, name)].append((is_def, rel, kinds, ret, written))
+for key, entries in sorted(struct_sigs.items()):
+    seen = set()
+    for _, drel, dk, dret, _ in [e for e in entries if e[0]]:
+        for is_def, rel, kinds, ret, name in entries:
+            if is_def or rel in seen or (rel, name) in wrapped:
+                continue
+            # A larger struct's result: `S f(x)` and `void f(S *out, x)` are the same call.
+            hid_d, hid_c = [bool(r and r[0] == "struct" and not 0 < r[1] <= 8) for r in (dret, ret)]
+            for i, (a, b) in enumerate(zip(dk[hid_c and not hid_d:], kinds[hid_d and not hid_c:])):
+                if not a or not b:
+                    continue
+                if (a[0] == "struct") != (b[0] == "struct") or a[0] == "struct" and a[1] and b[1] and a[1] > b[1]:
+                    seen.add(rel)
+                    report("struct-arg", rel, f"{key}:{i + 1}", f"{key} parameter {i + 1}: {a[-1]} in the definition ({drel}), {b[-1]} in {rel}: "
+                           + ("the struct in the definition is larger" if a[0] == b[0] else "the N64 passes a struct in the registers, the Wii its address"))
+                    break
+            small = [x for x in (dret, ret) if x and x[0] == "struct" and 0 < x[1] <= 8]
+            if small and dret and ret and dret[0] != ret[0] and rel not in seen:
+                seen.add(rel)
+                report("struct-arg", rel, key, f"{rel}: {name} returns {ret[-1]} here, {dret[-1]} in {drel}: a struct of {small[0][1]} bytes comes back in registers on the Wii")
+
+# --- lost-result ---------------------------------------------------------------
+# The same through a cast, ((s32 (*)(void))f)(): f is defined void.
+voids = {}
+for rel, text in texts.items():
+    for m in re.finditer(r"^(?:static\s+|inline\s+|extern\s+)*void\s+(\w+)\s*\([^;{}]*\)\s*\{", text, re.M):
+        voids.setdefault(m[1], set()).add(rel)
+for rel, text in texts.items():
+    for m in re.finditer(r"(.?)\s*\(\(\s*(?!void\s*\(\s*\*)((?:\w+[\s\*]+)+)\(\s*\*\s*\)\s*\((?:[^()]|\([^()]*\))*\)\s*\)\s*&?(\w+)\s*\)\s*\(", text):
+        if m[3] in voids and m[1] not in (";", "}", "{", ":", ""):
+            here = rel in voids[m[3]]
+            report("lost-result", rel, m[3], f"{rel}: the result of {m[3]} is used through a cast, but {sorted(voids[m[3]])[0]} defines it void: "
+                   + ("GCC may put it in line here, and the value is gone" if here else "what is left in the register, if nothing in it changes that (look at the Wii's code)"))
 
 # --- callback-type -------------------------------------------------------------
 # A function passed as an argument where the callee's parameter is a typedef'd
@@ -838,6 +1290,45 @@ def split_funcs(text):
     return out
 
 WRITE = r"\s*(?:[-+*/|&^]?=(?!=)|\+\+|--)"
+
+# Second names the Wii build already ties to the first: its aliases.h (`#define
+# A B`, or ALIAS_OF(B), a weakref GCC knows of), `#pragma weak A = B` in the
+# source, and the B_/D_/func_ names of one address that hh_fix.py joins.
+one_name = {}
+try:
+    text = open(os.path.join(gdir, "aliases.h")).read()
+    one_name.update(re.findall(r"(?m)^#define (\w+) (\w+)$", text))
+    one_name.update(re.findall(r"\b(\w+)(?:\[\w*\])? ALIAS_OF\((\w+)\)", text))
+except OSError:
+    pass
+joined = "hh_fix.py" in open(os.path.join(gdir, "Makefile")).read()
+def tied(text):
+    names = dict(one_name)
+    names.update(re.findall(r"#\s*pragma\s+weak\s+(\w+)\s*=\s*(\w+)", text))
+    if joined:
+        types = collections.defaultdict(lambda: collections.defaultdict(set))
+        for t, n, a, dims in re.findall(r"(?m)^\s*extern\s+([\w ]+?[\s*]+)([A-Za-z]+_(80[0-9A-F]{6}))\b\s*((?:\[[^\]]*\])*)\s*;", text):
+            types[a][n].add(" ".join(t.split()) + dims)
+        for a, by in types.items():
+            if len(by) > 1 and len(set().union(*by.values())) == 1:
+                names.update({n: min(by) for n in by if n != min(by)})
+    return names
+# How many bytes a variable of a plain type takes, from every declaration of it
+# (the widest): one may lie in the middle of another (Elmo's D_8012F13B is the
+# last byte of the u32 D_8012F138: the port read it before the u32 was written).
+WIDTH = {"u8": 1, "s8": 1, "char": 1, "u16": 2, "s16": 2, "short": 2, "u32": 4, "s32": 4, "int": 4, "f32": 4,
+         "float": 4, "long": 4, "u64": 8, "s64": 8, "f64": 8, "double": 8}
+width = collections.defaultdict(int)
+plain = r"(?m)^\s*(?:extern|volatile|static|\s)*\b(?:unsigned\s+|signed\s+)?(" + "|".join(WIDTH) + r")\s+(\**)\s*(\w+)\s*(?:=[^;]*)?;"
+for f in sources + [os.path.join(d, n) for d, _, ns in os.walk(os.path.join(decomp, "include")) for n in ns if n.endswith(".h")]:
+    try:
+        text = open(f, errors="replace").read()
+    except OSError:
+        continue
+    for t, stars, n in re.findall(plain, text):
+        if n in data_addr or re.fullmatch(r"D_80[0-7][0-9A-F]{5}", n):
+            width[n] = max(width[n], 4 if stars else WIDTH[t])
+listed = r"(?m)^\s*extern\s+(?:unsigned\s+|signed\s+)?(" + "|".join(WIDTH) + r")\s+(\w+(?:\s*,\s*\w+)*)\s*;"
 for f in sources:
     text = "".join(wii_lines(f))
     text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)
@@ -852,6 +1343,8 @@ for f in sources:
     pointers = set(re.findall(r"\*\s*(\w+)\s*(?:=[^;]*)?;", text))
     # Arrays: (name + k) is an address only for these (or &name + k).
     arrays = set(re.findall(r"\b(\w+)\s*\[[^\]]*\]\s*(?:=|;)", text))
+    same = tied(text)
+    here = {n: WIDTH[t] for t, ns in re.findall(listed, text) for n in re.split(r"\s*,\s*", ns)} # as this file declares them
     def accesses(body):
         acc = []  # (address, name, how, write)
         for name in set(re.findall(r"\b[A-Za-z_]\w*\b", body)):
@@ -873,7 +1366,7 @@ for f in sources:
             for pat, base, fmt in pats:
                 for m in re.finditer(pat, body):
                     o = int(m[1], base) if base is not None else 0
-                    w = bool(re.match(WRITE, body[m.end():]))
+                    w = bool(re.match(WRITE if base is not None else r"[\s)]*" + WRITE, body[m.end():])) # (*(u32 *)&NAME) = too
                     if base == 0 and fmt.startswith("("):
                         w = bool(re.search(r"\*\s*\([^()]*\)\s*\($", body[max(0, m.start() - 40):m.start()])) and bool(re.match(r"\s*\)" + WRITE, body[m.end() - 1:]))
                     acc.append((a + o, name, fmt.format(name, m[1]) if base is not None else name, w))
@@ -891,12 +1384,14 @@ for f in sources:
         for g in reach:
             for a, name, how, w in acc[g]:
                 by[a].append((name, how, w, g))
+        for a in sorted(by): # one that starts in the middle of another
+            for b in range(a + 1, a + max([here.get(n, width[n]) for n, h, _, _ in by[a] if h == n] or [0])):
+                if b in by:
+                    by[a] = by[a] + by[b]
         for a, lst in by.items():
             names = {n for n, _, _, _ in lst}
-            if len(names) < 2 or not any(w for _, _, w, _ in lst):
+            if len({same.get(n, n) for n in names}) < 2 or not any(w for _, _, w, _ in lst):
                 continue
-            if all(h == n for n, h, _, _ in lst):
-                continue  # only the bare names: two names at one address, report once below
             key = (a, frozenset(names))
             if key in seen:
                 continue
@@ -905,9 +1400,83 @@ for f in sources:
             report("two-names", os.path.relpath(f, decomp), f"{fn}:" + "/".join(sorted(names)),
                    f"{os.path.relpath(f, decomp)}: {fn}: 0x{a:08x} is {', '.join(ways)}")
 
+# --- struct-pointer --------------------------------------------------------------
+# Struct and union types by name; those with no members but a zero-length array
+# are passed as nothing at all.
+aggregates, empty = set(), set()
+for text in texts.values():
+    for m in re.finditer(r"\btypedef\s+(?:struct|union)\s+\w+\s+(\w+)\s*;", text):
+        aggregates.add(m[1])
+    for m in re.finditer(r"\b(typedef\s+)?(?:struct|union)\b\s*(\w*)\s*\{", text):
+        depth, j = 1, m.end()
+        while depth and j < len(text):
+            depth += (text[j] == "{") - (text[j] == "}")
+            j += 1
+        names = {"struct " + m[2]} if m[2] else set()
+        if m[1]:
+            names |= {n.strip() for n in re.match(r"[^;]*", text[j:])[0].split(",") if re.fullmatch(r"\w+", n.strip())}
+        aggregates |= names
+        if re.fullmatch(r"\s*\w+\s+\w+\s*\[\s*0\s*\]\s*;\s*", text[m.end():j - 1]):
+            empty |= names
+def by_value(p):
+    """The parameter's struct type if it is passed by value, else None."""
+    p = re.sub(r"\b(?:const|volatile|register)\b", "", p)
+    if "*" in p or "[" in p or "(" in p:
+        return None
+    words = p.split()
+    typ = " ".join(words[:2]).replace("union ", "struct ") if words[:1] in (["struct"], ["union"]) else words[0] if words else ""
+    return typ if typ in aggregates and typ not in empty else None
+bv, static = {}, set()  # function -> (rel, {parameter: struct type}); those only their own file sees
+for rel, text in texts.items():
+    if rel.endswith(".c"):
+        for m in sig.finditer(OLDSTYLE.sub(new_style, text)):
+            if m[5] == "{" and m[2] not in ("if", "while", "for", "switch", "return", "sizeof"):
+                plist = split_args(m[3])
+                idx = {i: by_value(x) for i, x in enumerate(plist) if by_value(x)}
+                if idx:
+                    bv[m[2]] = (rel, idx)
+                    if re.search(r"\bstatic\b", m[1]):
+                        static.add(m[2])
+if bv:
+    ptrdecl = collections.defaultdict(list)  # pointer variable -> [(rel, parameters)]
+    for rel, text in texts.items():
+        for m in re.finditer(r"\(\s*\*\s*(\w+)\s*(?:\[[^\]]*\])?\s*\)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*[;=]", text):
+            ptrdecl[m[1]].append((rel, [] if m[2].strip() in ("", "void") else split_args(m[2])))
+    names = "|".join(map(re.escape, sorted(bv, key=len, reverse=True)))
+    taken = re.compile(r"(?:(\w+)\s*=\s*)?(?:\(\s*[\w\s\*]+\)\s*)?&?\s*(?<![\w.>\"\\])(" + names + r")\b(?!\s*[\(\w\[=\"])")
+    for rel, text in texts.items():
+        code = re.sub(r'"(?:\\.|[^"\\\n])*"', '""', text)
+        for m in taken.finditer(code):
+            line_start = code.rfind("\n", 0, m.start(2)) + 1
+            if code[line_start:m.start(2)].lstrip().startswith(("#", "extern", "typedef")):
+                continue
+            # A declaration or a variable that only shares the name.
+            before = code[:m.start(2)].rstrip()
+            if re.search(r"\b(?:[a-z]\d+|int|char|short|long|float|double|void|unsigned|[A-Z]\w*)\s*\**$", before) and not before.endswith("return"):
+                continue
+            frel, idx = bv[m[2]]
+            if m[2] in static and rel != frel:
+                continue
+            decls = ptrdecl.get(m[1], []) if m[1] else []
+            wrong = [(r, i, pl[i].strip()) for r, pl in decls for i, t in idx.items() if i < len(pl) and by_value(pl[i]) != t]
+            if decls and not wrong:
+                continue
+            i, t = next(iter(idx.items()))
+            how = (f"{m[1]} is declared in {wrong[0][0]} with {wrong[0][2]} there" if wrong else "look at what its callers pass")
+            report("struct-pointer", frel, m[2],
+                   f"{m[2]} ({frel}) takes parameter {i + 1} as a {t} by value; its address is taken in "
+                   f"{rel}:{code.count(chr(10), 0, m.start(2)) + 1}: {how}")
+
+# --- options that keep GCC from reading more into the code than the N64 did ----
+makefile = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), game, "Makefile")
+options = " ".join(line for line in open(makefile) if not line.lstrip().startswith("#")).split()
+for check, option in (("loop-option", "-fno-aggressive-loop-optimizations"), ("wrap-option", "-fwrapv")):
+    if option not in options:
+        report(check, "Makefile", "-", f"wii/{game}/Makefile does not pass {option}")
+
 # --- result --------------------------------------------------------------------
 new = [r for r in reports if (r[0], r[1], r[2]) not in reviewed]
-for check in ("overlay-call", "dropped-arg", "arg-order", "arg-count", "param-type", "callback-type", "no-return", "stack-varargs", "local-addr", "short-array", "small-local", "placement", "endless-loop", "two-names"):
+for check in ("overlay-call", "dropped-arg", "arg-order", "arg-count", "param-type", "return-type", "struct-arg", "lost-result", "callback-type", "struct-pointer", "no-return", "stack-varargs", "local-addr", "short-array", "small-local", "placement", "endless-loop", "loop-option", "wrap-option", "two-names", "side-by-side"):
     items = [r for r in new if r[0] == check]
     if items:
         print(f"== {check}: {len(items)}")

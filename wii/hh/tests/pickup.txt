@@ -1,0 +1,50 @@
+# covers: an item taken from a box in the story: as savepoint to room 10, the save booth (an item box of style 2) turned into a box of style 1 holding item 5 (poked on both sides), walking up to it: the hero reaches, the box opens, the item's model, name and count, back to play
+# The game's rooms have no such box (all 20 are save booths). Taking from one loads the
+# item's model (playerItemLoadModel -> itemLoadModel): until 2026-12-27 the port
+# read address 3 + the item's number there, which stops a real Wii.
+# gItemObjSlots[0] is 801bef38: +8 the item, +9 the style. 80181f50 is how near a
+# box of style 1 the hero must be (its first sphere's radius, 2 before: the booth is
+# bigger). The peeks are how many of item 5 the hero has (8017e000 + 8 * 5).
+pak
+press 1800 6 START
+press 1900 6 A
+press 2000 6 A
+press 2100 6 A
+press 2250 6 A
+press 2400 6 A
+press 2550 6 A
+press 2750 6 START
+poke 2900 gDemoExitRooms 0000000a
+press 2950 6 START
+press 3150 6 START
+press 3350 6 START
+pokeb 3440 801bef40 05
+pokeb 3440 801bef41 01
+poke 3440 80181f50 41a00000
+stick 3450 100 6 80
+press 4100 6 A
+press 4300 6 A
+press 4500 6 A
+shot 3440
+shot 3500
+shot 3550
+shot 3570
+shot 3580
+shot 3590
+shot 3600
+shot 3610
+shot 3625
+shot 3650
+shot 3700
+shot 3750
+shot 3800
+shot 3850
+shot 3900
+shot 3950
+shot 4000
+shot 4050
+shot 4200
+shot 4400
+shot 4700
+peek 3440 8017e028 1
+peek 4690 8017e028 1

@@ -277,13 +277,23 @@ original's (the same tones and levels in the newgame test from 18 s on).
   bits; libaudio takes an `f32`, which the PowerPC passes in an FPR, so every
   effect played at pitch 0 (silent). Under `TARGET_WII` it passes the `f32`.
 
-## GPU lockup in the Port of Adia (Wii, 2026-12-07; open)
+## GPU lockup in the Port of Adia (Wii, 2026-12-07; most likely fixed 2026-12-11)
 
 After some minutes of play the Wii's log had "GPU lockup" at frames
 4647-4651 (GP FIFO underflow) and then the fatal stop. Not seen in Dolphin.
 The hang report now names the draw whose command range holds the GPU's read
 pointer (its texture formats and sizes, fog, depth and wrap settings) and the
 16 draws before it; the next run on the Wii should say which draw it is.
+
+It has not come back, and it fits the fault fixed on 2026-12-11 (commit
+bde5803): the GPU's command FIFO was in MEM2 and cleared through the CPU's
+cache without a flush, so after a lock-up's reset old cache lines were
+written over new commands, which gave bursts of lock-ups a few frames apart
+(here five in five frames). Turok 2 was one of the six games it hit. Of the
+twelve Wii logs since (2026-12-22), one runs the Port of Adia to frame 4350
+and none has a "GPU did not finish". Not proof: no run has played the level
+by hand for as long as that first one. Left to do: a long hand-played session
+there on the Wii, with a look for `n64rt-log.txt` afterwards.
 
 ## Tests of 2026-12-21: saves, later levels, fights, two players
 
@@ -319,7 +329,13 @@ How they reach their scenes:
   load, then the port has made 8 more draws (129 against 121 over the
   load's frames; 12 a frame on both sides after it), so the players start
   elsewhere. Holding the seeds through the menu does not change it: the
-  extra draws are inside the load. Open, and could be a port difference.
+  extra draws are inside the load. Solved 2026-12-25: player 1's spot is
+  one draw modulo the arena's 7 points. With the seed set just before the
+  load the original (12 seeds measured) picks with its 9th draw and the port
+  with its 7th: two camera shake draws fall before the pick on one side and
+  after it on the other. The pick itself is the same code on the same list:
+  with a seed whose two draws agree (`12345680`, `multi`) all players start
+  where the original's do. Not a fault.
 
 ## Holes in walls seen from very close (fixed 2026-12-24)
 
@@ -330,29 +346,70 @@ off, which left holes in walls seen from very close. Built with
 gfx_gx.c). `newgame`, `river`, `hive`, `lair` and `boss`
 pass with it.
 
+## The decomp's own PC port: its fixes, for the Wii too (2026-12-26)
+
+The decomp has a PC port, whose changes sit under `#ifdef TARGET_PORT`, which
+the Wii build does not define. Most are for 64-bit pointers and little-endian
+data and mean nothing here; the ones below repair something the Wii build got
+wrong too, and are now on for `TARGET_WII` as well:
+
+- **The light on every actor** (CScene__ComputeLights). The ROM reaches
+  `dirs[]` as `w + 128`, because its compiler puts the one array right after
+  the other on the stack. GCC does not, so the port read other stack words as
+  the lights' directions, and actors came out lit at random: seen as a box in
+  the Port of Adia, black in the original and light grey here (test
+  `walk-adia`, 3790). Now it is black on both sides.
+- **The weapon wheel with 19 weapons or more** (CBarrel__Fill): two rows of
+  24 slots written into an array of 36, over what follows it, and 48 entries
+  put into 36 on the stack of CBarrel__DrawRing. A crash waiting to happen
+  with the all-weapons cheat and the wheel turned by buttons (test
+  `weapon-wheel`: the stick's wheel, every weapon owned).
+- **A shot's hit flags**: most effects have no extra impact event (0xFFFF),
+  and the code looks it up in a table of 34 all the same. The N64 finds
+  0x00C800FF there each time; the Wii has something else at that address. The
+  bosses' hit boxes depend on it.
+- (Not from the PC port, found 2026-12-27 with `wii/tools/ptrcall_check.py`:)
+  MenuItem_GetBindingValue and MenuItem_SetBindingValue ask the item where its
+  value is without saying which item. The original left it in the register,
+  and here it was still there by luck; now it is passed.
+- **Where an alerted enemy turns to** (EnemyAI.c, AlertPointAngle,
+  2026-12-27): the N64 build passes the point as three floats to a function
+  that takes a struct by value, the same registers there; on the Wii the
+  function read an address left in the register instead, and the enemy turned
+  towards a random direction. The PC port's way, the struct itself, is on for
+  the Wii too.
+- Three guards against endless loops and empty pointers: Menu_MoveCursor
+  (a save portal's menu, its "health" taken), RumbleMenu_Play (no player yet),
+  an actor without its intelligence record (GameObject_IsSolid,
+  try_jump_250EC0).
+
+Looked at and left alone: the stack-depth checks in the region walks
+(MAIN_STACK_GUARD, never true here: the game's stack is 128 KB, the N64's 32).
+
+## The function check (2026-12-27; PORTING.md, step 3)
+
+689 functions run beside the original's in frames of the tests, none
+different. Made-up calls reach 2,837 of 3,193; what differs there are the
+port's own guards (the weapon wheel's 36 slots), the TLB module the port does
+without, and values the game never has.
+
+## 8 and 16-bit results and arguments (2026-12-27)
+
+A function that gives a `u8` or `s16` leaves the rest of the register as it
+is: its compiler (a GCC) let the caller cut the result down, by the caller's own
+declaration, and the function its own narrow parameters. GCC on the Wii relies
+on the other side having done it, and where a file declares a function
+otherwise than its definition nobody does. 6 such results and 32 arguments
+in the source here; `narrow.mk` (`wii/tools/narrow_calls.py`) cuts each at the
+call while the game is built. None is known to have shown.
+
 ## Next
 
-1. The two-player spawn (2026-12-22, open): player 1 starts at
-   `gScene.m_WarpSpawn`, one random pick among the arena's 7 warp points
-   (`CScene__FindWarpDests(..., 1)` when the warp starts, CScene.c ~3514);
-   player 2 joins through `CPlayer__Warp` and goes to the point farthest
-   from player 1, so it matches whenever player 1 does. With
-   `poke 2176 gRandomValue 12345678` on both sides (the load is between
-   2176 and 2177 on both), the port makes 6 draws (`CShake__ApplyOffset`,
-   two cameras) and picks with the 7th; the original picks another point,
-   and the same one with the seed set 6 draws further on, which fits only
-   a pick about 31 draws after the poke: the original makes most of the
-   load's other draws (spawn shuffle, `WeightedTable_Pick`, the 9
-   generators' `Random_Blend`) before it picks, the port after. The order
-   inside the load is what differs, not the number of draws before it
-   (the old "8 extra draws"; the sides were also 141 draws apart from the
-   menus on, which the poke removes). Next: which of those runs before
-   `CScene__FindWarpDests` on the N64 (the reference's debugger does not
-   come on, so `break` lines print nothing: input_script.c now says
-   "debugger on" when it does). The warp list's order, from the port's
-   join shuffle: (2813,0,1653), (651,1,1645), (-1485,-307,691),
-   (-2719,309,-2372), (-2091,615,-1746), (55,0,-2653), (1587,0,-823).
-2. On the Wii: the BATs, the 8 MB, the frame rate; the new tests
+1. On the Wii: the BATs, the 8 MB, the frame rate; the new tests
    (HARDWARE-TESTS.md).
-3. Not covered: a level played to its end, keys and the Hall of Portals,
-   Frag Tag and Team Blood, three and four players.
+2. Done 2026-12-26: the first level walked from its start to its end, every
+   part of it in order (`walk-adia`). The keys, the gates and the worlds'
+   ends: `keys` and `level-ends` (2026-12-25).
+   2026-12-28: the other five worlds the same way (`walk-river`,
+   `walk-marshes`, `walk-lair`, `walk-hive`, `walk-ship`): all 167 of their
+   warp points, no faults.

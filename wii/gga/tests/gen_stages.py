@@ -65,6 +65,10 @@ if not sys.argv[1:]:
         t = 2000
         out = [f"# covers: Impact battle {a}: the boss's entrance, the cockpit, moving, punches and the chain pipe (written by gen_stages.py)"]
         out += base
+        # The fights sway, blink and spawn by gGameFrameCount (% 5, % 30, sines).
+        # The original's is the script's frame; the port's runs 5 ahead (it gets
+        # to its first controller read later in the boot): set to the same.
+        out += [f"poke 1900 gGameState+0x28 {1900:08x}"]
         out += [f"pokeb {t} gGameState+0x22 2", f"poke {t} gGameWork+0x98 {a}",
                 f"poke {t} gGameWork+0x80 0000000a", f"poke {t} gGameWork+0x8c &cockpitProc"]
         # A only: START pauses the battle, and the test clock with it

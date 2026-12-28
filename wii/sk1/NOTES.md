@@ -71,3 +71,24 @@ starting point.
 - In split screen a frame is presented every other game step, so a test
   screenshot is taken with the first frame at or after its step, as the
   reference emulator does.
+- Writes past a function's own variables (`wii/tools/bounds_check.sh sk1`,
+  2026-12-26). `drawRaceUiPackedTime`, `drawCharacterSelectCourseRecordTime`
+  and `drawRaceUiScoreAttackPointTotal` print into the 16 or 8 bytes in front
+  of their buffer: free space on the N64, on the Wii the place where
+  `sprintf` keeps its caller's registers, one of which came back changed.
+  Nothing showed, because the compiler had a 16-bit number in it. The launch
+  ramp (`updateRacePlayerMode07LaunchRampTakeoff`, `...Drift`) writes two and
+  one words past its scratch array. All have the room now.
+
+## Found by made-up calls (2026-12-27)
+
+The shadow check's made-up calls (PORTING.md, step 3), 1,865 functions:
+
+- The prize money, the rank prize and the target time after a race put their
+  text together 8 or 12 bytes below their own buffer and read it there. The
+  N64's frame had room; on the Wii `sprintf`'s own frame and the saved return
+  address are there: the amounts were missing, with only their "G" on
+  screen. Buffers of their own under `TARGET_WII`; the test `race-finish`
+  shows them.
+- `gRacePlayerHitEffectAngle` is the low half of `gRacePlayerHitAngle`, read
+  in the function that writes it: one name now.

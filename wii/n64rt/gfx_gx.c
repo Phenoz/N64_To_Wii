@@ -5,6 +5,7 @@
  * Wii's GX, translating the N64 colour combiner into TEV stages.
  */
 #include <gccore.h>
+#include <ogc/lwp_watchdog.h>
 #include <malloc.h>
 #include <ogc/machine/processor.h>
 #include <stdio.h>
@@ -22,24 +23,42 @@ extern void OSReport(const char *fmt, ...);
 /* The N64 frame's size (plat_gfx_set_screen). */
 static float N64_W = 320.0f, N64_H = 240.0f;
 #define FIFO_SIZE (256 * 1024)
-#define MAX_TEXTURES 1024
+/* A mipmapped texture takes a slot for each of its levels and one for the
+   whole. One game's level has over 1024 in one frame: with
+   that many slots the last ones drawn, the digits and the muzzle flashes,
+   came out as white squares. */
+#define MAX_TEXTURES 4096
 
 typedef struct {
     GXTexObj obj;
     void *data;
     unsigned int gen; /* tells a slot's textures apart over time */
+    unsigned int bytes; /* counted in texBytes */
 } TexSlot;
 
 static TexSlot textures[MAX_TEXTURES];
 static unsigned int texGen;
+static int firstFree = 1; /* no slot below it is free */
+/* Textures' memory, and how much of it before the caller is told there is no
+   room (it then drops those the current frame has not used). */
+static unsigned int texBytes;
+#define TEX_BYTES_MAX (16 * 1024 * 1024)
+
+/* A free slot, or 0. The caller fills in its data at once. */
+static int free_slot(void) {
+    while (firstFree < MAX_TEXTURES && textures[firstFree].data != NULL) firstFree++;
+    return firstFree < MAX_TEXTURES ? firstFree : 0;
+}
 
 /* Mipmapped textures (plat_gfx_tex_mip): their levels, to find them again
    and to drop them with any level. */
 #define MAX_MIPS 256
 typedef struct {
     unsigned int id; /* 0 = unused */
-    int n;
-    unsigned int ids[8], gens[8];
+    int n; /* ids kept: the levels, and the grain's last */
+    unsigned int ids[9], gens[9];
+    int grained;
+    PlatGrain grain;
 } MipEntry;
 static MipEntry mips[MAX_MIPS];
 
@@ -120,16 +139,51 @@ static void gx_writer(void) {
     gxWriter = self;
 }
 
+/* 240p, smooth: the picture is drawn with twice the lines and each pair
+   blended into one as it is copied out (squeeze_picture). With 240 lines
+   drawn and no smoothing (the N64 smooths its edges) small bright things
+   jumped from line to line as they moved: Snowboard Kids 2's lamps in the
+   first course's tunnel, seen on a CRT as flicker. "240p-sharp" draws the 240
+   lines as they are; so does a game with no memory for the bigger picture. */
+extern int plat_smooth_240p(void); /* plat_wii.c */
+static int drawnH;                 /* lines drawn: the mode's, or twice that */
+static unsigned int smoothTex;     /* the big picture, and its lines */
+static int smoothTexH;
+
+static int smooth_tex(int w, int h) {
+    unsigned int size = GX_GetTexBufferSize((u16)w, (u16)h, GX_TF_RGBA8, GX_FALSE, 0);
+    int id;
+    if (smoothTex != 0 && smoothTexH == h) return 1;
+    if (smoothTex != 0) plat_gfx_tex_destroy(smoothTex);
+    smoothTex = 0;
+    id = free_slot();
+    if (id == 0) return 0;
+    textures[id].data = memalign(32, size);
+    if (textures[id].data == NULL) {
+        plat_log("n64rt gfx: no memory for the smooth 240p picture (%u KB): drawn sharp", size / 1024);
+        return 0;
+    }
+    DCFlushRange(textures[id].data, size);
+    textures[id].gen = ++texGen;
+    GX_InitTexObj(&textures[id].obj, textures[id].data, (u16)w, (u16)h, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
+    smoothTex = (unsigned int)id;
+    smoothTexH = h;
+    return 1;
+}
+
 static void apply_mode(void) {
     gx_writer();
     GXRModeObj *rm = wii_rmode;
     f32 yscale;
     u32 xfbHeight;
 
-    GX_SetViewport(0, 0, rm->fbWidth, rm->efbHeight, 0, 1);
+    drawnH = rm->efbHeight;
+    if (rm->efbHeight <= 264 && plat_smooth_240p() && smooth_tex(rm->fbWidth, 2 * rm->efbHeight))
+        drawnH = 2 * rm->efbHeight;
+    GX_SetViewport(0, 0, rm->fbWidth, drawnH, 0, 1);
     yscale = GX_GetYScaleFactor(rm->efbHeight, rm->xfbHeight);
     xfbHeight = GX_SetDispCopyYScale(yscale);
-    GX_SetScissor(0, 0, rm->fbWidth, rm->efbHeight);
+    GX_SetScissor(0, 0, rm->fbWidth, drawnH);
     GX_SetDispCopySrc(0, 0, rm->fbWidth, rm->efbHeight);
     GX_SetDispCopyDst(rm->fbWidth, xfbHeight);
     GX_SetCopyFilter(rm->aa, rm->sample_pattern, GX_TRUE, rm->vfilter);
@@ -142,9 +196,10 @@ static void apply_mode(void) {
        stretched over the whole height, as the VI does. */
     scaleX = (float)rm->fbWidth / N64_W;
     scaleY = rm->efbHeight < 2 * N64_H && N64_H <= 240.0f ? 1.0f : (float)rm->efbHeight / N64_H;
+    if (drawnH != rm->efbHeight) scaleY *= 2.0f;
     if (wii_pillarbox) scaleX *= 0.75f;
     offX = (rm->fbWidth - N64_W * scaleX) * 0.5f;
-    offY = (rm->efbHeight - N64_H * scaleY) * 0.5f;
+    offY = (drawnH - N64_H * scaleY) * 0.5f;
 }
 
 void plat_gfx_set_screen(int w, int h) {
@@ -302,6 +357,8 @@ static void report_gpu_hang(const char *where) {
     }
 }
 
+static void forget_sent(void);
+
 /* Returns 1 if the GPU finished, 0 if it had to be reset. */
 /* Nonzero while a thread waits for the GPU: a test's fast-forward does not
    take that for the game being idle (plat_wii.c). */
@@ -341,10 +398,11 @@ static int gpu_wait(const char *where) {
                    "Please send it (or a photo of this screen) to the developer.",
                    hangsInARow);
     }
-    /* Reset the GPU and set it up again from scratch; per-draw state is sent
-       with every draw anyway. */
+    /* Reset the GPU and set it up again from scratch; the next draw sends
+       all of its state again. */
     GX_AbortFrame();
     gx_setup();
+    forget_sent();
     return 0;
 }
 
@@ -385,6 +443,17 @@ float plat_gfx_peek_depth(int x, int y) {
    (6 bits a channel, dithered: still more than the N64's 5). Alpha is then
    255 everywhere (the clear), 0 where marked, and only marking writes it. */
 static int efbAlpha, efbAlphaWanted;
+
+/* A game whose decals need the N64's whole rule: drawn where they lie on
+   the surface, neither behind it nor well in front of it. GX tests one of
+   the two; the other takes the frame buffer's alpha (decal_mark) and up to
+   four draws for one. Hybrid Heaven draws a coloured box round the hidden
+   part of a fighter: only its line across the body is to be seen. */
+extern const int n64rt_decals_both_sides __attribute__((weak));
+static int decal_masked(const PlatDrawState *st) {
+    return st->z_decal && st->z_test && !st->ortho && !st->z_fixed && !st->at_near && st->zmark == PLAT_ZMARK_NONE &&
+           &n64rt_decals_both_sides != NULL && n64rt_decals_both_sides;
+}
 
 static void set_pixel_format(void) {
     GX_SetPixelFmt(efbAlpha ? GX_PF_RGBA6_Z24 : GX_PF_RGB8_Z24, GX_ZC_LINEAR);
@@ -457,8 +526,14 @@ void plat_gfx_init(void) {
     GX_DrawDone();
 }
 
+static float viewport[4]; /* the last one asked for */
+
 void plat_gfx_viewport(float x, float y, float w, float h) {
     gx_writer();
+    viewport[0] = x;
+    viewport[1] = y;
+    viewport[2] = w;
+    viewport[3] = h;
 #ifdef N64RT_SCREENSHOTS
     {
         static unsigned int odd;
@@ -475,7 +550,7 @@ void plat_gfx_viewport(float x, float y, float w, float h) {
 
 void plat_gfx_scissor(int x0, int y0, int x1, int y1) {
     gx_writer();
-    int maxW = wii_rmode->fbWidth, maxH = wii_rmode->efbHeight;
+    int maxW = wii_rmode->fbWidth, maxH = drawnH;
     int sx = (int)(offX + x0 * scaleX), sy = (int)(offY + y0 * scaleY);
     int sw = (int)(offX + x1 * scaleX) - sx, sh = (int)(offY + y1 * scaleY) - sy;
     /* Never draw into the borders, whatever the game asks for. */
@@ -500,16 +575,15 @@ unsigned int plat_gfx_tex_create(const unsigned char *rgba, int w, int h) {
     unsigned char *data, *o;
     TexSlot *slot = NULL;
 
-    for (id = 1; id < MAX_TEXTURES; id++) {
-        if (textures[id].data == NULL) {
-            slot = &textures[id];
-            break;
-        }
-    }
-    if (slot == NULL) return 0;
+    id = free_slot();
+    if (id == 0) return 0;
+    slot = &textures[id];
 
+    if (texBytes + bw * bh * 4 > TEX_BYTES_MAX) return 0;
     data = memalign(32, bw * bh * 4);
     if (data == NULL) return 0;
+    slot->bytes = bw * bh * 4;
+    texBytes += slot->bytes;
 
     /* GX_TF_RGBA8: 4x4 blocks, each 16 AR pairs followed by 16 GB pairs.
        Pixels past the edge repeat the last row/column so clamping looks right. */
@@ -555,7 +629,7 @@ static unsigned int lastWanted; /* the frame that last asked for the last pictur
 static unsigned int lastKept;   /* the frame whose picture it holds, + 1 */
 
 unsigned int plat_gfx_screen_tex(int last, float *w, float *h, float *x0, float *y0) {
-    int fw = wii_rmode->fbWidth, fh = wii_rmode->efbHeight, id;
+    int fw = wii_rmode->fbWidth, fh = drawnH, id;
     last = last != 0;
     if (last) lastWanted = frameCount + 1;
     if (screenTex[last].id != 0 && (screenTex[last].w != fw || screenTex[last].h != fh)) {
@@ -565,8 +639,8 @@ unsigned int plat_gfx_screen_tex(int last, float *w, float *h, float *x0, float 
     }
     if (screenTex[last].id == 0) {
         unsigned int size = GX_GetTexBufferSize((u16)fw, (u16)fh, GX_TF_RGB565, GX_FALSE, 0);
-        for (id = 1; id < MAX_TEXTURES && textures[id].data != NULL; id++) {}
-        if (id == MAX_TEXTURES) return 0;
+        id = free_slot();
+        if (id == 0) return 0;
         textures[id].data = memalign(32, size);
         if (textures[id].data == NULL) return 0;
         memset(textures[id].data, 0, size);
@@ -616,12 +690,72 @@ static void keep_picture(void) {
 
 static int is_pow2(int v);
 
+/* A texel of a GX_TF_RGBA8 texture: 4 x 4 blocks of 32 bytes of alpha and
+   red, then 32 of green and blue. */
+static unsigned char *rgba8_at(unsigned char *data, int w, int x, int y) {
+    return data + ((y >> 2) * ((w + 3) >> 2) + (x >> 2)) * 64 + ((y & 3) * 4 + (x & 3)) * 2;
+}
+
+static int wrapped(int x, int n, int mode) {
+    if (mode == PLAT_WRAP_CLAMP) return x < 0 ? 0 : x >= n ? n - 1 : x;
+    if (mode == PLAT_WRAP_MIRROR) {
+        x = ((x % (2 * n)) + 2 * n) % (2 * n);
+        return x < n ? x : 2 * n - 1 - x;
+    }
+    return ((x % n) + n) % n;
+}
+
+/* The texture at normalised (s, t), filtered: A, R, G, B. */
+static void rgba8_sample(const TexSlot *tex, float s, float t, int wrapS, int wrapT, float out[4]) {
+    int w = GX_GetTexObjWidth((GXTexObj *)&tex->obj), h = GX_GetTexObjHeight((GXTexObj *)&tex->obj), i, c;
+    float x = s * w - 0.5f, y = t * h - 0.5f;
+    int x0 = (int)__builtin_floorf(x), y0 = (int)__builtin_floorf(y);
+    float fx = x - x0, fy = y - y0;
+    for (c = 0; c < 4; c++) out[c] = 0.0f;
+    for (i = 0; i < 4; i++) {
+        const unsigned char *p = rgba8_at(tex->data, w, wrapped(x0 + (i & 1), w, wrapS), wrapped(y0 + (i >> 1), h, wrapT));
+        float k = ((i & 1) ? fx : 1.0f - fx) * ((i >> 1) ? fy : 1.0f - fy);
+        out[0] += p[0] * k;
+        out[1] += p[1] * k;
+        out[2] += p[32] * k;
+        out[3] += p[33] * k;
+    }
+}
+
+/* The level drawn when a texel of the texture covers 1 / lod pixels: the
+   grain and the texture mixed as the RDP does there (LOD_FRACTION = lod,
+   but no less than the game's least). */
+static void grain_level(unsigned char *dst, int w, int h, const TexSlot *tex, const PlatGrain *g, float lod) {
+    float k = lod > g->least ? lod : g->least, a[4], b[4];
+    int x, y, c;
+    for (y = 0; y < h; y++)
+        for (x = 0; x < w; x++) {
+            unsigned char *p = rgba8_at(dst, w, x, y);
+            float s = (x + 0.5f) / w, t = (y + 0.5f) / h;
+            rgba8_sample(tex, s, t, g->tex_wrap_s, g->tex_wrap_t, a);
+            rgba8_sample(&textures[g->id], s * g->scale[0] + g->offset[0], t * g->scale[1] + g->offset[1], g->wrap_s,
+                         g->wrap_t, b);
+            for (c = 0; c < 4; c++) b[c] += (a[c] - b[c]) * k + 0.5f;
+            p[0] = (unsigned char)b[0];
+            p[1] = (unsigned char)b[1];
+            p[32] = (unsigned char)b[2];
+            p[33] = (unsigned char)b[3];
+        }
+}
+
 unsigned int plat_gfx_tex_mip(const unsigned int *ids, int n) {
-    int i, k, id, w, h, size = 0, off;
+    return n < 2 ? 0 : plat_gfx_tex_grain(ids, n, NULL);
+}
+
+unsigned int plat_gfx_tex_grain(const unsigned int *levels, int n, const PlatGrain *grain) {
+    int i, k, id, w, h, size = 0, off = 0, up = grain != NULL ? 2 : 0, all = n + (grain != NULL);
+    unsigned int ids[9];
     unsigned char *data;
     MipEntry *free_entry = NULL;
     gx_writer();
-    if (n < 2 || n > 8) return 0;
+    if (n < 1 || n > 8) return 0;
+    for (k = 0; k < n; k++) ids[k] = levels[k];
+    if (grain != NULL) ids[n++] = grain->id;
     for (k = 0; k < n; k++)
         if (ids[k] == 0 || ids[k] >= MAX_TEXTURES || textures[ids[k]].data == NULL) return 0;
     for (i = 0; i < MAX_MIPS; i++) {
@@ -630,12 +764,14 @@ unsigned int plat_gfx_tex_mip(const unsigned int *ids, int n) {
             if (free_entry == NULL) free_entry = e;
             continue;
         }
-        if (e->n != n) continue;
+        if (e->n != n || e->grained != (grain != NULL)) continue;
+        if (grain != NULL && memcmp(&e->grain, grain, sizeof(*grain)) != 0) continue;
         for (k = 0; k < n; k++)
             if (e->ids[k] != ids[k] || e->gens[k] != textures[ids[k]].gen) break;
         if (k == n) return e->id;
     }
     if (free_entry == NULL) return 0;
+    if (grain != NULL) n--;
 
     /* Each level half the last (down to 1), the first a power of two: the
        GPU's mipmaps. In GX_TF_RGBA8 each level is whole 4x4 blocks, as the
@@ -651,12 +787,26 @@ unsigned int plat_gfx_tex_mip(const unsigned int *ids, int n) {
             return 0;
         size += ((lw + 3) & ~3) * ((lh + 3) & ~3) * 4;
     }
-    for (id = 1; id < MAX_TEXTURES; id++)
-        if (textures[id].data == NULL) break;
-    if (id == MAX_TEXTURES) return 0;
+    /* The grain's levels, four and two times the texture's size: that near,
+       the RDP mixes it in. */
+    while (up > 0 && ((w << up) > 1024 || (h << up) > 1024 || ((w * h * 4) << (2 * up)) > 256 * 1024)) up--;
+    if (grain != NULL) {
+        static int told;
+        if (told++ < 8)
+            plat_log("n64rt gfx: grain over a %d x %d texture at frame %u: %g x %g of it, the texture at least %g, %d levels above",
+                     w, h, frameCount, (double)grain->scale[0], (double)grain->scale[1], (double)grain->least, up);
+    }
+    if (n + up < 2) return 0;
+    for (k = 1; k <= up; k++) size += (((w << k) + 3) & ~3) * (((h << k) + 3) & ~3) * 4;
+    id = free_slot();
+    if (id == 0) return 0;
     data = memalign(32, size);
     if (data == NULL) return 0;
-    for (k = 0, off = 0; k < n; k++) {
+    for (k = up; k > 0; k--) {
+        grain_level(data + off, w << k, h << k, &textures[ids[0]], grain, 1.0f / (float)(1 << k));
+        off += (((w << k) + 3) & ~3) * (((h << k) + 3) & ~3) * 4;
+    }
+    for (k = 0; k < n; k++) {
         int lw = w >> k, lh = h >> k, bytes;
         if (lw < 1) lw = 1;
         if (lh < 1) lh = 1;
@@ -666,15 +816,19 @@ unsigned int plat_gfx_tex_mip(const unsigned int *ids, int n) {
     }
     DCFlushRange(data, size);
     textures[id].data = data;
+    textures[id].bytes = size;
+    texBytes += size;
     textures[id].gen = ++texGen;
-    GX_InitTexObj(&textures[id].obj, data, w, h, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_TRUE);
+    GX_InitTexObj(&textures[id].obj, data, w << up, h << up, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_TRUE);
     /* Edge LOD: the level from the neighbouring pixels to the right and
        below, as the RDP takes it. */
-    GX_InitTexObjLOD(&textures[id].obj, GX_LIN_MIP_LIN, GX_LINEAR, 0.0f, (f32)(n - 1), 0.0f, GX_FALSE, GX_TRUE,
+    GX_InitTexObjLOD(&textures[id].obj, GX_LIN_MIP_LIN, GX_LINEAR, 0.0f, (f32)(n + up - 1), 0.0f, GX_FALSE, GX_TRUE,
                      GX_ANISO_1);
     free_entry->id = id;
-    free_entry->n = n;
-    for (k = 0; k < n; k++) {
+    free_entry->n = all;
+    free_entry->grained = grain != NULL;
+    if (grain != NULL) free_entry->grain = *grain;
+    for (k = 0; k < all; k++) {
         free_entry->ids[k] = ids[k];
         free_entry->gens[k] = textures[ids[k]].gen;
     }
@@ -693,6 +847,9 @@ void plat_gfx_tex_destroy(unsigned int id) {
     GX_InvalidateTexAll();
     free(textures[id].data);
     textures[id].data = NULL;
+    texBytes -= textures[id].bytes;
+    textures[id].bytes = 0;
+    if ((int)id < firstFree) firstFree = (int)id;
     {
         /* A mipmapped texture goes with any of its levels. */
         int i, k;
@@ -709,6 +866,9 @@ void plat_gfx_tex_destroy(unsigned int id) {
                 if (textures[e->id].data != NULL) {
                     free(textures[e->id].data);
                     textures[e->id].data = NULL;
+                    texBytes -= textures[e->id].bytes;
+                    textures[e->id].bytes = 0;
+                    if ((int)e->id < firstFree) firstFree = (int)e->id;
                 }
                 e->id = 0;
             }
@@ -731,6 +891,7 @@ static u8 gx_wrap(int mode, int size) {
 
 #define ARG_ZERO 0xFE
 #define ARG_ONE 0xFF /* alpha only: no GX_CA_ONE, so a konst register is used */
+#define ARG_PRIM_LOD 0xFD /* alpha only: constant register 2 */
 
 typedef struct {
     u8 a, b, c, d;
@@ -828,6 +989,7 @@ static u8 color_arg(int v, int which, int first, int textured, int tex1) {
             case 10: return GX_CC_A1;
             case 11: return GX_CC_RASA;
             case 12: return GX_CC_A2;
+            case 14: return GX_CC_KONST; /* PRIM_LOD_FRAC: constant register 2 (setup_tev) */
         }
     }
     return GX_CC_ZERO;
@@ -841,7 +1003,7 @@ static u8 alpha_arg(int v, int which, int first, int textured, int tex1) {
         case 3: return GX_CA_A1;
         case 4: return GX_CA_RASA;
         case 5: return GX_CA_A2;
-        case 6: return which == IN_C ? ARG_ZERO : ARG_ONE;
+        case 6: return which == IN_C ? ARG_PRIM_LOD : ARG_ONE;
     }
     return ARG_ZERO;
 }
@@ -880,11 +1042,32 @@ static int build_halves(u8 A, u8 B, u8 C, u8 D, u8 zero, u8 prev, Half out[2]) {
 static u8 fix_alpha(u8 v, int *konst) {
     if (v == ARG_ZERO) return GX_CA_ZERO;
     if (v == ARG_ONE) {
-        *konst = 1;
+        *konst |= 1;
+        return GX_CA_KONST;
+    }
+    if (v == ARG_PRIM_LOD) {
+        *konst |= 2;
         return GX_CA_KONST;
     }
     return v;
 }
+
+/* What the last draw left set on the GPU. Most draws differ from the one
+   before in their texture and vertices only, and working out and sending
+   the combiner's stages again costs the CPU as much as a few dozen
+   vertices. Nothing else sets these; forgotten at every frame's end and when
+   the GPU had to be reset. */
+static struct {
+    int known, textured, tex1, fromMap, two_cycle, fog;
+    unsigned int hi, lo, prim, env, fogColor;
+    int lod;
+} tevSet;
+static struct {
+    int known, ortho, z_decal, z_fixed, at_near;
+    float z_at, a, b;
+} projSet;
+
+static void forget_sent(void) { tevSet.known = projSet.known = 0; }
 
 static void setup_tev(const PlatDrawState *st) {
     /* Exactly when plat_gfx_draw loaded the textures: a TEV stage that reads
@@ -900,8 +1083,15 @@ static void setup_tev(const PlatDrawState *st) {
     GXColor prim = { st->prim[0], st->prim[1], st->prim[2], st->prim[3] };
     GXColor env = { st->env[0], st->env[1], st->env[2], st->env[3] };
 
-    GX_SetTevColor(GX_TEVREG1, prim);
-    GX_SetTevColor(GX_TEVREG2, env);
+    unsigned int primNow, envNow, fogNow;
+
+    memcpy(&primNow, st->prim, 4);
+    memcpy(&envNow, st->env, 4);
+    memcpy(&fogNow, st->fog_color, 4);
+    if (!tevSet.known || tevSet.prim != primNow) GX_SetTevColor(GX_TEVREG1, prim);
+    if (!tevSet.known || tevSet.env != envNow) GX_SetTevColor(GX_TEVREG2, env);
+    tevSet.prim = primNow;
+    tevSet.env = envNow;
     {
         static u32 noiseSeed = 0x2545F491;
         GXColor noise;
@@ -910,6 +1100,26 @@ static void setup_tev(const PlatDrawState *st) {
         noise.a = 255;
         GX_SetTevKColor(GX_KCOLOR3, noise);
     }
+    if (st->prim_lod) {
+        GXColor lod = { st->prim_lod, st->prim_lod, st->prim_lod, st->prim_lod };
+        if (!tevSet.known || tevSet.lod != st->prim_lod) GX_SetTevKColor(GX_KCOLOR2, lod);
+    }
+    if (tevSet.known && tevSet.hi == hi && tevSet.lo == lo && tevSet.textured == textured && tevSet.tex1 == tex1 &&
+        tevSet.fromMap == noiseFromMap && tevSet.two_cycle == st->two_cycle && tevSet.fog == st->fog &&
+        tevSet.fogColor == fogNow && !tevSet.lod == !st->prim_lod) {
+        tevSet.lod = st->prim_lod;
+        return;
+    }
+    tevSet.known = 1;
+    tevSet.hi = hi;
+    tevSet.lo = lo;
+    tevSet.textured = textured;
+    tevSet.tex1 = tex1;
+    tevSet.fromMap = noiseFromMap;
+    tevSet.two_cycle = st->two_cycle;
+    tevSet.fog = st->fog;
+    tevSet.fogColor = fogNow;
+    tevSet.lod = st->prim_lod;
     if (tex1) {
         /* Stage 0: the second texture into register 0. */
         GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD1, GX_TEXMAP1, GX_COLOR0A0);
@@ -948,6 +1158,11 @@ static void setup_tev(const PlatDrawState *st) {
             aa = SWAP_TEX(aa); ab = SWAP_TEX(ab); ac = SWAP_TEX(ac); ad = SWAP_TEX(ad);
 #undef SWAP_TEX
         }
+        /* Of 0 (or not set): nothing to blend in. */
+        if (!st->prim_lod) {
+            if (cc == 14) cc = 31;
+            if (ac == 6) ac = 7;
+        }
         nc = build_halves(color_arg(ca, IN_A, first, textured, tex1), color_arg(cb, IN_B, first, textured, tex1),
                           color_arg(cc, IN_C, first, textured, tex1), color_arg(cd, IN_D, first, textured, tex1),
                           GX_CC_ZERO, GX_CC_CPREV, ch);
@@ -974,9 +1189,10 @@ static void setup_tev(const PlatDrawState *st) {
                              fix_alpha(a.d, &konst));
             GX_SetTevAlphaOp(stg, a.sub ? GX_TEV_SUB : GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1,
                              a.clamp ? GX_TRUE : GX_FALSE, GX_TEVPREV);
-            GX_SetTevKAlphaSel(stg, GX_TEV_KASEL_1);
-            GX_SetTevKColorSel(stg, GX_TEV_KCSEL_K3);
-            (void)konst;
+            /* One constant a stage: 1 beside PRIM_LOD_FRAC in one alpha step
+               is not possible (no game seen to need it). */
+            GX_SetTevKAlphaSel(stg, konst == 2 ? GX_TEV_KASEL_K2_A : GX_TEV_KASEL_1);
+            GX_SetTevKColorSel(stg, cc == 14 ? GX_TEV_KCSEL_K2 : GX_TEV_KCSEL_K3);
         }
     }
     /* Blender cycle 1 with fog: colour = mix(combined, fog, alpha), the
@@ -1106,9 +1322,86 @@ static void emit_vertices(const PlatDrawState *st, const PlatVtx *v, int n) {
     GX_End();
 }
 
-void plat_gfx_draw(const PlatDrawState *st, const PlatVtx *v, int n) {
-    gx_writer();
+static void load_projection(const PlatDrawState *st) {
     Mtx44 proj;
+    memset(proj, 0, sizeof(proj));
+    proj[0][0] = 1.0f;
+    proj[1][1] = 1.0f;
+    if (st->ortho) {
+        /* N64 depth -1..1 -> GX clip z -1..0 */
+        proj[2][2] = 0.5f;
+        proj[2][3] = -0.5f - (st->z_decal ? 0.0005f : 0.0f);
+        proj[3][3] = 1.0f;
+        if (st->z_fixed) {
+            /* The depth a perspective draw (below) gives the same N64 depth. */
+            proj[2][2] = 0.0f;
+            proj[2][3] = -1.0f + 0.25f * (1.0f + st->z_at) - (st->z_decal ? 0.001f : 0.0f) + 1e-5f;
+        }
+        GX_LoadProjectionMtx(proj, GX_ORTHOGRAPHIC);
+    } else {
+        /* Vertices are sent as (x, y, -w): GX's perspective w is -z_eye.
+           The N64's near..far depth range goes to the nearer half of GX's
+           (scale "span"): the N64 does not clip at the far plane (depth
+           saturates), so geometry past it must stay inside GX's range too.
+           A decal sits on the surface it decorates: pull it towards the
+           viewer by what the N64's decal mode allows (decal_reach) so that
+           it wins the depth test. */
+        const float span = 0.5f;
+        /* NEAR_EPS: geometry exactly on the near plane (Perfect Dark's menu
+           title bars and borders, at z = -10 with the near plane at 10)
+           has depth 0 here and, rounded a hair below, was clipped by GX;
+           the N64 draws it. */
+        const float NEAR_EPS = 1e-5f;
+#ifdef N64RT_SCREENSHOTS
+        {
+            static unsigned int odd;
+            if (odd < 20 && !(__builtin_fabsf(st->persp_a) < 1e6f && __builtin_fabsf(st->persp_b) < 1e9f)) {
+                odd++;
+                plat_log("n64rt gfx: odd projection at frame %u: a %g b %g", frameCount, (double)st->persp_a,
+                         (double)st->persp_b);
+            }
+        }
+#endif
+        proj[2][2] = 1.0f - span * 0.5f * (1.0f + st->persp_a) - NEAR_EPS;
+        if (st->z_decal > 0) proj[2][2] += span * 0.5f * (float)(1 << (st->z_decal - 1)) * (1.0f / 16384.0f);
+        else if (st->z_decal < 0) proj[2][2] -= span * 0.5f * (float)(1 << (-st->z_decal - 1)) * (1.0f / 16384.0f);
+        proj[2][3] = span * 0.5f * st->persp_b;
+        if (st->at_near) {
+            /* Depth over w the same everywhere, a hair past the plane. */
+            proj[2][2] = 1.0f - NEAR_EPS;
+            proj[2][3] = 0.0f;
+        }
+        if (st->z_fixed) {
+            proj[2][2] = 1.0f - span * 0.5f * (1.0f + st->z_at) + (st->z_decal ? 0.002f * span : 0.0f) - NEAR_EPS;
+            proj[2][3] = 0.0f;
+        }
+        proj[3][2] = -1.0f;
+        GX_LoadProjectionMtx(proj, GX_PERSPECTIVE);
+    }
+}
+
+/* Marks (alpha 0) where the decal is too far in front of what is there: where
+   it would still pass the depth test pushed away by its reach. */
+static void decal_mark(const PlatDrawState *st, const PlatVtx *v, int n) {
+    PlatDrawState away = *st;
+    away.z_decal = -st->z_decal;
+    load_projection(&away);
+    GX_SetColorUpdate(GX_FALSE);
+    GX_SetAlphaUpdate(GX_TRUE);
+    GX_SetDstAlpha(GX_ENABLE, 0);
+    GX_SetBlendMode(GX_BM_NONE, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
+    GX_SetZMode(GX_TRUE, GX_LESS, GX_FALSE);
+    emit_vertices(st, v, n);
+    GX_SetDstAlpha(GX_DISABLE, 255);
+    GX_SetAlphaUpdate(GX_FALSE);
+    GX_SetColorUpdate(GX_TRUE);
+    GX_SetZMode(GX_TRUE, GX_LEQUAL, st->z_write ? GX_TRUE : GX_FALSE);
+    load_projection(st);
+}
+
+void plat_gfx_draw(const PlatDrawState *st, const PlatVtx *v, int n) {
+    int masked;
+    gx_writer();
     {
         DrawNote *d = &drawNotes[drawNoteNext++ % DRAW_NOTES];
         d->frame = frameCount;
@@ -1143,56 +1436,28 @@ void plat_gfx_draw(const PlatDrawState *st, const PlatVtx *v, int n) {
         lastNote = d;
     }
     if (n <= 0) return;
-    if ((st->zmark == PLAT_ZMARK || st->zmark == PLAT_ZMASKED) && !efbAlpha) {
+    masked = st->zmark == PLAT_ZMASKED || decal_masked(st);
+    if ((st->zmark == PLAT_ZMARK || masked) && !efbAlpha) {
         /* Neither the marks nor what they mask until the next frame, which
            can mark (drawn unmasked, Pilotwings 64's shadow column flashed
            up for a frame). */
-        if (st->zmark == PLAT_ZMARK) efbAlphaWanted = 1;
+        if (st->zmark != PLAT_ZMASKED) efbAlphaWanted = 1;
         return;
     }
     if (st->tex_screen == 2) copy_screen_tex(0);
 
-    memset(proj, 0, sizeof(proj));
-    proj[0][0] = 1.0f;
-    proj[1][1] = 1.0f;
-    if (st->ortho) {
-        /* N64 depth -1..1 -> GX clip z -1..0 */
-        proj[2][2] = 0.5f;
-        proj[2][3] = -0.5f - (st->z_decal ? 0.0005f : 0.0f);
-        proj[3][3] = 1.0f;
-        GX_LoadProjectionMtx(proj, GX_ORTHOGRAPHIC);
-    } else {
-        /* Vertices are sent as (x, y, -w): GX's perspective w is -z_eye.
-           The N64's near..far depth range goes to the nearer half of GX's
-           (scale "span"): the N64 does not clip at the far plane (depth
-           saturates), so geometry past it must stay inside GX's range too.
-           A decal sits on the surface it decorates: pull it slightly towards
-           the viewer so it wins the depth test, as the N64's decal mode does. */
-        const float span = 0.5f;
-        /* NEAR_EPS: geometry exactly on the near plane (Perfect Dark's menu
-           title bars and borders, at z = -10 with the near plane at 10)
-           has depth 0 here and, rounded a hair below, was clipped by GX;
-           the N64 draws it. */
-        const float NEAR_EPS = 1e-5f;
-#ifdef N64RT_SCREENSHOTS
-        {
-            static unsigned int odd;
-            if (odd < 20 && !(__builtin_fabsf(st->persp_a) < 1e6f && __builtin_fabsf(st->persp_b) < 1e9f)) {
-                odd++;
-                plat_log("n64rt gfx: odd projection at frame %u: a %g b %g", frameCount, (double)st->persp_a,
-                         (double)st->persp_b);
-            }
-        }
-#endif
-        proj[2][2] = 1.0f - span * 0.5f * (1.0f + st->persp_a) + (st->z_decal ? 0.002f * span : 0.0f) - NEAR_EPS;
-        proj[2][3] = span * 0.5f * st->persp_b;
-        if (st->at_near) {
-            /* Depth over w the same everywhere, a hair past the plane. */
-            proj[2][2] = 1.0f - NEAR_EPS;
-            proj[2][3] = 0.0f;
-        }
-        proj[3][2] = -1.0f;
-        GX_LoadProjectionMtx(proj, GX_PERSPECTIVE);
+    if (!(projSet.known && projSet.ortho == st->ortho && projSet.z_decal == st->z_decal && projSet.z_fixed == st->z_fixed &&
+          projSet.at_near == st->at_near && projSet.z_at == st->z_at && projSet.a == st->persp_a &&
+          projSet.b == st->persp_b)) {
+        load_projection(st);
+        projSet.known = 1;
+        projSet.ortho = st->ortho;
+        projSet.z_decal = st->z_decal;
+        projSet.z_fixed = st->z_fixed;
+        projSet.at_near = st->at_near;
+        projSet.z_at = st->z_at;
+        projSet.a = st->persp_a;
+        projSet.b = st->persp_b;
     }
 
     if (st->tex_id != 0 && st->tex_id < MAX_TEXTURES && textures[st->tex_id].data != NULL) {
@@ -1246,6 +1511,12 @@ void plat_gfx_draw(const PlatDrawState *st, const PlatVtx *v, int n) {
     } else {
         GX_SetBlendMode(GX_BM_NONE, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
     }
+    if (masked && st->zmark == PLAT_ZMARK_NONE) {
+        GX_SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
+        GX_SetZCompLoc(GX_TRUE);
+        decal_mark(st, v, n);
+        if (st->blend) GX_SetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+    }
     if (st->alpha_test) {
         GX_SetAlphaCompare(GX_GEQUAL, st->alpha_ref, GX_AOP_AND, GX_ALWAYS, 0);
         GX_SetZCompLoc(GX_FALSE); /* depth after texturing so discarded texels do not write z */
@@ -1272,7 +1543,7 @@ void plat_gfx_draw(const PlatDrawState *st, const PlatVtx *v, int n) {
         GX_SetDstAlpha(GX_DISABLE, 255);
         GX_SetAlphaUpdate(GX_FALSE);
         GX_SetColorUpdate(GX_TRUE);
-    } else if (st->zmark == PLAT_ZMASKED && efbAlpha) {
+    } else if (masked) {
         /* Drawn where not marked: on the N64 the depth test fails there
            (nothing is nearer than 0). The frame buffer's alpha says where
            (m: 1, or 0 where marked). Translucent: first make it this draw's
@@ -1455,6 +1726,9 @@ static volatile unsigned int shotLabel;
 static void *volatile shotXfb;
 static volatile u16 shotToken;
 static u16 lastToken; /* show_when_copied */
+static unsigned char *checkPics[4]; /* fps=60-check: see check_begin */
+static volatile unsigned int checkLabel;
+static volatile int checkCount;
 
 /* Test builds: called at every retrace on the platform's thread. It sends
    the GPU nothing (a game thread may be in the middle of a draw: see
@@ -1462,6 +1736,12 @@ static u16 lastToken; /* show_when_copied */
    (show_when_copied) by reading the GPU's token register. */
 void plat_gfx_take_shot(void) {
     int us; /* not the GX thread: see gx_writer */
+    if (checkLabel) {
+        int i; /* F itself last: a run may stop at its last screenshot */
+        for (i = checkCount - 1; i >= 0; i--) plat_gfx_dump_xfb(checkPics[i], checkLabel + i);
+        checkLabel = 0;
+        return;
+    }
     if (!shotLabel) return;
     for (us = 0; us < 1000000 && (u16)(GX_GetDrawSync() - shotToken) >= 0x8000u; us += 250) usleep(250);
     {
@@ -1491,15 +1771,61 @@ static void note_shot(void *xfb) {
 #endif
 }
 
-/* The copy clears colour and depth for the next frame; that needs both
-   writes enabled regardless of what the last draw left behind. */
-static void copy_efb(void *xfb) {
-    gx_writer();
-    gpuSent++;
+/* The copies that clear colour and depth for the next frame need both writes
+   enabled regardless of what the last draw left behind. */
+static void ready_to_clear(int lines) {
     GX_SetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
     GX_SetColorUpdate(GX_TRUE);
     GX_SetAlphaUpdate(GX_TRUE); /* the clear sets alpha 255 (see efbAlpha) */
-    GX_SetScissor(0, 0, wii_rmode->fbWidth, wii_rmode->efbHeight);
+    GX_SetScissor(0, 0, wii_rmode->fbWidth, lines);
+}
+
+/* Smooth 240p: the picture of drawnH lines into a texture (clearing them),
+   and back at half the height. A line's centre falls between two of the
+   texture's, so the filter takes half of each. */
+static void squeeze_picture(void) {
+    GXRModeObj *rm = wii_rmode;
+    PlatDrawState st;
+    PlatVtx v[6];
+    int i;
+    GX_SetCopyFilter(GX_FALSE, rm->sample_pattern, GX_FALSE, rm->vfilter);
+    GX_SetTexCopySrc(0, 0, rm->fbWidth, (u16)drawnH);
+    GX_SetTexCopyDst(rm->fbWidth, (u16)drawnH, GX_TF_RGBA8, GX_FALSE);
+    GX_CopyTex(textures[smoothTex].data, GX_TRUE);
+    GX_PixModeSync();
+    GX_InvalidateTexAll();
+    GX_SetCopyFilter(rm->aa, rm->sample_pattern, GX_TRUE, rm->vfilter);
+
+    memset(&st, 0, sizeof(st));
+    st.tex_id = smoothTex;
+    st.tex_linear = 1;
+    st.wrap_s = st.wrap_t = PLAT_WRAP_CLAMP;
+    st.combine_hi = 0xFFFFFF; /* G_CC_DECALRGBA: the texture alone */
+    st.combine_lo = 0xFFFCF279;
+    st.ortho = 1;
+    memset(v, 0, sizeof(v));
+    for (i = 0; i < 6; i++) {
+        int right = i == 1 || i == 2 || i == 4, below = i == 2 || i == 4 || i == 5;
+        v[i].x = right ? 1.0f : -1.0f;
+        v[i].y = below ? -1.0f : 1.0f;
+        v[i].w = 1.0f;
+        v[i].s = right ? 1.0f : 0.0f;
+        v[i].t = below ? 1.0f : 0.0f;
+        v[i].r = v[i].g = v[i].b = v[i].a = 255;
+    }
+    GX_SetViewport(0, 0, rm->fbWidth, rm->efbHeight, 0, 1);
+    plat_gfx_draw(&st, v, 6);
+    if (viewport[2] != 0.0f) plat_gfx_viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+}
+
+static void copy_efb(void *xfb) {
+    gx_writer();
+    gpuSent++;
+    ready_to_clear(drawnH);
+    if (drawnH != wii_rmode->efbHeight) {
+        squeeze_picture();
+        ready_to_clear(drawnH);
+    }
     GX_CopyDisp(xfb, GX_TRUE);
     if (efbAlphaWanted && !efbAlpha) {
         efbAlpha = 1;
@@ -1536,7 +1862,8 @@ static void vi_count(u32 n) {
 void plat_gfx_count_retraces(void) { VIDEO_SetPreRetraceCallback(vi_count); }
 static void *lastReal;                               /* the game's own latest frame */
 static unsigned int retraces;
-int plat_test_shot_mid; /* settings line fps=60-mid, for tests */
+static unsigned int shownCount; /* different pictures that reached the TV */
+int plat_test_shot_mid; /* settings line fps=60-mid (1) or fps=60-check (2), for tests */
 
 /* A finished frame is shown only once the GPU has copied it to its display
    buffer: the copy is queued behind the frame's drawing, and when the GPU
@@ -1563,7 +1890,13 @@ static void show_pending(void) {
     for (i = 0; i < pendCount; i++) queue[queueCount++] = pendQueue[i];
 }
 
+volatile unsigned int plat_gpu_behind_us;
+unsigned int plat_gpu_wait_us;
+static volatile unsigned int sentAt; /* the last frame's copy queued */
+unsigned int plat_time_us(void) { return (unsigned int)(gettime() * 8 / 486); /* 60.75 MHz */ }
+
 static void copy_done_cb(u16 token) {
+    if (token == lastToken) plat_gpu_behind_us += plat_time_us() - sentAt;
     if (pendValid && token == pendToken) show_pending();
 }
 
@@ -1579,6 +1912,7 @@ static void show_when_copied(void *first, void *const *rest, int nRest) {
     pendToken = ++lastToken;
     pendValid = 1;
     _CPU_ISR_Restore(level);
+    sentAt = plat_time_us();
     GX_SetDrawSync(pendToken);
     GX_Flush();
 }
@@ -1586,6 +1920,7 @@ static void show_when_copied(void *first, void *const *rest, int nRest) {
 /* Before a new frame's copy: the last one must be up first. */
 static void wait_pending(void) {
     int us;
+    unsigned int from = plat_time_us();
     plat_gpu_waiting++;
     for (us = 0; us < 500000 && pendValid; us += 100) usleep(100);
     plat_gpu_waiting--;
@@ -1596,6 +1931,7 @@ static void wait_pending(void) {
         if (pendValid) show_pending();
         _CPU_ISR_Restore(level);
     }
+    plat_gpu_wait_us += plat_time_us() - from;
 }
 
 /* Called by the platform once per retrace, right after it. */
@@ -1606,7 +1942,10 @@ void plat_gfx_retrace(void) {
     _CPU_ISR_Disable(level);
     /* A buffer set after this retrace's interrupt (a copy that finished
        just now) is scanned out only from the next one. */
-    if (nextShownAt != viCount) onScreen = nextShown;
+    if (nextShownAt != viCount && onScreen != nextShown) {
+        onScreen = nextShown;
+        shownCount++;
+    }
     if (queueCount > 0 && !plat_menu_showing && onScreen == nextShown) {
         int i;
         nextShown = queue[0];
@@ -1620,6 +1959,7 @@ void plat_gfx_retrace(void) {
 }
 
 unsigned int plat_gfx_retrace_count(void) { return retraces; }
+unsigned int plat_gfx_shown_count(void) { return shownCount; }
 
 static int pool_ready(void) {
     if (poolCount == 0) {
@@ -1647,6 +1987,38 @@ static void *pool_take(void *const *busy, int nBusy) {
     return NULL;
 }
 
+#ifdef N64RT_SCREENSHOTS
+/* fps=60-check: a screenshot of frame F becomes four pictures, copied aside:
+   F the first in-between picture, F + 1 the game's frame before it, F + 2 the
+   one after it, F + 3 that one drawn again from the recording, which must
+   come out the same (tools/fps60check.py). Only F when the frame has no
+   in-between picture. */
+static void check_copy(int i, void *xfb) {
+    unsigned int size = VIDEO_GetFrameBufferSize(wii_rmode);
+    if (checkPics[i] == NULL || xfb == NULL) return;
+    DCInvalidateRange(MEM_K1_TO_K0(xfb), size);
+    memcpy(checkPics[i], MEM_K1_TO_K0(xfb), size);
+}
+static unsigned int check_begin(void) {
+    extern unsigned int plat_test_shot_due(void);
+    unsigned int size = (VIDEO_GetFrameBufferSize(wii_rmode) + 31) & ~31u, label;
+    int i;
+    if (plat_test_shot_mid != 2 || checkLabel || (label = plat_test_shot_due()) == 0) return 0;
+    for (i = 0; i < 4; i++)
+        if (checkPics[i] == NULL) {
+            unsigned char *m = (unsigned char *)plat_alloc_mem2(size + 32);
+            if (m == NULL) m = (unsigned char *)SYS_AllocateFramebuffer(wii_rmode); /* Turok 2 fills MEM2 */
+            if (m == NULL) {
+                plat_log("n64rt: fps=60-check: no memory for the pictures");
+                return 0;
+            }
+            checkPics[i] = (unsigned char *)(((u32)m + 31) & ~31u);
+        }
+    check_copy(1, lastReal);
+    return label;
+}
+#endif
+
 void plat_gfx_end_frame_interp(int wait, int mids, void (*draw_mid)(int k, int of)) {
     gx_writer();
     extern volatile int plat_menu_showing;
@@ -1664,7 +2036,11 @@ void plat_gfx_end_frame_interp(int wait, int mids, void (*draw_mid)(int k, int o
     if (wait) gpu_wait("end of frame");
     wait_pending();
     frameCount++;
+    forget_sent();
     if (mids > POOL - 3) mids = POOL - 3;
+#ifdef N64RT_SCREENSHOTS
+    unsigned int check = check_begin();
+#endif
 
     /* A new frame replaces whatever the last one still had queued. */
     _CPU_ISR_Disable(level);
@@ -1690,7 +2066,22 @@ void plat_gfx_end_frame_interp(int wait, int mids, void (*draw_mid)(int k, int o
         n++;
     }
     /* Test builds can be told to take the first in-between picture instead. */
-    note_shot(plat_test_shot_mid && n > 1 ? pics[1] : pics[0]);
+#ifdef N64RT_SCREENSHOTS
+    if (check) {
+        if (n > 1) {
+            draw_mid(1, 1);
+            copy_efb(MEM_K0_TO_K1(checkPics[3]));
+        }
+        gpu_wait("fps=60-check");
+        check_copy(0, pics[n > 1 ? 1 : 0]);
+        check_copy(2, pics[0]);
+        DCInvalidateRange(checkPics[3], VIDEO_GetFrameBufferSize(wii_rmode));
+        if (n == 1) plat_log("n64rt: fps=60-check: frame %u has no in-between picture", check);
+        checkCount = n > 1 ? 4 : 1;
+        checkLabel = check;
+    }
+#endif
+    if (plat_test_shot_mid != 2) note_shot(plat_test_shot_mid && n > 1 ? pics[1] : pics[0]);
 
     /* Show the earliest in-between picture first, the game's own last. */
     {
@@ -1748,6 +2139,7 @@ void plat_gfx_end_frame(int wait) {
     if (wait) gpu_wait("end of frame");
     wait_pending();
     frameCount++;
+    forget_sent();
 
     {
         void *fb = free_xfb();
@@ -1791,7 +2183,7 @@ void *plat_gfx_last_xfb(void) { return lastReal ? lastReal : wii_xfb[0]; }
    after the GPU's own buffer is cleared. */
 static void read_shown(unsigned short *dst, int w, int h, int stride, int y0, int y1) {
     const unsigned char *xfb = plat_gfx_last_xfb();
-    int fbw = wii_rmode->fbWidth, efbh = wii_rmode->efbHeight, xfbh = wii_rmode->xfbHeight;
+    int fbw = wii_rmode->fbWidth, efbh = drawnH, xfbh = wii_rmode->xfbHeight;
     float sx = N64_W * scaleX / w, sy = N64_H * scaleY / h;
     int x, y;
     if (xfb == NULL || w <= 0 || h <= 0 || y0 < 0 || y1 > h) return;

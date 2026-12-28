@@ -32,3 +32,14 @@ for level, (name, what) in TESTS.items():
     lines += menu + ['poke %d 802590d4 000000%02x' % (f, level) for f in (2090, 2095, 2100, 2105)] + ride
     lines += ['press %d 3 A' % f for f in range(2910, 3040, 60)] + ['shot %d' % s for s in SHOTS]
     open('%s/%s.txt' % (D, name), 'w').write('\n'.join(lines) + '\n')
+
+# ride-*: the same start, then the computer rides for the player (racers[0].isCpuControlled,
+# the same address on both sides), so a whole lap of the course goes by, the lift too.
+for level, (name, what) in TESTS.items():
+    if not name.startswith('story-') and name != 'x-cross':
+        continue
+    lines = ['# covers: story mode: %s ridden by the computer in the player\'s place (isCpuControlled poked): '
+             'a lap and more, tunnels, the lift (written by gen_story.py)' % what]
+    lines += menu + ['poke %d 802590d4 000000%02x' % (f, level) for f in (2090, 2095, 2100, 2105)] + ride
+    lines += ['pokeb 2200 8025a62a 1'] + ['shot %d' % s for s in range(2500, 6001, 140)]
+    open('%s/ride-%s.txt' % (D, name.replace('story-', '')), 'w').write('\n'.join(lines) + '\n')

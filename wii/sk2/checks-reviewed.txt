@@ -23,3 +23,13 @@ arg-count include/levels/ice_land_boss.h updateIceLandBossPositionAndTrackCollis
 # OSThread of the music thread: a tentative (common) definition, so it gets no
 # section of its own to place. Only the runtime's thread shim touches it.
 placement - audioThread
+
+# An empty hook; its two calls ignore the result.
+no-return src/race/track_height.c onTrickCompletedHook
+
+# Two variables: the file's own static frameCounter has another address than
+# the symbol of that name the check found.
+two-names src/system/thread_manager.c initThreadManager:bootBlackoutFrames/frameCounter
+
+# debugHandleFanSoundInput: nothing calls it.
+arg-count src/cutscene/cutscene_sound.c playFanSoundOnChannel0

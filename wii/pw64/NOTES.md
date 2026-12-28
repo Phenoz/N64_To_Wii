@@ -72,3 +72,29 @@ eye and that plane is still drawn, at the nearest depth. The runtime cut it
 off, which left holes in walls seen from very close. Built with
 `-DN64RT_UCODE_NON` it draws that part too (`at_near` in gfx_f3dex2.c and
 gfx_gx.c). The four tests pass with it.
+
+## Two variables read before they are set (fixed 2026-12-27)
+
+The port starts such variables at zero; the N64 has whatever its stack held.
+Both came out of the shadow check (PORTING.md, step 3):
+
+- `uvGfxStateDraw`: with the drawing state unchanged since the last call, the
+  code that sets the colour mode of see-through surfaces in fog reads a
+  texture number it only sets when the state changes. The N64 finds the last
+  call's; zero meant "textured", so an untextured surface drawn twice in a row
+  was coloured by whatever texture was loaded.
+- `envSound_802E2A00`: compares each sound of a level with a number set on
+  Crescent Island only. Zero is a number those sounds have: on every other
+  level nearly all of them (187 of 210 in the class B rocket belt test) got a
+  new random volume and pitch each frame, and used up random numbers the
+  game's other parts then lacked.
+
+After that, 399 functions compared on that test's dumps, none differ.
+
+## The function check (2026-12-27; PORTING.md, step 3)
+
+All tests' dumps: 658 functions run beside the original's in real frames, 3
+different, all harmless: `menuCreateItems` and `snowUpdate` store the address
+of one of the port's own functions, `uvGfxStateDraw` is skipped (reason in
+`shadow.conf`). 1,518 with made-up arguments, 59 different, each looked at:
+values the game never has.

@@ -5,6 +5,9 @@
 # frame drawn when it opens). Prints nothing when there is nothing to skip.
 #   awk -v m=60 -f ff_frame.awk <script>
 $1 == "shot" { if (shot == "" || $2 + 0 < shot) shot = $2 + 0 }
+# (a script whose first screenshot comes late says where to stop before: menus
+# with animations timed by the clock miss presses while fast-forwarding)
+$1 == "#" && $2 == "ff-before:" { if (shot == "" || $3 + 0 < shot) shot = $3 + 0 }
 $1 == "press" || $1 == "stick" || $1 == "poke" || $1 == "pokeb" { ev[++n] = $2 + 0 }
 END {
     if (shot == "") exit

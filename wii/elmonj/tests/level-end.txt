@@ -1,0 +1,150 @@
+# covers: a level won: the bumper cars (loaded in place of the first level), all its numbers but one counted already (800ACFB0), driven round until the last is taken; Elmo's dance and the number machine it leads to
+clockticks
+press 1400 6 START
+press 1700 6 START
+press 2000 6 START
+# The random numbers set and held until the level has laid out its
+# numbers, so both sides get the same; then the first level's number
+# changed just before it loads.
+poke 1900 80108D20 ffffffff
+poke 1900 8009ed10 0
+poke 1900 8009ed14 0
+poke 1900 8009ed18 0
+poke 1900 80075660 3cf2c10c
+poke 1900 80075664 ffb1e00
+poke 1900 80075668 50ab0493
+poke 1900 8007566c 4e766f77
+poke 1900 80075670 33b4fe37
+poke 1900 80075674 44a0cfc9
+poke 1900 80075678 75c358c0
+poke 1900 8007567c 57eb05b1
+poke 1900 80075680 22831a8
+poke 1900 80075684 1a0ca714
+poke 1900 80075688 7e6a05ce
+poke 1900 8007568c 2263133d
+poke 1900 80075690 5a206c07
+poke 1900 80075694 74d305f4
+poke 1900 80075698 66e94ecb
+poke 1900 8007569c 50f76f91
+poke 1900 800756a0 66cc2bb4
+poke 1900 800756a4 61dc1249
+poke 1900 800756a8 19c665ce
+poke 1900 800756ac 596d9b91
+pokeif 1901 800A7F10 eq 0 8009ed18 0
+pokeif 1950 8012F154 eq 1 8012F154 a
+# Eleven of the twelve right numbers counted and five of the six wrong ones
+# (800A7A58): the next number taken (A, close to it) ends the level either way,
+# and a wrong one is forgotten and the twelfth counted, so that it is won.
+poke 2950 800ACFB0 b
+poke 2950 800A7A74 5
+pokeif 2960 800A7A74 eq 6 800ACFB0 c
+pokeif 2960 800A7A74 eq 6 800A7A74 0
+stick 2700 1900 -80 40
+press 3000 6 A
+press 3020 6 A
+press 3040 6 A
+press 3060 6 A
+press 3080 6 A
+press 3100 6 A
+press 3120 6 A
+press 3140 6 A
+press 3160 6 A
+press 3180 6 A
+press 3200 6 A
+press 3220 6 A
+press 3240 6 A
+press 3260 6 A
+press 3280 6 A
+press 3300 6 A
+press 3320 6 A
+press 3340 6 A
+press 3360 6 A
+press 3380 6 A
+press 3400 6 A
+press 3420 6 A
+press 3440 6 A
+press 3460 6 A
+press 3480 6 A
+press 3500 6 A
+press 3520 6 A
+press 3540 6 A
+press 3560 6 A
+press 3580 6 A
+press 3600 6 A
+press 3620 6 A
+press 3640 6 A
+press 3660 6 A
+press 3680 6 A
+press 3700 6 A
+press 3720 6 A
+press 3740 6 A
+press 3760 6 A
+press 3780 6 A
+press 3800 6 A
+press 3820 6 A
+press 3840 6 A
+press 3860 6 A
+press 3880 6 A
+press 3900 6 A
+press 3920 6 A
+press 3940 6 A
+press 3960 6 A
+press 3980 6 A
+press 4000 6 A
+press 4020 6 A
+press 4040 6 A
+press 4060 6 A
+press 4080 6 A
+press 4100 6 A
+press 4120 6 A
+press 4140 6 A
+press 4160 6 A
+press 4180 6 A
+press 4200 6 A
+press 4220 6 A
+press 4240 6 A
+press 4260 6 A
+press 4280 6 A
+press 4300 6 A
+press 4320 6 A
+press 4340 6 A
+press 4360 6 A
+press 4380 6 A
+press 4400 6 A
+press 4420 6 A
+press 4440 6 A
+press 4460 6 A
+press 4480 6 A
+press 4500 6 A
+press 4520 6 A
+press 4540 6 A
+press 4560 6 A
+press 4580 6 A
+shot 2800
+shot 2900
+shot 3000
+shot 3100
+shot 3200
+shot 3300
+shot 3400
+shot 3500
+shot 3600
+shot 3700
+shot 3800
+shot 3900
+shot 4000
+shot 4100
+shot 4200
+shot 4300
+shot 4400
+shot 4500
+shot 4600
+shot 4700
+shot 4800
+shot 4900
+shot 5000
+shot 5100
+shot 5200
+shot 5300
+shot 5400
+shot 5500

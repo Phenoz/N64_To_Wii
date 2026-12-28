@@ -1,0 +1,150 @@
+# covers: three players: Tracks mode, Ancient Lake, the split screen with its map in the fourth quarter
+press 350 3 START
+press 550 3 A
+press 560 3 A 2
+press 570 3 A 3
+press 750 3 A
+press 760 3 A 2
+press 770 3 A 3
+press 950 3 A
+press 960 3 A 2
+press 970 3 A 3
+press 1150 3 A
+press 1160 3 A 2
+press 1170 3 A 3
+press 1250 3 A
+press 1260 3 A 2
+press 1270 3 A 3
+press 1450 3 A
+press 1460 3 A 2
+press 1470 3 A 3
+stick 1530 20 0 -80
+press 1750 3 A
+press 1760 3 A 2
+press 1770 3 A 3
+press 1950 3 A
+press 1960 3 A 2
+press 1970 3 A 3
+press 2150 3 A
+press 2160 3 A 2
+press 2170 3 A 3
+press 2350 3 A
+press 2360 3 A 2
+press 2370 3 A 3
+press 2550 3 A
+press 2560 3 A 2
+press 2570 3 A 3
+press 2900 90 A
+stick 2910 40 60 0
+press 2900 90 A 2
+stick 2910 40 -60 0 2
+press 2900 90 A 3
+stick 2910 40 0 0 3
+press 3000 90 A
+stick 3010 40 -60 0
+press 3000 90 A 2
+stick 3010 40 0 0 2
+press 3000 90 A 3
+stick 3010 40 40 0 3
+press 3100 90 A
+stick 3110 40 0 0
+press 3192 4 Z
+press 3100 90 A 2
+stick 3110 40 40 0 2
+press 3192 4 Z 2
+press 3100 90 A 3
+stick 3110 40 60 0 3
+press 3192 4 Z 3
+press 3200 90 A
+stick 3210 40 40 0
+press 3200 90 A 2
+stick 3210 40 60 0 2
+press 3200 90 A 3
+stick 3210 40 -60 0 3
+press 3300 90 A
+stick 3310 40 60 0
+press 3300 90 A 2
+stick 3310 40 -60 0 2
+press 3300 90 A 3
+stick 3310 40 0 0 3
+press 3400 90 A
+stick 3410 40 -60 0
+press 3492 4 Z
+press 3400 90 A 2
+stick 3410 40 0 0 2
+press 3492 4 Z 2
+press 3400 90 A 3
+stick 3410 40 40 0 3
+press 3492 4 Z 3
+press 3500 90 A
+stick 3510 40 0 0
+press 3500 90 A 2
+stick 3510 40 40 0 2
+press 3500 90 A 3
+stick 3510 40 60 0 3
+press 3600 90 A
+stick 3610 40 40 0
+press 3600 90 A 2
+stick 3610 40 60 0 2
+press 3600 90 A 3
+stick 3610 40 -60 0 3
+press 3700 90 A
+stick 3710 40 60 0
+press 3792 4 Z
+press 3700 90 A 2
+stick 3710 40 -60 0 2
+press 3792 4 Z 2
+press 3700 90 A 3
+stick 3710 40 0 0 3
+press 3792 4 Z 3
+press 3800 90 A
+stick 3810 40 -60 0
+press 3800 90 A 2
+stick 3810 40 0 0 2
+press 3800 90 A 3
+stick 3810 40 40 0 3
+press 3900 90 A
+stick 3910 40 0 0
+press 3900 90 A 2
+stick 3910 40 40 0 2
+press 3900 90 A 3
+stick 3910 40 60 0 3
+press 4000 90 A
+stick 4010 40 40 0
+press 4092 4 Z
+press 4000 90 A 2
+stick 4010 40 60 0 2
+press 4092 4 Z 2
+press 4000 90 A 3
+stick 4010 40 -60 0 3
+press 4092 4 Z 3
+press 4100 90 A
+stick 4110 40 60 0
+press 4100 90 A 2
+stick 4110 40 -60 0 2
+press 4100 90 A 3
+stick 4110 40 0 0 3
+press 4200 90 A
+stick 4210 40 -60 0
+press 4200 90 A 2
+stick 4210 40 0 0 2
+press 4200 90 A 3
+stick 4210 40 40 0 3
+shot 1640
+shot 1720
+shot 1900
+shot 2100
+shot 2300
+shot 2500
+shot 2700
+shot 2850
+shot 3000
+shot 3150
+shot 3300
+shot 3450
+shot 3600
+shot 3750
+shot 3900
+shot 4050
+shot 4200
+shot 4350

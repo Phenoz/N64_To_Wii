@@ -1,0 +1,23 @@
+# covers: a rocket belt flight: both thrusters (A), turning, the small thruster (B), landing; the clock and the fuel gauge run
+press 1200 3 START
+press 1400 3 A
+stick 1650 30 80 0
+press 1800 3 A
+stick 1920 30 80 0
+press 2000 3 A
+press 2200 3 A
+press 2400 3 A
+# the clock starts at the first press of A in flight
+press 2700 160 A
+shot 2690
+shot 2780
+shot 2860
+stick 2880 60 60 0
+press 2900 60 B
+shot 2960
+press 3000 100 A
+stick 3000 100 0 60
+shot 3100
+shot 3300
+shot 3600
+shot 4000
