@@ -724,10 +724,10 @@ static unsigned int testFrame;
    32-bit value there (the game's time per frame, in retraces) instead of by
    1; as in wii/reference/input_script.c. testPrevFrame: before the step. */
 static unsigned int testStepAddr, testPrevFrame;
-/* "stallclock <n> [from]": from script frame <from> on, once the clock has
+/* "stallclock <n> [from [to]]": from script frame <from> on (before <to>), once the clock has
    not changed for n retraces (a paused game), one script frame per retrace;
    as in wii/reference/input_script.c. */
-static unsigned int testStallRetraces, testStallFrom;
+static unsigned int testStallRetraces, testStallFrom, testStallTo = ~0u;
 /* "sync <frame> <hex address>": the script's frame becomes <frame> when the
    32-bit word there first turns nonzero (an event, such as a race starting
    after a load the two sides take different times over); if <frame> comes
@@ -859,7 +859,7 @@ static void test_load(void) {
             lockup_watch_start();
             continue;
         }
-        if (sscanf(line, "stallclock %u %u", &testStallRetraces, &testStallFrom) >= 1) continue;
+        if (sscanf(line, "stallclock %u %u %u", &testStallRetraces, &testStallFrom, &testStallTo) >= 1) continue;
         /* Debug: at this frame the main loop stops for good, holding the
            log's lock as a hanging send would, to try the lock-up report. */
         if (sscanf(line, "debughang %u", &testDebugHang) == 1) continue;
@@ -1044,7 +1044,7 @@ static void test_count_stall(void) {
     if (n64rt_rand_state != lastRand) {
         lastRand = n64rt_rand_state;
         stalled = 0;
-    } else if (testStallRetraces && testFrame >= testStallFrom && ++stalled >= testStallRetraces &&
+    } else if (testStallRetraces && testFrame >= testStallFrom && testFrame < testStallTo && ++stalled >= testStallRetraces &&
                !(testSyncAddr && !testSynced && testFrame + 1 >= testSyncFrame)) {
         testPrevFrame = testFrame;
         testFrame++;

@@ -148,7 +148,8 @@ Checks:
 
   stack-varargs  A function taking `...` that reads its extra arguments
                  through the address of a parameter, e.g. ap = (char *)&count
-                 + 4, or a home-made va_start of that form. MIPS callers left
+                 + 4, a home-made va_start of that form, or
+                 __builtin_next_arg. MIPS callers left
                  the arguments in the stack slots right after the named
                  ones; the PowerPC passes them in registers and a save area
                  elsewhere, so the walk reads the caller's frame (Tony Hawk's
@@ -211,6 +212,7 @@ def read_conf(path):
 
 conf = read_conf(os.path.join(gdir, "game.conf"))
 decomp = os.path.join(root, conf["decomp"])
+base = os.path.join(decomp, conf.get("sources", ""))  # a decomp may keep src/ and include/ in a folder (Donald Duck: matching/)
 n64_elf = os.path.join(decomp, conf["n64_elf"]) if "n64_elf" in conf else None  # optional: the
 # overlay-call and placement checks need it; the rest read the sources
 wii_elf = os.path.join(gdir, conf["wii_elf"])
@@ -334,7 +336,7 @@ def wii_lines(path):
         out.append("\n" if any(x[0] is False for x in stack) else line)
     return out
 
-sources = sorted(glob.glob(os.path.join(decomp, "src", "**", "*.c"), recursive=True))
+sources = sorted(glob.glob(os.path.join(base, "src", "**", "*.c"), recursive=True))
 src_section = {f: file_section(f) for f in sources}
 
 # --- overlay-call ------------------------------------------------------------
@@ -416,8 +418,8 @@ def nparams(p):
 decls, defs = collections.defaultdict(set), {}
 unspec = collections.defaultdict(set)  # name -> files declaring it f()
 decl_text = {}  # file -> its text as compiled for the Wii
-headers = glob.glob(os.path.join(decomp, "include", "**", "*.h"), recursive=True) + \
-          glob.glob(os.path.join(decomp, "src", "**", "*.h"), recursive=True)
+headers = glob.glob(os.path.join(base, "include", "**", "*.h"), recursive=True) + \
+          glob.glob(os.path.join(base, "src", "**", "*.h"), recursive=True)
 for f in sources + headers:
     rel = os.path.relpath(f, decomp)
     text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m[0].count("\n"), "".join(wii_lines(f)), flags=re.S)
@@ -700,10 +702,11 @@ for rel, text in texts.items():
             i += 1
         body = text[m.end():i - 1]
         uses_home = home_va.search(text) and re.search(r"\bva_start\s*\(", body)
+        uses_next = re.search(r"\b__builtin_next_arg\s*\(", body)  # the stack's address on MIPS only (Donald Duck's format_string)
         walked = [q for q in params if re.search(r"&\s*" + re.escape(q) + r"\b(?!\s*(->|\[|\.))", body)]
-        if walked or uses_home:
+        if walked or uses_home or uses_next:
             line = text.count("\n", 0, m.start()) + 1
-            how = f"&{walked[0]}" if walked else "a home-made va_start"
+            how = f"&{walked[0]}" if walked else "a home-made va_start" if uses_home else "__builtin_next_arg"
             report("stack-varargs", rel, m[1], f"{rel}:{line}: {m[1]}(..., ...) reads its extra arguments through {how}")
 
 # --- local-addr ----------------------------------------------------------------
@@ -1320,7 +1323,7 @@ WIDTH = {"u8": 1, "s8": 1, "char": 1, "u16": 2, "s16": 2, "short": 2, "u32": 4, 
          "float": 4, "long": 4, "u64": 8, "s64": 8, "f64": 8, "double": 8}
 width = collections.defaultdict(int)
 plain = r"(?m)^\s*(?:extern|volatile|static|\s)*\b(?:unsigned\s+|signed\s+)?(" + "|".join(WIDTH) + r")\s+(\**)\s*(\w+)\s*(?:=[^;]*)?;"
-for f in sources + [os.path.join(d, n) for d, _, ns in os.walk(os.path.join(decomp, "include")) for n in ns if n.endswith(".h")]:
+for f in sources + [os.path.join(d, n) for d, _, ns in os.walk(os.path.join(base, "include")) for n in ns if n.endswith(".h")]:
     try:
         text = open(f, errors="replace").read()
     except OSError:

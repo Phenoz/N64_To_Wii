@@ -1,0 +1,16 @@
+# covers: recorded demo 6 of 6, level trail, from the title screen: it replays its own input, random numbers and time steps, so both sides should agree picture by picture
+pak
+# Before the game's loop runs, one script frame per retrace. The frame is 1100
+# when the demo draws its first random number, the same game step on both
+# sides (gRandom's second word, set to 0 as the demo starts).
+stallclock 60
+poke 300 gPlaybackIndex 5
+sync 1100 gRandom+4 from 700
+shot 1105
+shot 1150
+shot 1250
+shot 1400
+shot 1550
+shot 1700
+shot 1850
+shot 2000

@@ -1,0 +1,277 @@
+diff --git a/matching/src/background/background_draw_grid.c b/matching/src/background/background_draw_grid.c
+index 7c5b98d..417925e 100644
+--- a/matching/src/background/background_draw_grid.c
++++ b/matching/src/background/background_draw_grid.c
+@@ -26,11 +26,18 @@ DisplayCommand *background_draw_grid(DisplayCommand *list, ScreenQuad *quad, App
+     initial[7] = 0;
+     initial[8] = 0;
+ 
++#ifdef TARGET_WII
++    if (ddgq_frame_due)
++#endif
+     gGridTick++;
+     if (!gWaveGridCount)
+         background_build_grid();
+ 
++#ifdef TARGET_WII
++    gWavePhase = ddgq_frames * 0.05f;
++#else
+     gWavePhase = gGameClock.frame * 0.05f;
++#endif
+     low[0] = 30.0f;
+     low[1] = 0.0f;
+     low[2] = 25.0f;
+diff --git a/matching/src/background/background_draw_sector.c b/matching/src/background/background_draw_sector.c
+index 34ec8c4..5fd5098 100644
+--- a/matching/src/background/background_draw_sector.c
++++ b/matching/src/background/background_draw_sector.c
+@@ -40,8 +40,14 @@ void background_draw_sector(ViewportInfo *view)
+     if (!sector) {
+         gQuadFogAlpha = 0;
+     } else {
++#ifdef TARGET_WII
++        if (ddgq_frame_due) {
++#endif
+         gBackgroundScrollS += (u32)(sector->scrollS * 1024.0f);
+         gBackgroundScrollT += (u32)(sector->scrollT * 512.0f);
++#ifdef TARGET_WII
++        }
++#endif
+         gQuadFogAlpha = sector->backgroundAlpha;
+     }
+     quad.left = view->xStart * 4;
+diff --git a/matching/src/controller/pad_check_inversion.c b/matching/src/controller/pad_check_inversion.c
+index c3dcaa2..7397fa3 100644
+--- a/matching/src/controller/pad_check_inversion.c
++++ b/matching/src/controller/pad_check_inversion.c
+@@ -38,6 +38,10 @@ void pad_check_inversion(void)
+             gInvertStickX ^= 1;
+         }
+     }
++#ifdef TARGET_WII
++    if (!ddgq_frame_due)
++        return;
++#endif
+     gInvertAgeL++;
+     gInvertAgeR++;
+     gInvertAgeDUp++;
+diff --git a/matching/src/flare/flare_draw.c b/matching/src/flare/flare_draw.c
+index d950dd2..5af1ad0 100644
+--- a/matching/src/flare/flare_draw.c
++++ b/matching/src/flare/flare_draw.c
+@@ -2,6 +2,9 @@
+ 
+ void flare_draw(void)
+ {
++#ifdef TARGET_WII
++    static s32 turned; /* this count has turned the pulse already (ddgq_frame_due) */
++#endif
+     s32 i, pulse;
+     s8 load = 1;
+     u8 *image;
+@@ -12,10 +15,18 @@ void flare_draw(void)
+     gFlareSavedY = gFlareY;
+     flare_setup_display();
+     pulse = gFlareFrame % 15;
++#ifdef TARGET_WII
++    if (!pulse && !turned)
++#else
+     if (!pulse)
++#endif
+         gFlareDirection = -gFlareDirection;
+     if (gFlareDirection == -1)
+         pulse = 15 - pulse;
++#ifdef TARGET_WII
++    turned = !ddgq_frame_due;
++    if (ddgq_frame_due)
++#endif
+     gFlareFrame++;
+ 
+     display_write(gFlareList++, DISPLAY_TEXTURE | 1, 0xFFFFFFFF);
+diff --git a/matching/src/format/format_string.c b/matching/src/format/format_string.c
+index c3737a2..a1c3b89 100644
+--- a/matching/src/format/format_string.c
++++ b/matching/src/format/format_string.c
+@@ -2,7 +2,41 @@
+ 
+ s32 format_string(char *out, const char *format, ...)
+ {
++#ifdef TARGET_WII
++    /* The Wii passes arguments in registers, floats apart from the rest: laid
++       out here as the N64 has them on the stack. */
++    u64 block[16];
++    FormatArgs args = (FormatArgs)block, end = args;
++    const char *p;
++    __builtin_va_list list;
++
++    __builtin_va_start(list, format);
++    for (p = format; *p; p++) {
++        s32 longs = 0;
++
++        if (*p != '%')
++            continue;
++        for (p++; *p && !string_find_char("diouxXcspneEfgG%", *p); p++) {
++            if (*p == '*')
++                FORMAT_ARG(end, s32) = __builtin_va_arg(list, s32);
++            else if (*p == 'l')
++                longs++;
++            else if (*p == 'L')
++                longs = 2;
++        }
++        if (!*p || end > (FormatArgs)&block[14])
++            break;
++        if (string_find_char("eEfgG", *p))
++            FORMAT_ARG(end, f64) = __builtin_va_arg(list, f64);
++        else if (*p != '%' && longs >= 2)
++            FORMAT_ARG(end, s64) = __builtin_va_arg(list, s64);
++        else if (*p != '%')
++            FORMAT_ARG(end, u32) = __builtin_va_arg(list, u32);
++    }
++    __builtin_va_end(list);
++#else
+     FormatArgs args = __builtin_next_arg(format);
++#endif
+     s32 length = format_write(format_copy, out, format, args);
+ 
+     if (length >= 0)
+diff --git a/matching/src/game_clock/game_clock_tick.c b/matching/src/game_clock/game_clock_tick.c
+index b5df9c1..9fbacf0 100644
+--- a/matching/src/game_clock/game_clock_tick.c
++++ b/matching/src/game_clock/game_clock_tick.c
+@@ -14,6 +14,9 @@ void game_clock_tick(void)
+     } else if (mode == 4) {
+         gGameClock.elapsed = playback_step();
+         time.low = gGameClock.now + gGameClock.elapsed;
++#ifdef TARGET_WII
++        ddgq_wait_step(gGameClock.elapsed); /* the N64 took this long to draw */
++#endif
+     } else {
+         timer_read(gGameClock.timer, &time);
+         if (time.low >= gGameClock.now)
+@@ -24,6 +27,9 @@ void game_clock_tick(void)
+ 
+     gGameClock.now = time.low;
+     gGameClock.step = game_clock_clamp_step();
++#ifdef TARGET_WII
++    ddgq_clock_tick(gGameClock.step, mode == 4);
++#endif
+     for (i = 2; i < 16; i++) {
+         if (gGameClock.phase[i] == i - 1)
+             gGameClock.phase[i] = 0;
+diff --git a/matching/src/game_clock/playback_mode.c b/matching/src/game_clock/playback_mode.c
+index 94beffc..1e22a53 100644
+--- a/matching/src/game_clock/playback_mode.c
++++ b/matching/src/game_clock/playback_mode.c
+@@ -2,5 +2,9 @@
+ 
+ s32 playback_mode(void)
+ {
++#ifdef TARGET_WII
++    if (ddgq_test_poked(0x80096988, 0x24020001))
++        return 1; /* a test's fixed 50 ms steps */
++#endif
+     return gPlaybackMode;
+ }
+diff --git a/matching/src/mesh_wave/mesh_wave_positions.c b/matching/src/mesh_wave/mesh_wave_positions.c
+index 3e850b4..a53f1b8 100644
+--- a/matching/src/mesh_wave/mesh_wave_positions.c
++++ b/matching/src/mesh_wave/mesh_wave_positions.c
+@@ -5,7 +5,11 @@ void mesh_wave_positions(Mesh *mesh)
+     s32 i;
+     MeshDisplay *display;
+ 
++#ifdef TARGET_WII
++    gWavePhase = ddgq_frames * 0.05f * 1.6f;
++#else
+     gWavePhase = (f32)gGameClock.frame * 0.05f * 1.6f;
++#endif
+     for (i = 0; i < mesh->groupCount; i++) {
+         if (mesh->types[i] == MESH_DISPLAY) {
+             display = mesh->groups[i].display;
+diff --git a/matching/src/mirror/mirror_find_plane.c b/matching/src/mirror/mirror_find_plane.c
+index 39d15f1..d88a236 100644
+--- a/matching/src/mirror/mirror_find_plane.c
++++ b/matching/src/mirror/mirror_find_plane.c
+@@ -4,7 +4,11 @@
+  * pointers reuse the addresses left by screen_info in $a3 and $t0. */
+ void mirror_find_plane(Vec3f *center, Vec3f *normal, Vec3f *corners)
+ {
++#ifdef TARGET_WII
++    Vec3f edges[2], *a = &edges[0], *b = &edges[1]; /* never set: scratch memory by luck on the N64 */
++#else
+     Vec3f *a, *b;
++#endif
+     s32 i;
+     f32 weight = 0.25f;
+ 
+diff --git a/matching/src/mirror/mirror_reflect_view.c b/matching/src/mirror/mirror_reflect_view.c
+index 7ba6917..62e02c3 100644
+--- a/matching/src/mirror/mirror_reflect_view.c
++++ b/matching/src/mirror/mirror_reflect_view.c
+@@ -18,10 +18,16 @@ void mirror_reflect_view(Transform *view, Transform *out, Vec3f *eye, Vec3f *nor
+     transform_set_translation(&camera, &reflected);
+     COPY_POSITION(*eye, reflected);
+     if (gMirrorSpin) {
++#ifdef TARGET_WII
++        if (ddgq_frame_due) {
++#endif
+         if (gMirrorSpinFrame % (gMirrorSpinSteps + 1) == 0)
+             gMirrorSpinDirection = -gMirrorSpinDirection;
+         gMirrorRotation.angle += gMirrorSpinDirection * 6.2831855f / (gMirrorSpinSteps + 1.0);
+         gMirrorSpinFrame++;
++#ifdef TARGET_WII
++        }
++#endif
+         MOTION_COPY_WORDS(gMirrorRotation.direction, camera.rotation[2]);
+         motion_rotate_vector(&gMirrorRotation, (Vec3f *)camera.rotation[0], (Vec3f *)camera.rotation[0]);
+         motion_rotate_vector(&gMirrorRotation, (Vec3f *)camera.rotation[1], (Vec3f *)camera.rotation[1]);
+diff --git a/matching/src/mirror/scene_draw_frame.c b/matching/src/mirror/scene_draw_frame.c
+index 51806ee..14eb360 100644
+--- a/matching/src/mirror/scene_draw_frame.c
++++ b/matching/src/mirror/scene_draw_frame.c
+@@ -6,6 +6,9 @@
+ void scene_draw_frame(Vec3f *position, s16 screen, s16 index, ViewportInfo *viewport,
+                       SceneNode *sector, u32 mask)
+ {
++#ifdef TARGET_WII
++    static s32 turned; /* this count has turned the pulse already (ddgq_frame_due) */
++#endif
+     Vec3f eye;
+     Transform view;
+     Camera reflection;
+@@ -53,13 +56,21 @@ void scene_draw_frame(Vec3f *position, s16 screen, s16 index, ViewportInfo *view
+             if (gMirrorPulseRange > 9)
+                 gMirrorPulseRange = 9;
+             step = gMirrorPulseFrame % (gMirrorPulseSteps + 1);
++#ifdef TARGET_WII
++            if (step == 0 && !turned)
++#else
+             if (step == 0)
++#endif
+                 gMirrorPulseDirection = -gMirrorPulseDirection;
+             if (gMirrorPulseDirection == -1)
+                 step = gMirrorPulseSteps - step;
+             reflection.horizontal = (1.0 - gMirrorPulseRange * 0.1 * step
+                                      / (gMirrorPulseSteps + 1.0)) * 0.7853982f;
+             reflection.ratio = reflection.vertical / reflection.horizontal;
++#ifdef TARGET_WII
++            turned = !ddgq_frame_due;
++            if (ddgq_frame_due)
++#endif
+             gMirrorPulseFrame++;
+         }
+         if (gMirrorUseZoom) {
+diff --git a/matching/src/random/random_seed.c b/matching/src/random/random_seed.c
+index 4bb7fbc..4127387 100644
+--- a/matching/src/random/random_seed.c
++++ b/matching/src/random/random_seed.c
+@@ -2,5 +2,9 @@
+ 
+ void random_seed(u32 seed)
+ {
++#ifdef TARGET_WII
++    if (ddgq_test_poked(0x8009C088, 0xAC204534))
++        seed = 0; /* a test's fixed random numbers */
++#endif
+     gRandomSeed = seed;
+ }

@@ -26,6 +26,8 @@
 #   Tony Hawk's Pro Skater      sha1 4900b6c92fb8df1765e91e891dccc525bb102fe1
 #   Turok 2: Seeds of Evil      sha1 fb0400f21e3f043939ab56500c7b12a3231006f1
 #                               (the first release, not Rev 1)
+#   Donald Duck: Goin' Quackers sha1 f992a60c6e28ba818900e008faab01739715ae74
+#                               (or e31a7567d408c890065029ba537f830765b17d94)
 #   Jeopardy!                   sha1 c5bcf3eff6bcdd9e7846ce5fd5db3095db9c58ed
 #   Wheel of Fortune            sha1 b51b28660699bf029f862f51c319a5962fe9de9b
 #   Rugrats: Scavenger Hunt     sha1 fb2a62f1625630d6f0beb5fd00a32e12155d50e8
@@ -77,6 +79,8 @@ case "$1" in
     9f9e860816f9e2a68bb5f4f56086e0c7450c64d7) game=gga; title="Goemon's Great Adventure" ;;
     4900b6c92fb8df1765e91e891dccc525bb102fe1) game=thps; title="Tony Hawk's Pro Skater" ;;
     fb0400f21e3f043939ab56500c7b12a3231006f1) game=turok2; title="Turok 2: Seeds of Evil" ;;
+    # (a 20 MB game: some copies are filled up to 32 MB)
+    e31a7567d408c890065029ba537f830765b17d94|f992a60c6e28ba818900e008faab01739715ae74) game=ddgq; title="Donald Duck: Goin' Quackers" ;;
     c5bcf3eff6bcdd9e7846ce5fd5db3095db9c58ed) game=jeopardy; title="Jeopardy!" ;;
     b51b28660699bf029f862f51c319a5962fe9de9b) game=wof; title="Wheel of Fortune" ;;
     fb2a62f1625630d6f0beb5fd00a32e12155d50e8) game=rugrats; title="Rugrats: Scavenger Hunt" ;;
@@ -521,6 +525,24 @@ turok2)
     # Not built: its matching build needs SN64's compiler, which is not free.
     # The Wii build compiles its sources and takes the data from your ROM at
     # start, at the addresses its link layout gives (wii/turok2/NOTES.md).
+    ;;
+ddgq)
+    d="$root/ddgq-decomp"
+    if [ ! -d "$d/.git" ]; then
+        say "Cloning the decompilation"
+        git clone https://github.com/TK22-26/donald-duck-goin-quackers-decomp.git "$d"
+        git -C "$d" checkout -q -b wii-port e19453cbd37116a9a71b880283216193ed743018
+        git -C "$d" apply "$root/wii/ddgq/decomp-wii.patch"
+    fi
+    if [ ! -f "$d/build/matching/cpu/program.elf" ]; then
+        say "Building the decompilation (a minute or two)"
+        # Its program only, which needs no ROM (its own "setup" also builds
+        # an assembler for the graphics chip's code, not used here). The Wii
+        # build takes names and addresses from the ELF this leaves
+        # (wii/ddgq/NOTES.md).
+        (cd "$d" && PYTHONPATH=matching "$py" -c 'import compiler; compiler.tools(install=True)' &&
+            "$py" matching/build.py cpu --require-complete -j"$(nproc)")
+    fi
     ;;
 jeopardy)
     d="$root/jeopardy-decomp"

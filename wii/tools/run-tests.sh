@@ -241,8 +241,14 @@ for t in "${tests[@]}"; do
             echo "   FAIL: no pak from $pakfrom: run that test first"; failed=1; continue
         fi
     fi
+    # A name or number the script has wrong: said now, not after a long run on
+    # the first half of it.
+    if [ -z "${N64RT_HW_LOG:-}" ] && ! why="$(resolve_pokes "$script" "$symtab_port" 2>&1 >/dev/null)"; then
+        echo "   FAIL: the script cannot be read: $(printf '%s' "$why" | tail -1)"; failed=1; continue
+    fi
     refkey="$(cat "$script"; echo "# ref_set: $refset"; [ -z "$refromset" ] || echo "# ref_rom_set: $refromset"
               [ "$refgfx" = glide64mk2 ] || echo "# ref_gfx: $refgfx"
+              [ -z "$(conf ref_shot_late)" ] || echo "# ref_shot_late: $(conf ref_shot_late)"
               [ -z "$pakfrom" ] || echo "# pak: $(md5sum <"$src/ref/pak.mpk" 2>/dev/null | cut -c1-32)")"
     # (and when a test with a pak has no stored pak: one cached from before
     # the runner stored them)
@@ -264,7 +270,7 @@ for t in "${tests[@]}"; do
         if ! resolve_pokes "$script" "$symtab_ref" >"$t_out/ref/resolved.txt" 2>"$t_out/ref/run.txt"; then
             echo "   no run of the original: $(cat "$t_out/ref/run.txt")"
         else
-            ( N64RT_ROM="$rom" N64RT_RAND_ADDR="$(conf tick_addr)" \
+            ( N64RT_ROM="$rom" N64RT_RAND_ADDR="$(conf tick_addr)" N64RT_SHOT_LATE="$(conf ref_shot_late)" \
                 REF_PAK="${pakfrom:+$src/ref/pak.mpk}" REF_PAK_NAME="$([ -z "$pakfrom" ] || cat "$src/ref/pak.name")" REF_SET="$refset" REF_ROM_SET="$refromset" REF_GFX="$refgfx" \
                 "$wii/reference/run-reference.sh" "$t_out/ref/resolved.txt" "$t_out/ref" >"$t_out/ref/run.txt" 2>&1 &&
                 printf '%s\n' "$refkey" >"$t_out/ref/script.txt" ) &
@@ -354,7 +360,7 @@ PY
         diffs="$(tail -1 "$t_out/inbetween.txt")"
     fi
     if [ $portonly = 0 ]; then
-        if "$py" "$wii/reference/compare.py" "$t_out/port" "$t_out/ref" "$t_out/compare.png" 3 >"$t_out/compare.txt" 2>&1; then
+        if N64RT_REF_CROP="$(conf ref_crop)" "$py" "$wii/reference/compare.py" "$t_out/port" "$t_out/ref" "$t_out/compare.png" 3 >"$t_out/compare.txt" 2>&1; then
             diffs="$(awk '/^frame/{print $4}' "$t_out/compare.txt" | sort -n | awk '{a[NR]=$1} END{if (NR) printf "%.1f / %.1f", a[int((NR+1)/2)], a[NR]}')"
             split="$(sed -n 's/^first divergence: //p' "$t_out/compare.txt" | sed 's/ -> .*//')"
         else

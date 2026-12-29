@@ -1,0 +1,76 @@
+# covers: every level of the forest (trail, TheHike, brush, forest_chase, Forest_1_B, forest_Boss): its start, running and jumping, in fixed 50 ms steps with fixed random numbers
+# gNextLevelName (from its first two letters, in the word at 800e1b70) and
+# gGameMode = 6 (change level) are poked; the game does the rest.
+pak
+poke 1 80096988 24020001
+poke 1 8009c088 ac204534
+stallclock 60 0 1000
+press 500 6 START
+sync 1000 gLevelSoundEnabled from 600
+# trail
+poke 1010 800e1b70 00007472
+poke 1010 800e1b74 61696c00
+poke 1010 800e1b50 00000006
+shot 1040
+stick 1070 40 0 70
+shot 1100
+press 1120 3 A
+stick 1115 30 40 60
+shot 1160
+# TheHike
+poke 1180 800e1b70 00005468
+poke 1180 800e1b74 6548696b
+poke 1180 800e1b78 65000000
+poke 1180 800e1b50 00000006
+shot 1210
+stick 1240 40 0 70
+shot 1270
+press 1290 3 A
+stick 1285 30 40 60
+shot 1330
+# brush
+poke 1350 800e1b70 00006272
+poke 1350 800e1b74 75736800
+poke 1350 800e1b50 00000006
+shot 1380
+stick 1410 40 0 70
+shot 1440
+press 1460 3 A
+stick 1455 30 40 60
+shot 1500
+# forest_chase
+poke 1520 800e1b70 0000666f
+poke 1520 800e1b74 72657374
+poke 1520 800e1b78 5f636861
+poke 1520 800e1b7c 73650000
+poke 1520 800e1b50 00000006
+shot 1550
+stick 1580 40 0 70
+shot 1610
+press 1630 3 A
+stick 1625 30 40 60
+shot 1670
+# Forest_1_B
+poke 1690 800e1b70 0000466f
+poke 1690 800e1b74 72657374
+poke 1690 800e1b78 5f315f42
+poke 1690 800e1b7c 00000000
+poke 1690 800e1b50 00000006
+shot 1720
+stick 1750 40 0 70
+shot 1780
+press 1800 3 A
+stick 1795 30 40 60
+shot 1840
+# forest_Boss
+poke 1860 800e1b70 0000666f
+poke 1860 800e1b74 72657374
+poke 1860 800e1b78 5f426f73
+poke 1860 800e1b7c 73000000
+poke 1860 800e1b50 00000006
+shot 1890
+stick 1920 40 0 70
+shot 1950
+press 1970 3 A
+stick 1965 30 40 60
+shot 2010

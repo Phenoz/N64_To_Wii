@@ -54,7 +54,7 @@ FLOAT = {"f32", "float", "f64", "double"}
 
 def bitfield_names(decomp):
     names = set()
-    for top in ("include", "src", "lib", "ultralib/include"):
+    for top in ("include", "src", "lib", "ultralib/include", "matching/include", "matching/src"):
         for d, _, fs in os.walk(f"{decomp}/{top}"):
             for f in fs:
                 if not f.endswith((".h", ".c", ".inc")):

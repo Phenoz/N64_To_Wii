@@ -1,0 +1,12 @@
+# covers: START on the title screen: the menu level
+pak
+stallclock 60
+press 500 6 START
+sync 1000 gLevelSoundEnabled from 600
+shot 1010
+shot 1100
+shot 1300
+shot 1500
+press 1520 4 A
+shot 1600
+shot 1800

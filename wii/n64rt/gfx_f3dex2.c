@@ -77,6 +77,8 @@ static struct {
     float projection[4][4];
     float mvp[4][4];
     int mvpDirty;
+    unsigned int forced[16]; /* gSPForceMatrix, as it comes in: forcedParts has a bit per quarter */
+    unsigned int forcedParts;
     LoadedVtx verts[MAX_VERTS];
     unsigned int geometryMode;
     unsigned int segments[16];
@@ -3405,6 +3407,25 @@ static void cmd_movemem(unsigned int w0, unsigned int w1) {
             }
             break;
         }
+        case G_MV_MATRIX: {
+            /* gSPForceMatrix: the game's own product of model and projection,
+               used until the next matrix load, while the model matrix loaded
+               before it still turns the lights (Donald Duck: Goin' Quackers
+               scales its characters only in this one). In F3DEX 1.x it
+               comes in quarters. */
+            unsigned int len = (((w0 >> 19) & 0x1F) + 1) * 8, part;
+            if (offset + len > 64) break;
+            memcpy((char *)g.forced + offset, data, len);
+            for (part = offset / 16; part < (offset + len) / 16; part++) g.forcedParts |= 1 << part;
+            if (g.forcedParts == 15) {
+                g.forcedParts = 0;
+                state_changed();
+                mtx_from_n64(g.mvp, g.forced);
+                g.mvpDirty = 0;
+                mvpSerial++;
+            }
+            break;
+        }
         default:
             break;
     }
@@ -3927,7 +3948,12 @@ static int f3dex1_translate(unsigned int *pw0, unsigned int *pw1) {
             }
             if (index == 0x84 || index == 0x82) offset = index == 0x84 ? 0 : 24; /* look-at x, y */
             else if (index >= 0x86 && index <= 0x94) offset = ((index - 0x86) / 2 + 2) * 24; /* lights 0..7 */
-            else return -1; /* texture attributes, forced matrix */
+            else if (index >= 0x98 && index <= 0x9E && !(index & 1)) { /* forced matrix: quarters 9E 98 9A 9C */
+                offset = index == 0x9E ? 0 : (index - 0x96) / 2 * 16;
+                *pw0 = (G_MOVEMEM << 24) | (((len - 1) / 8 & 0x1F) << 19) | ((offset / 8) << 8) | G_MV_MATRIX;
+                return G_MOVEMEM;
+            }
+            else return -1; /* texture attributes */
             *pw0 = (G_MOVEMEM << 24) | (((len - 1) / 8 & 0x1F) << 19) | ((offset / 8) << 8) | G_MV_LIGHT;
             return G_MOVEMEM;
         }

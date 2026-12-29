@@ -26,7 +26,9 @@
 #include "dolboot.h"
 #include "sdmount.h"
 
-#define MAX_GAMES 32
+/* Folders in sd:/n64wii with a program, the test programs' (<game>-test) too:
+   32 was too few with those, and the last games were left out of the list. */
+#define MAX_GAMES 128
 
 typedef struct {
     char id[32];   /* folder name: sd:/n64wii/<id>/boot.dol, ROM sd:/n64wii/<id>/<id>.z64 */

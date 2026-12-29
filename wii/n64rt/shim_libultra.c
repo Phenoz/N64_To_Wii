@@ -660,6 +660,70 @@ void osSpTaskStartGo(OSTask *task) {
     }
 }
 
+#ifdef N64RT_CPU_FRAMES
+/* A picture the game made with the processor alone, straight in its frame
+   buffer (16-bit), with no display task: the VI shows whatever is in that
+   memory, the Wii only what its GPU drew. A game's build calls this wherever
+   its code has finished painting (Donald Duck: Goin' Quackers writes the
+   data cache back there: its notices, menus and loading screen, wii/ddgq). The
+   buffer is drawn as a sheet of textures and shown like any other frame.
+   Pieces of 62x30 pixels with a pixel more on each side, so that smoothing
+   finds the neighbours' (64x32 of 16 bits is all of the texture memory).
+   Two threads may paint at once: the second leaves its turn to the first. */
+extern void n64rt_gfx_vi_size(int w, int h);
+void n64rt_show_memory_frame(void *fb, int w, int h) {
+    enum { PW = 62, PH = 30, MAX = 11 * 16 };
+    static Gfx list[8 + MAX * 8];
+    static volatile int painting, again;
+    Gfx *d;
+    int x, y;
+    unsigned int lock = plat_lock();
+    if (painting) {
+        again = 1;
+        plat_unlock(lock);
+        return;
+    }
+    painting = 1;
+    plat_unlock(lock);
+    do {
+        again = 0;
+        n64rt_gfx_vi_size(w, h);
+        n64rt_gfx_note_framebuffer(fb);
+        d = list;
+        /* (32-bit, so that the textures out of this memory are not taken for
+           the picture being drawn: G_LOADTILE, gfx_f3dex2.c) */
+        gDPSetColorImage(d++, G_IM_FMT_RGBA, G_IM_SIZ_32b, w, fb);
+        gDPSetScissor(d++, G_SC_NON_INTERLACE, 0, 0, w, h);
+        gDPSetOtherMode(d++, G_CYC_1CYCLE | G_TP_NONE | G_TD_CLAMP | G_TL_TILE | G_TT_NONE | G_TF_BILERP | G_TC_FILT | G_CK_NONE,
+                        G_AC_NONE | G_ZS_PIXEL | G_RM_OPA_SURF | G_RM_OPA_SURF2);
+        gDPSetCombineLERP(d++, 0, 0, 0, TEXEL0, 0, 0, 0, 1, 0, 0, 0, TEXEL0, 0, 0, 0, 1);
+        for (y = 0; y < h; y += PH) {
+            for (x = 0; x < w; x += PW) {
+                int x0 = x > 0 ? x - 1 : 0, y0 = y > 0 ? y - 1 : 0;
+                int x1 = x + PW < w ? x + PW : w - 1, y1 = y + PH < h ? y + PH : h - 1; /* the last pixel loaded */
+                int ex = x + PW < w ? x + PW : w, ey = y + PH < h ? y + PH : h;
+                if (d > list + 8 + (MAX - 1) * 8 - 2) break;
+                gDPSetTextureImage(d++, G_IM_FMT_RGBA, G_IM_SIZ_16b, w, fb);
+                gDPSetTile(d++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 16, 0, 0, 0, G_TX_CLAMP, 6, 0, G_TX_CLAMP, 6, 0);
+                gDPLoadTile(d++, 0, x0 << 2, y0 << 2, x1 << 2, y1 << 2);
+                gDPSetTileSize(d++, 0, x0 << 2, y0 << 2, x1 << 2, y1 << 2);
+                gSPTextureRectangle(d++, x << 2, y << 2, ex << 2, ey << 2, 0, x << 5, y << 5, 1 << 10, 1 << 10);
+            }
+        }
+        gSPEndDisplayList(d++);
+        copy_swapped_frame(0);
+        tasksSinceCopy++;
+        n64rt_gfx_set_microcode(N64RT_UCODE_F3DEX2);
+        if (n64rt_fast_forward != 1) n64rt_gfx_run(list);
+        plat_gfx_busy = 0; /* set by copy_swapped_frame(0) */
+        osViSwapBuffer(fb);
+        lock = plat_lock();
+        if (!again) painting = 0;
+        plat_unlock(lock);
+    } while (painting);
+}
+#endif
+
 /* Tasks finish before anything could ask them to yield. */
 void osSpTaskYield(void) {}
 OSYieldResult osSpTaskYielded(OSTask *task) {

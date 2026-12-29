@@ -35,7 +35,11 @@ wii/<game>/shadow.conf names the frame function:
                                 or a pointer to that 16-bit one (a scheduler's
                                 messages: 1, a retrace)
     names=<file> ...            of the decomp, with its names and addresses
-                                (a decomp that builds no ELF)
+                                (a decomp that builds no ELF); or a header that
+                                renames functions (#define os_send_message osSendMesg):
+                                the new name gets the old one's address
+    with=<object> ...           the port's own files among the runtime's (build/rt*)
+                                to link and compare too: C for the original's assembly
     loop=<function> [<called>]  or: a pass of the endless loop in it (of several,
                                 the innermost with a call of the other function)
     poke=<variable> <hex> [n]   change n words of memory first (before each frame)
@@ -187,6 +191,12 @@ class Original:
                         if name not in self.glob:
                             self.glob[name] = int(at, 16)
                             self.byname[name].append(int(at, 16))
+        for n in ' '.join(names).split():
+            path = f"{ROOT}/{gc['decomp'][0]}/{n}"
+            for old, new in re.findall(r'^#\s*define\s+([A-Za-z_]\w*)\s+([A-Za-z_]\w*)\s*(?:/[*/].*)?$', open(path, errors='replace').read(), re.M) if n.endswith('.h') and os.path.exists(path) else ():
+                if old in self.glob and new not in self.glob:
+                    self.glob[new] = self.glob[old]
+                    self.byname[new].append(self.glob[old])
 
     def read_layout(self, j):
         """A list of the sections and symbols the decomp keeps instead of an ELF (Turok 2);
@@ -294,7 +304,7 @@ sys.exit(r.returncode)
 """
 
 
-def build(game, out, jobs, sed):
+def build(game, out, jobs, sed, own=()):
     """The port's own build of the game's C, with the N64's processor as the target: [(object, source)]."""
     cc = f'{out}/cc'
     dk = sh('which', 'powerpc-eabi-gcc').stdout.strip()
@@ -307,7 +317,9 @@ def build(game, out, jobs, sed):
     failed = f'{out}/failed.txt'
     # the Makefiles don't follow headers: a changed one means a new build
     built = os.path.getmtime(f'{out}/make.log') if os.path.exists(f'{out}/make.log') else 0
-    tops = [f"{ROOT}/{conf(f'{ROOT}/wii/{game}/game.conf')['decomp'][0]}/{d}" for d in ('src', 'include')] + [f'{ROOT}/wii/{game}']
+    gc = conf(f'{ROOT}/wii/{game}/game.conf')
+    base = f"{ROOT}/{gc['decomp'][0]}/{(gc['sources'] or [''])[0]}" # sources=: the folder that holds src/ and include/
+    tops = [f'{base}/{d}' for d in ('src', 'include')] + [f'{ROOT}/wii/{game}']
     if changed or any(n.endswith(('.h', 'Makefile', '.py')) and '/build' not in d and os.path.getmtime(f'{d}/{n}') > built
            for t in tops for d, _, files in os.walk(t) for n in files if os.path.exists(f'{d}/{n}')):
         shutil.rmtree(f'{out}/build', ignore_errors=True)
@@ -320,7 +332,7 @@ def build(game, out, jobs, sed):
     for d, _, files in os.walk(f'{out}/build'):
         for n in sorted(files):
             # not the runtime, nor C++ (the Makefile's other compiler)
-            if n.endswith('.o') and '/rt' not in d[len(out):] and open(f'{d}/{n}', 'rb').read(20)[18:] == b'\0\x08':
+            if n.endswith('.o') and ('/rt' not in d[len(out):] or n[:-2] in ' '.join(own).split()) and open(f'{d}/{n}', 'rb').read(20)[18:] == b'\0\x08':
                 objs.append((f'{d}/{n}', f'{os.path.relpath(d, out + "/build")}/{n[:-2]}.c'))
     return sorted(objs, key=lambda o: o[1])
 
@@ -410,7 +422,7 @@ def main():
     org = Original(game, gc, sc['names'])
     out = f'{ROOT}/wii/out/shadow/{game}'
     os.makedirs(out, exist_ok=True)
-    objs = build(game, out, opt['--jobs'], sc['sed'])
+    objs = build(game, out, opt['--jobs'], sc['sed'], sc['with'])
     print(f'{game}: {len(objs)} files compiled for the N64, {len(open(out + "/failed.txt").readlines())} not (wii/out/shadow/{game}/failed.txt)')
     # one link: the original's address for every name it has, so each function
     # calls the original's others and shares its variables

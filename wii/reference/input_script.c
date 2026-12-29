@@ -68,13 +68,13 @@ static uint32_t stepAddr;
    less than once a step (Elmo's Letter Adventure under water: 566 steps to
    440 polls). The port counts at every retrace and ignores the line. */
 static int clockTicks;
-/* "stallclock <n> [from]": from script frame <from> on (loads before it
-   keep their exact timing), once the clock value has not changed for n
+/* "stallclock <n> [from [to]]": from script frame <from> on (loads before it
+   keep their exact timing) and before <to>, once the clock value has not changed for n
    controller polls (the game is paused: Banjo-Kazooie stops gGlobalTimer), the script
    advances one frame per poll (polls come once per retrace), so a script can
    work a pause menu. n must be more than the retraces a step can take. The
    port counts retraces the same way. */
-static unsigned stallPolls, stallFrom, stalled;
+static unsigned stallPolls, stallFrom, stalled, stallTo = ~0u;
 /* "sync <frame> <hex address>": the script's frame becomes <frame> when the
    32-bit word there first turns nonzero (an event, such as a race starting
    after a load the two sides take different times over); if <frame> comes
@@ -186,7 +186,7 @@ static void load_script(void) {
             if (!syncFrame || (syncAddr & 3)) syncAddr = 0;
             continue;
         }
-        if (sscanf(line, "stallclock %u %u", &stallPolls, &stallFrom) >= 1) {
+        if (sscanf(line, "stallclock %u %u %u", &stallPolls, &stallFrom, &stallTo) >= 1) {
             continue;
         }
         if (sscanf(line, "press %u %u %63s", &e->frame, &e->length, btn) == 3) {
@@ -225,6 +225,10 @@ static void load_script(void) {
                 pokeCount++;
             }
             if (sscanf(line, "shot %u", &sf) == 1 && shotCount < MAX_EVENTS) {
+                /* N64RT_SHOT_LATE: the console shows a step's picture this
+                   many steps after computing it; the port's screenshot is
+                   of the step itself. */
+                if (getenv("N64RT_SHOT_LATE")) sf += atoi(getenv("N64RT_SHOT_LATE"));
                 shots[shotCount++] = sf;
                 if (sf > lastFrame) lastFrame = sf;
             }
@@ -376,7 +380,7 @@ EXPORT void CALL GetKeys(int control, BUTTONS *keys) {
             }
             stalled = 0;
             advanced = 1;
-        } else if (stallPolls && !waiting && frame >= stallFrom && ++stalled >= stallPolls) {
+        } else if (stallPolls && !waiting && frame >= stallFrom && frame < stallTo && ++stalled >= stallPolls) {
             /* "stallclock": the clock is stopped (a game paused). */
             prevFrame = frame;
             frame++;

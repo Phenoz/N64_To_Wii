@@ -1,0 +1,5 @@
+# Findings of wii/tools/static_checks.py that were looked at and are fine.
+# Format: <check> <file> <symbol>   # why
+
+# libaudio's decoder settings, which the port does not build (the runtime's synthesizer).
+no-return matching/src/audio_filter/audio_decoder_set.c audio_decoder_set

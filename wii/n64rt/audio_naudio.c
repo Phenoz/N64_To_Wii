@@ -438,36 +438,60 @@ static float reverb_tick(float in) {
    feedback, feed-forward, an output gain and a one-pole low-pass. A long
    bass note comes out several times louder or softer depending on the
    delays, so the plain reverb above does not do for a game whose music
-   leans on its own. No chorus (rate and depth): set up only without it. */
+   leans on its own. A section set up with a chorus rate reads its second tap
+   through the resampler, for good: also at rate 0 (Donald Duck gives every
+   section one at the start and then its real values, n64rt_audio_fx_param),
+   where the resampler still softens what it passes. What it reads is not
+   written back to the line. */
 #define FX_SECTIONS 8
 #define FX_MAXLEN 16384
-#define FX_CHUNK 160 /* libultra's; no two taps of a section are closer */
+#define FX_CHUNK 160 /* libultra's: taps closer than this read what the block before left */
 static struct {
     s32 in, out, fb, ff, gain, fc, fgain, y;
+    /* The chorus (libultra's names): how far the tap swings and how fast, where
+       the swing is, and how many samples it is off its place. */
+    int rs;
+    float rsinc, rsgain, rsval, rsfrac;
+    s32 rsdelta;
+    u32 accu;
+    s16 last[4];
 } fxSec[FX_SECTIONS];
 static int fxCount, fxLen, fxPos;
 static s16 fxLine[FX_MAXLEN];
 
+/* One of a section's eight values, numbered as in the game's table (alFxParamHdl). */
+static void game_fx_set(int i, int what, s32 v) {
+    switch (what) {
+    case 0: fxSec[i].in = v & ~7; break;
+    case 1: fxSec[i].out = v & ~7; break;
+    case 2: fxSec[i].fb = (s16)v; break;
+    case 3: fxSec[i].ff = (s16)v; break;
+    case 4: fxSec[i].gain = (s16)v; break;
+    case 5: fxSec[i].rsinc = (float)v / 1000.0f * 2.0f / synthRate; break;
+    case 6: fxSec[i].rsgain = (float)v / 173123.404906676f * (fxSec[i].out - fxSec[i].in); break;
+    case 7:
+        fxSec[i].fc = (s16)v >> 1; /* _init_lpfilter: Q14 */
+        fxSec[i].fgain = 16384 - fxSec[i].fc;
+        break;
+    }
+}
+
 static void game_fx_init(const s32 *p) {
-    int i, n = p[0], len = p[1];
+    int i, k, n = p[0], len = p[1];
     fxCount = 0;
     if (n < 1 || n > FX_SECTIONS || len > FX_MAXLEN) {
         plat_report("n64rt audio: the game's reverb (%d sections, %d samples) is not one played here: the usual one", n, len);
         return;
     }
+    bzero(fxSec, sizeof(fxSec));
     for (i = 0, p += 2; i < n; i++, p += 8) {
-        if (p[5] != 0 || p[6] != 0 || p[1] - p[0] < FX_CHUNK || p[1] > len) {
+        if (p[1] > len) {
             plat_report("n64rt audio: the game's reverb, section %d is not one played here: the usual one", i);
             return;
         }
-        fxSec[i].in = p[0];
-        fxSec[i].out = p[1];
-        fxSec[i].fb = (s16)p[2];
-        fxSec[i].ff = (s16)p[3];
-        fxSec[i].gain = (s16)p[4];
-        fxSec[i].fc = (s16)p[7] >> 1; /* _init_lpfilter: Q14 */
-        fxSec[i].fgain = 16384 - fxSec[i].fc;
-        fxSec[i].y = 0;
+        for (k = 0; k < 8; k++) game_fx_set(i, k, p[k]);
+        fxSec[i].rs = p[5] != 0;
+        fxSec[i].rsval = 1.0f;
     }
     bzero(fxLine, sizeof(fxLine));
     fxLen = len;
@@ -475,10 +499,17 @@ static void game_fx_init(const s32 *p) {
     fxCount = n;
 }
 
+/* alSynSetFXParam: 2 + 8 * section + value. */
+void n64rt_audio_fx_param(int id, s32 v) {
+    int i = (id - 2) / 8;
+    if (id >= 2 && i < fxCount && ((id - 2) % 8 > 1 || (v >= 0 && v <= fxLen))) game_fx_set(i, (id - 2) % 8, v);
+}
+
 /* n samples of the delay line, `back` samples behind the input. */
 static void fx_get(s16 *b, int back, int n) {
     int i, p = fxPos - back;
     if (p < 0) p += fxLen;
+    if (p >= fxLen) p -= fxLen;
     for (i = 0; i < n; i++) {
         b[i] = fxLine[p];
         if (++p == fxLen) p = 0;
@@ -493,6 +524,43 @@ static void fx_put(const s16 *b, int back, int n) {
     }
 }
 
+/* The second tap of a section with a chorus (_loadOutputBuffer): as many
+   samples as the swing asks for, brought to n by the resampler. Its filter is
+   the N64's at a whole step; between two it goes over to the next one's. */
+static void fx_chorus(int k, s16 *b, int n) {
+    static s16 raw[4 + 2 * FX_CHUNK + 4];
+    s32 len = fxSec[k].out - fxSec[k].in, count, ratio, i, at = 0;
+    float d, want;
+    u32 accu = fxSec[k].accu;
+    fxSec[k].rsval += fxSec[k].rsinc * n;
+    if (fxSec[k].rsval > 2.0f) fxSec[k].rsval -= 4.0f;
+    d = (fxSec[k].rsval < 0 ? -fxSec[k].rsval : fxSec[k].rsval) - 1.0f;
+    d = len ? (float)(s32)(fxSec[k].rsgain * d / len * 32768.0f) / 32768.0f : 0.0f;
+    want = fxSec[k].rsfrac + (1.0f - d) * n;
+    count = (s32)want;
+    if (count > 2 * FX_CHUNK) count = 2 * FX_CHUNK;
+    fxSec[k].rsfrac = want - count;
+    ratio = (s32)((1.0f - d) * 65536.0f);
+    for (i = 0; i < 4; i++) raw[i] = fxSec[k].last[i];
+    fx_get(raw + 4, fxSec[k].out - fxSec[k].rsdelta, count + 4);
+    for (i = 0; i < n; i++) {
+        const s16 *x = raw + at;
+        s32 y = x[0] * 3129 + x[1] * 26285 + x[2] * 3398 - x[3] * 33;
+        if (accu) { /* never at rate 0 */
+            s32 z = x[3] * 3129 + x[2] * 26285 + x[1] * 3398 - x[0] * 33;
+            y += (s32)(((s64)(z - y) * accu) >> 16);
+        }
+        b[i] = clamp16(y >> 15);
+        accu += ratio;
+        at += accu >> 16;
+        accu &= 0xFFFF;
+        if (at > count + 4) at = count + 4;
+    }
+    for (i = 0; i < 4; i++) fxSec[k].last[i] = raw[at + i];
+    fxSec[k].accu = accu;
+    fxSec[k].rsdelta += count - n;
+}
+
 /* wet: the voices' effect sends, (left + right) / 2; replaced by the
    reverb's output, the same for both sides. */
 static void game_fx(s32 *wet, int n) {
@@ -503,8 +571,10 @@ static void game_fx(s32 *wet, int n) {
     for (i = 0; i < n; i++) wet[i] = 0;
     for (k = 0; k < fxCount; k++) {
         s32 ff = fxSec[k].ff, fb = fxSec[k].fb, gain = fxSec[k].gain;
+        if (fxSec[k].rs && !fb && !gain) continue; /* nobody hears it */
         fx_get(a, fxSec[k].in, n);
-        fx_get(b, fxSec[k].out, n);
+        if (fxSec[k].rs) fx_chorus(k, b, n);
+        else fx_get(b, fxSec[k].out, n);
         if (ff)
             for (i = 0; i < n; i++) b[i] = clamp16(b[i] + ((a[i] * ff) >> 15));
         if (fb) {
@@ -516,7 +586,7 @@ static void game_fx(s32 *wet, int n) {
             for (i = 0; i < n; i++) b[i] = y = clamp16((b[i] * fg + y * fc) >> 14);
             fxSec[k].y = y;
         }
-        fx_put(b, fxSec[k].out, n);
+        if (!fxSec[k].rs) fx_put(b, fxSec[k].out, n);
         if (gain)
             for (i = 0; i < n; i++) wet[i] = clamp16(wet[i] + ((b[i] * gain) >> 15));
     }
@@ -535,6 +605,7 @@ static void game_fx(s32 *wet, int n) {
    are fixed point here (gain Q8 of the voice's 0..32767 volume, the effect
    sends Q15 as eqpower), the same products as before up to rounding. */
 static s32 mixL[CHUNK], mixR[CHUNK], mixWet[CHUNK];
+static int mixAt; /* where in them this stretch starts (the game's reverb works in whole blocks) */
 
 static void mix_voice(Voice *v, int n) {
     s32 dryQ = eqpower[v->fxMix];
@@ -542,14 +613,15 @@ static void mix_voice(Voice *v, int n) {
     s32 gl = (s32)(v->curL * 256.0f), gr = (s32)(v->curR * 256.0f);
     s32 il = (s32)(v->incL * 256.0f), ir = (s32)(v->incR * 256.0f);
     int ramping = v->rampLeft > 0;
+    s32 *outL = mixL + mixAt, *outR = mixR + mixAt, *outWet = mixWet + mixAt;
     int i;
     for (i = 0; i < n; i++) {
         s32 smp = v->s0 + (((v->s1 - v->s0) * (s32)(v->frac >> 1)) >> 15);
         s32 l = (smp * (gl >> 8)) >> 15;
         s32 r = (smp * (gr >> 8)) >> 15;
-        mixL[i] += (l * dryQ) >> 15;
-        mixR[i] += (r * dryQ) >> 15;
-        mixWet[i] += ((l + r) * wetQ) >> 16;
+        outL[i] += (l * dryQ) >> 15;
+        outR[i] += (r * dryQ) >> 15;
+        outWet[i] += ((l + r) * wetQ) >> 16;
 
         if (v->rampLeft > 0) {
             if (--v->rampLeft == 0) {
@@ -579,9 +651,11 @@ static void mix_voice(Voice *v, int n) {
     }
 }
 
-static void mix_chunk(s16 *out, int n) {
+/* last: nothing more to mix in this call (a block may end short). */
+static void mix_chunk(s16 *out, int n, int last) {
     int i;
-    for (i = 0; i < n; i++) mixL[i] = mixR[i] = mixWet[i] = 0;
+    for (i = mixAt; i < mixAt + n; i++) mixL[i] = mixR[i] = mixWet[i] = 0;
+    (void)last;
     for (i = 0; i < MAX_VOICES; i++) {
         Voice *v = &voices[i];
         if (v->allocated && v->playing) {
@@ -591,7 +665,12 @@ static void mix_chunk(s16 *out, int n) {
     }
 #ifdef N64RT_GAME_FX
     if (fxCount) {
-        for (i = 0; i < n; i += FX_CHUNK) game_fx(mixWet + i, n - i < FX_CHUNK ? n - i : FX_CHUNK);
+        out -= mixAt * 2;
+        mixAt += n;
+        if (mixAt < FX_CHUNK && !last) return;
+        n = mixAt;
+        mixAt = 0;
+        game_fx(mixWet, n);
         for (i = 0; i < n; i++) {
             out[i * 2] = clamp16(mixL[i] + mixWet[i]);
             out[i * 2 + 1] = clamp16(mixR[i] + mixWet[i]);
@@ -643,7 +722,10 @@ static void render_frames(short *out, int frames) {
             if (p->samplesLeft - curSamples < n) n = p->samplesLeft - curSamples;
         }
         if (n <= 0) n = 1;
-        mix_chunk(out, n);
+#ifdef N64RT_GAME_FX
+        if (fxCount && n > FX_CHUNK - mixAt) n = FX_CHUNK - mixAt;
+#endif
+        mix_chunk(out, n, n == frames);
         out += n * 2;
         frames -= n;
         curSamples += n;

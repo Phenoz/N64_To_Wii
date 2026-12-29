@@ -36,11 +36,17 @@ if not common:
     sys.exit("no frames in common")
 
 W, H = 320, 240
+# game.conf ref_crop=x0,y0,x1,y1: the part of the original's picture the game
+# draws in, where the renderer shows the black margins a TV hides (angrylion).
+crop = [int(v) for v in os.environ.get("N64RT_REF_CROP", "").split(",") if v]
+def ref_open(f):
+    im = Image.open(f).convert("RGB")
+    return (im.crop(crop) if crop else im).resize((W, H), Image.BILINEAR)
 rows = (len(common) + cols - 1) // cols
 sheet = Image.new("RGB", (cols * (2 * W + 8), rows * (H + 4)), (40, 40, 40))
 scores = []
 for i, n in enumerate(common):
-    a = Image.open(ref[n]).convert("RGB").resize((W, H), Image.BILINEAR)
+    a = ref_open(ref[n])
     b = Image.open(port[n]).convert("RGB").resize((W, H), Image.BILINEAR)
     sa = np.asarray(a.resize((80, 60), Image.BOX), dtype=np.float32)
     sb = np.asarray(b.resize((80, 60), Image.BOX), dtype=np.float32)
@@ -68,7 +74,7 @@ else:
     fd = Image.new("RGB", (3 * W + 8, len(rows_) * (H + 4)), (40, 40, 40))
     d = ImageDraw.Draw(fd)
     for r, n in enumerate(rows_):
-        a = Image.open(ref[n]).convert("RGB").resize((W, H), Image.BILINEAR)
+        a = ref_open(ref[n])
         b = Image.open(port[n]).convert("RGB").resize((W, H), Image.BILINEAR)
         diff = np.abs(np.asarray(a, dtype=np.float32) - np.asarray(b, dtype=np.float32)).mean(axis=2)
         heat = Image.fromarray(np.clip(diff * 4, 0, 255).astype(np.uint8)).convert("RGB")

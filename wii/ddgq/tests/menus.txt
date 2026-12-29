@@ -1,0 +1,61 @@
+# covers: the save test "story" made, loaded; the pause menu: SAVE over it, DELETE it (the file on the Controller Pak), OPTIONS: sound and video
+pak from story
+poke 1 80096988 24020001
+poke 1 8009c088 ac204534
+stallclock 60 0 1000
+press 500 6 START
+sync 1000 gLevelSoundEnabled from 600
+press 1040 4 A
+stick 1120 4 0 -70
+press 1150 4 A
+press 1240 4 A
+press 1340 4 A
+press 1480 4 START
+shot 1530
+# SAVE, over the slot in use: "are you sure" stands on NO
+stick 1540 4 0 -70
+press 1560 4 A
+shot 1600
+press 1610 4 A
+shot 1640
+stick 1650 4 -70 0
+shot 1665
+press 1670 4 A
+shot 1740
+# its name (kept): saved
+press 1760 4 A
+shot 1840
+press 1860 4 A
+shot 1910
+# DELETE, two below SAVE: the slot, YES, "deleted"
+stick 1920 4 0 -70
+stick 1940 4 0 -70
+shot 1955
+press 1960 4 A
+shot 2020
+press 2030 4 A
+shot 2055
+stick 2060 4 -70 0
+press 2075 4 A
+shot 2150
+press 2160 4 A
+shot 2220
+# OPTIONS, the last item: SOUND, one level down; VIDEO
+stick 2230 4 0 -70
+stick 2250 4 0 -70
+press 2270 4 A
+shot 2320
+stick 2330 4 0 -70
+press 2350 4 A
+shot 2400
+stick 2410 10 -70 0
+shot 2430
+press 2440 4 B
+shot 2490
+stick 2500 4 0 70
+press 2520 4 A
+shot 2570
+stick 2580 10 70 0
+shot 2600
+press 2610 4 B
+shot 2660

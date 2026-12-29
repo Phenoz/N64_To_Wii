@@ -27,6 +27,7 @@ than the patch are n64toWii's own, under the MIT licence.
 | Rugrats: Scavenger Hunt | [TheGh0stShip/Rugrats-Scavenger-Hunt](https://github.com/TheGh0stShip/Rugrats-Scavenger-Hunt) | none published | shared with the author's permission (2026-12-10) |
 | Sesame Street: Elmo's Letter Adventure | [TheGh0stShip/Sesame-Street-Elmos-Letter-Adventure-N64](https://github.com/TheGh0stShip/Sesame-Street-Elmos-Letter-Adventure-N64) | none published | shared with the author's permission (2026-12-10) |
 | Sesame Street: Elmo's Number Journey | [TheGh0stShip/Sesame-Street-Elmos-Number-Journey-N64](https://github.com/TheGh0stShip/Sesame-Street-Elmos-Number-Journey-N64) | none published | shared with the author's permission (2026-12-10) |
+| Donald Duck: Goin' Quackers | [TK22-26/donald-duck-goin-quackers-decomp](https://github.com/TK22-26/donald-duck-goin-quackers-decomp) | MIT | MIT, notice below |
 
 A Wii program built from a GPL-3.0 decompilation (the BattleTanx games) is
 under GPL-3.0 as a whole. Built programs contain the compiled game and must
@@ -93,6 +94,32 @@ SOFTWARE.
 MIT License
 
 Copyright (c) 2026 HWTR-R contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Donald Duck: Goin' Quackers decompilation (wii/ddgq/decomp-wii.patch)
+
+```
+MIT License
+
+Copyright (c) 2026 TK22-26 and contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -31,3 +31,6 @@ return-type src/input.c Mtx_New
 return-type src/particles.c Mtx_New
 return-type src/scene.c Mtx_New
 return-type src/screen.c Mtx_New
+
+# Not used: the port has the Wii's own sprintf (gen_syms.py).
+stack-varargs src/libultra/libc/sprintf.c sprintf

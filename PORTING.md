@@ -91,6 +91,7 @@ games, `wii/sk2/` for plain libultra.
 - **game.conf**: the settings the tools read, including `tick_addr`, a 32-bit
   value that changes once per game logic step (a frame counter, or the
   `rand()` state). Both sides of a test count frames by it.
+  `sources=<folder>` if the decomp keeps its `src/` and `include/` in one.
 - **package/**: `meta.xml` and an icon. Draw the icon yourself; never use the
   game's art.
 
@@ -237,6 +238,11 @@ leftovers. `wii/<game>/shadow.conf` says which function draws a frame, or
 whose endless loop to run a pass of, and what not to compare;
 shadow_check.py's head explains its lines (also for a decomp with no ELF, for
 code run through the TLB, and for games with 32 float registers of 64 bits).
+Functions that "stop" with a read at address 0 call something it has no
+address for. Give it the header that renames the decomp's libultra
+(`names=`), and link the port's own C for the original's assembly (`with=`),
+which gets it checked too: Donald Duck went from 800 functions compared to
+1,038.
 A few hundred to over a thousand functions a game are reached, and a difference is one of:
 
 - a fault: Diddy Kong Racing's untextured ground was not solid (the C beside
@@ -535,7 +541,11 @@ display list commands.
    pixel for pixel: the combiner's NOISE, dithering, coverage, the VI's
    filters. `wii/tools/get-angrylion.sh` once builds it from source into
    `toolchain/mupen`, with the low-level RSP it needs (sound stays
-   high-level). Hybrid Heaven's demo (2026-12-20, now its `ref_gfx`):
+   high-level). It shows the black margins a TV hides: `ref_crop=x0,y0,x1,y1`
+   cuts them off. `ref_shot_late=<steps>` takes the original's picture that
+   many steps later, where the port's is of the step itself (try 0 to 3 on a
+   recorded demo; Donald Duck: 1, differences from 8.6 to 2.1).
+   Hybrid Heaven's demo (2026-12-20, now its `ref_gfx`):
    about as fast as Glide64mk2 with the interpreter the game already needs;
    median diff 6.6 against 19.8. Glide64mk2
    drew its opening static flat pale cyan; angrylion showed grey-cyan
@@ -546,6 +556,15 @@ display list commands.
    seconds, not `timeout`, which leaves the emulator running). Up to three
    run side by side (`REF_JOBS`), each in a folder of its own, and at full
    speed, so try a new script here before the port runs it.
+
+   **A game that goes by measured time**, one step after another as long as
+   the last took: the two sides never play alike. Give both a fixed step.
+   Donald Duck's engine has one for its playback modes: `poke 1 <address>
+   <instruction>` changes the original's `playback_mode` to answer that mode
+   (one instruction in a delay slot; at frame 1, before the function first
+   ran, as the emulator's recompiler keeps what it has seen), and the port's
+   test build looks for the same poke (`ddgq_test_poked`). The same for its
+   random seed. Then scripted play matches step by step (`tests/tour-*.txt`).
 
    **Inside the original**: `break <pc> <address> <words>` in a script
    logs memory ("BREAK" lines in the reference's log) each time the
@@ -804,6 +823,11 @@ Signs of a port bug, and where they came from before:
 | A game timed in milliseconds runs behind the original at the same frame, a fixed amount after one moment (Hot Wheels' race 0.2 s behind after its countdown); the original's own timer runs about 4% fast against its frames | Two things. The reference's frames are 3.8% longer than the console's (mupen64plus times them in video clock cycles): count the script's frames by the game's time (`sync <frame> <symbol> ms`, step 4), or run the port's clock at the reference's rate (`refclock`, step 4). And a single slow frame on the port: games that cap a frame's time step (Hot Wheels at 100 ms) lose the rest. Find it with `N64RT_PROFILE` and `N64RT_PROFILE_EVERY=20` (`RT_EXTRA`), whose reports include where the main loop waits; Hot Wheels' was the texture cache freeing textures one by one, each waiting for the GPU (fixed 2026-12-19) |
 | A demo's cuts come a growing number of frames later in the port while each picture matches (Hybrid Heaven: its opening static 10 frames longer, the next cut 16 frames later) | The demo runs by real time (`osGetTime` against each cut's time), and the port draws more frames a second than the original: the same moment, a later frame. Not a fault. Check the timeline code reads the clock, compare the pictures around the cut, not at one frame; `sync ... ms` aligns them only where the game keeps its time in a variable |
 | A flat-coloured overlay flickering from dark to bright frame by frame where the original holds a steady shade (Hybrid Heaven's pale flash before its demo) | The colour combiner's NOISE input: per-pixel random on the RDP, so the screen averages out. The runtime gave the whole draw one random grey; an untextured draw now samples a random texture over the screen, moved each draw (`noise_bind`, gfx_gx.c). A textured draw still gets one grey per draw (its texture map is taken). The reference's Glide64mk2 does not draw per-pixel noise either (Hybrid Heaven: flat colour, or nothing), so such frames differ from that reference whatever the port does: compare with `REF_GFX=angrylion` (step 4, "Accurate reference"). The RDP's noise has 8 levels, a quarter of the pixels black and a quarter white once clamped, not an even spread (`noiseLevels`) |
+| A game stops at its first screens in Dolphin, the log clean, the picture black or old (Donald Duck's "no Controller Pak" notice) | The game paints those screens straight into the frame buffer, with no display list, and waits for a button. Build with `N64RT_CPU_FRAMES` and call `n64rt_show_memory_frame` where the game writes its cache back after painting (`wii/ddgq/ddgq_stubs.c`, `ddgq_painted`); leave out the files that write the cache back for the RSP |
+| Characters as giant triangles over the whole picture, the level right (Donald Duck) | `gSPForceMatrix`: the finished matrix is sent by itself, the scale only in there. With F3DEX 1 it is four moves (0x9E, 98, 9A, 9C), which the log counted as "F3DEX1 skipped"; handled since 2026-12-28 |
+| Reads far outside the ROM from an `if (symbol)` the link sets to 0 (Donald Duck's `gProgramCompressed`) | GCC takes a symbol's address for never null and drops the test: `-fno-delete-null-pointer-checks` |
+| A recorded demo plays too fast, the rest of the game at the right speed (Donald Duck) | The demo holds each step's length and replays it without waiting, as the N64 was the slower one. Make each step last its recorded time (`ddgq_wait_step`). Then look for what else counts pictures and not time: `grep` the frame counters |
+| A level's sky or background in another colour than the original's (Donald Duck) | Look at the original with `REF_GFX=angrylion` first: Glide64 draws rectangles without their fog. There the port was right |
 | "Game logic stopped", and the report's "busy threads seen in the last second" lists one thread at a single pc inside a small runtime helper (Hybrid Heaven after the logo, `hh_sqrtf`, 2026-12-19) | The helper stands in for a libc name (`gen_syms.py` WII_NAMES: the game's `sqrtf` is `hh_sqrtf`), and GCC compiled its body into a call to that same name (`(float)sqrt(x)` becomes `sqrtf(x)`): a branch to itself. Disassemble the helper; keep GCC from emitting the name (a `volatile double` between `sqrt` and the cast). The busy-thread list (`n64rt_sample_threads`, sampled each retrace for the last second) tells a thread stuck in one place from one looping through several |
 | "Game logic stopped" (the hang report): one thread "running or waiting elsewhere" in a loop that polls for a result (`while (poll() == -1) {}`), and the thread that would produce it "waiting to receive" from a queue that holds messages (woken, never run). Snowboard Kids 2's `fps60-race-1p` under fast-forward, Wii and Dolphin alike, 2026-12-14 | The runtime maps the N64's thread priorities onto fewer Wii ones (`map_pri`, `shim_libultra.c`): N64 priorities 2 and 3 are both Wii priority 11, and the Wii does not share the CPU between threads of one priority, so the polling thread (2) keeps the CPU the N64 would have given the other (3). Fix in the game: `plat_sleep_us(200)` in the loop under `TARGET_WII` (Snowboard Kids 2's EEPROM, Controller Pak and Rumble Pak waits). Timing decides whether it shows, so look for such loops in every port |
 | "GPU did not finish" on the Wii in bursts a few frames apart, in some games and never in others; or large flat stray triangles on the Wii only (Perfect Dark's opening); Dolphin clean. The report's FIFO base is in MEM2 (0x9...) | Two things, both fixed 2026-12-11 (`gfx_gx.c`, `gx_setup`/`plat_gfx_init`): the FIFO was cleared through the CPU's cache and not flushed, so after each lock-up's reset the cleared lines were written back over new commands; and the FIFO came from the heap, in MEM2 for games whose N64 memory takes MEM1, and only those games locked up. It is now a static array (MEM1) and flushed. The report's "FIFO check" line parses the commands since the last finished frame: "no command at +N" means the stream was damaged in memory. Confirmed on the Wii 2026-12-12: 72 tests over 9 games, no lock-up and no stray triangles |
@@ -819,7 +843,7 @@ Signs of a port bug, and where they came from before:
 | Rectangles or colours with random values (BattleTanx's blue and green screens) | A function that takes the address of one parameter and reads the next ones as an array (`colors = &red; colors[1]`): consecutive stack slots in the MIPS calling convention, registers on the PowerPC. Use the named parameters in the patch |
 | Objects all on one line or at the origin, a level missing (BattleTanx's level objects) | A float passed where the definition takes an integer (or the reverse): MIPS o32 passes a float after an integer argument in an integer register, so the decomp's declarations disagree and still match; the PowerPC passes floats in float registers. Compare each function's declarations across files; convert in a wrapper (`wii/bt2/gen_float_wrappers.py`; it also reads functions that return a pointer to an array, `f32 (*f(...))[4]`, which it once skipped: Tony Hawk's Pro Skater's rotations took garbage angles and objects spun about tilted axes). Give it every source file, C++ ones too, and check it sees definitions written `extern "C"`: it once skipped both, and Tony Hawk's two-player cameras passed their field of view as integers. A decomp that calls functions by their address name (`func_801C4908` for `objTurnToPoint2`) needs `--aliases` with the N64 build's `readelf -s` output: matched by name only, Hybrid Heaven's save point turned the hero toward garbage and the save never came. Until 2026-12-27 the tool did not read old-style (K&R) definitions or names the symbol table marks OBJECT: Hybrid Heaven's test for "is the player near" took its distance as an integer, so nobody could be talked to and no panel or sign answered |
 | A coloured outline round cut-out textures (Elmo's hedges: blue against the sky) that the original has faintly or not at all | Texture-edge modes (`CVG_X_ALPHA`): the N64 mixes the edge with what is behind it by its coverage; the runtime drew it solid. `-DN64RT_EDGE_BLEND` in the game's `RT_DEFS`. Check against `REF_GFX=angrylion`, not Glide64 |
-| Controls feel a step late in a game with 60 steps a second | The runtime samples the controllers at every second retrace (Harvest Moon 64 needs that). `-DN64RT_PADS_EVERY_RETRACE` in the game's `WII_CFLAGS` |
+| Controls feel a step late in a game with 60 steps a second | The runtime samples the controllers at every second retrace (Harvest Moon 64 needs that), and a test's presses and peeks go with them: in a test the walking scenes then differ while everything else agrees (Donald Duck). `-DN64RT_PADS_EVERY_RETRACE` in the game's `WII_CFLAGS` |
 | One flat (2D) element missing, the rest of the screen right (Hybrid Heaven's gauge); in a `N64RT_DL_TRACE` its projection matrix is all zeros and every vertex's `clip` is 0 | The same float-as-integer mistake on a library call: `guOrtho` called by its address name, declared with integers. The wrappers only cover functions with a body in the game's sources. Declare it with floats under `TARGET_WII` (the fields that hold the values too); gen_float_wrappers.py `--aliases` stops on these |
 | A jump to an address that is no code, from a routine pointer in an object just created; the object's settings are PowerPC instructions (Hybrid Heaven's fight demo) | With overlays: the decomp wrote a data address as another overlay's function name plus an offset (`obj049WaitCueCamLine208 + 0xDC`), or called one overlay's function by the name of another's at the same address. Both match on the N64, where only the number counts. Look for relocations against functions with an offset (`readelf -r` on the objects) and use the N64 address (`wii/hh/hh_fix.py`). A log line in the function that creates objects, with the descriptor and the callers, names the place in one run |
 | Seconds of slowdown in the busiest scenes, single frames with 10-20 times the usual commands (`-DN64RT_STATS_EVERY=1` logs each frame), "display lists nested deeper" and "a task completion waits for room in a full queue" in the log (BattleTanx, four players) | The game's buffer for a frame's display list is full and the list runs on into the next buffer, here the list that starts the frame, so the frame is drawn again inside itself. The N64 had the same limit and was too slow to reach it. Give the buffers more room in the port (`#ifdef TARGET_WII`, where the game sets their addresses) |

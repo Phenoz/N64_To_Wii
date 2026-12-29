@@ -1,0 +1,37 @@
+# covers: a new game: language, a save slot and its name (written to the Controller Pak), the story's opening scenes, then walking and jumping in the hub (MapMonde); fixed 50 ms steps and random numbers
+pak
+poke 1 80096988 24020001
+poke 1 8009c088 ac204534
+stallclock 60 0 1000
+press 500 6 START
+sync 1000 gLevelSoundEnabled from 600
+peek 1010 gRandom+0xd0 2
+press 1040 4 A
+press 1140 4 A
+press 1240 4 A
+press 1340 4 A
+press 1500 4 A
+press 1700 4 A
+press 1900 4 A
+shot 1030
+shot 1110
+shot 1190
+shot 1350
+shot 1510
+shot 1670
+shot 1830
+shot 1990
+shot 2070
+shot 2230
+shot 2520
+shot 2740
+shot 2960
+shot 3070
+stick 3080 30 0 70
+shot 3105
+press 3115 3 A
+shot 3122
+stick 3130 40 70 0
+shot 3165
+press 3180 4 START
+shot 3200

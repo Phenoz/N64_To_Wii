@@ -102,6 +102,13 @@ Problems: a photo of the screen and `sd:/n64wii/<game>/n64rt-log.txt`.
 - [ ] The time to buzz in counts real seconds; the host's videos and voice run
       together; two controllers, each player types on their own.
 
+### Donald Duck: Goin' Quackers: 15 minutes
+
+- [ ] The first forest level to its end: smooth, Donald's speed right (not
+      rushed), the music's echo not odd.
+- [ ] Water and the hub's purple curtains wave calmly.
+- [ ] A new game, switched off after a level and loaded again.
+
 ### Wheel of Fortune: 10 minutes
 
 - [ ] The wheel turns smoothly; the bonus round's clock counts 20 real seconds;

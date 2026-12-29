@@ -30,6 +30,7 @@ body:
         - "Rugrats: Scavenger Hunt"
         - "Sesame Street: Elmo's Letter Adventure"
         - "Sesame Street: Elmo's Number Journey"
+        - "Donald Duck: Goin' Quackers"
     validations:
       required: true
   - type: input
