@@ -33,7 +33,7 @@ All of the game's code in C, by the project's own account:
 | Paperboy | harvestwhisperer/paperboy-n64-decomp (Harvest Moon 64's author) | "100% decompiled" | none: ask | F3DEX2 and libmus, SN64's GCC |
 | Hercules: The Legendary Journeys | harvestwhisperer/hercules-n64-decomp (the same) | "100% decompiled" | none: ask | F3DEX/F3DEX2 and libmus |
 | Donald Duck: Goin' Quackers | TK22-26/donald-duck-goin-quackers-decomp | 3,107 of 3,107 (14 KB of assembly) | MIT | F3DEX.NoN 1.23 and libaudio; ported (`wii/ddgq`) |
-| Scooby-Doo! Classic Creep Capers | TK22-26/Caper64 | "100% match", its own PC port | MIT | microcode not named in its README |
+| Scooby-Doo! Classic Creep Capers | TK22-26/Caper64 | 868 functions in C, 63 in assembly, both US versions; its own PC port | MIT | F3DEX2 and libmus on n_audio; ported (`wii/scooby`) |
 | Tetrisphere | jnmartin84/tetrisphere | "100% byte-matching" | none: ask | IDO 5.3; ROM SHA-1 32adaa274ceed246aeee9f53592d642a121f3bdb |
 | Conker's Bad Fur Day | sholdee/conker-decomp | US and EU complete, its own PC port | MIT | IDO 5.3; three times the code of the others (14 MB of C source) |
 | Jet Force Gemini | TK22-26/jet-force-gemini-decomp | all three versions, C and "reviewed" assembly (242 KB of source) | none | built on Ryan-Myers' project, which declines AI-made work: ask both first |

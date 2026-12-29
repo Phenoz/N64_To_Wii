@@ -1,0 +1,39 @@
+# covers: the options: load with nothing saved, volumes, controller, back to the title
+pak
+fullres
+# (a fixed random seed on both sides: README.md)
+poke 1 80068d20 ac2000b0
+stallclock 60 0 300
+press 330 4 A
+press 560 4 START
+press 620 4 START
+press 680 4 START
+sync 1000 gTitleMusicHandle from 500
+press 1040 4 START
+press 1080 4 DD
+press 1100 4 A
+shot 1130
+press 1140 4 A
+shot 1170
+press 1180 4 B
+press 1200 4 DD
+press 1220 4 A
+shot 1210
+shot 1250
+press 1260 20 DR
+press 1290 4 DD
+press 1310 20 DL
+shot 1285
+shot 1335
+press 1345 4 B
+press 1365 4 DD
+shot 1360
+shot 1375
+press 1385 4 A
+shot 1410
+press 1420 4 DR
+shot 1435
+press 1440 4 A
+shot 1455
+press 1465 4 B
+shot 1495

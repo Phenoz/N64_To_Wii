@@ -377,6 +377,7 @@ void n64rt_audio_run(const void *list, unsigned int bytes) {
 static short ring[RING_FRAMES * 2];
 static volatile unsigned int ringHead, ringTail;
 static unsigned int ringFrac;
+#include "ai_fifo.h"
 static short lastOut[2];
 static unsigned int aiRate = 22050;
 
@@ -385,7 +386,12 @@ static unsigned int ring_fill(void) {
 }
 
 u32 osAiGetLength(void) {
-    return ring_fill() * 4;
+    unsigned int taken, left;
+    do { /* (the output's thread can come in between) */
+        taken = aiTaken;
+        left = ai_left(ring_fill(), aiRate);
+    } while (taken != aiTaken);
+    return left * 4;
 }
 /* The AI's FIFO holds two buffers: full while two of the size last queued
    are waiting, DMA busy while anything is (one game's sound code queues
@@ -414,12 +420,26 @@ s32 osAiSetNextBuffer(void *buf, u32 bytes) {
         ring[w * 2] = src[i * 2];
         ring[w * 2 + 1] = src[i * 2 + 1];
     }
+    ai_queue(frames, ring_fill(), aiRate);
     ringHead = (ringHead + frames) & (RING_FRAMES - 1);
     return 0;
 }
 
+/* How often the ring ran dry in the middle of a block since the last call, and
+   for how many samples of the output (gaps in the sound; for the log). As in
+   audio_naudio.c. */
+static unsigned int ringGaps, ringGapSamples;
+unsigned int n64rt_audio_gaps(unsigned int *samples) {
+    unsigned int n = ringGaps;
+    *samples = ringGapSamples;
+    ringGaps = ringGapSamples = 0;
+    return n;
+}
+
 /* Platform audio output: 32 kHz stereo, pulled from the ring. */
 void n64rt_audio_render(short *out, int frames) {
+    int playing = ring_fill() >= 2;
+    aiTaken = plat_time_us();
     unsigned int step = (unsigned int)(((unsigned long long)aiRate << 16) / 32000);
     int i;
     for (i = 0; i < frames; i++) {
@@ -432,6 +452,11 @@ void n64rt_audio_render(short *out, int frames) {
             ringTail = (t + (ringFrac >> 16)) & (RING_FRAMES - 1);
             ringFrac &= 0xFFFF;
         } else {
+            if (playing) {
+                ringGaps++;
+                ringGapSamples += frames - i;
+                playing = 0;
+            }
             lastOut[0] -= lastOut[0] / 16;
             lastOut[1] -= lastOut[1] / 16;
         }

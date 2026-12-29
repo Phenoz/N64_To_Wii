@@ -32,3 +32,5 @@ score up to 37. The original's pictures lag its steps by one or two, the port's
 by none, and a button's release can land one step apart. The movement itself
 is the same: over a walk of 20 steps in `trail` the camera's position (801c98f0)
 agrees to the third decimal at every step.
+Since 2026-12-29 `attract` 1600 (20) is one picture off: every step's camera
+position is still the original's to the last bit.

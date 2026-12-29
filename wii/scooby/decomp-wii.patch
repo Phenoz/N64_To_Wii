@@ -1,0 +1,48 @@
+diff --git a/matching/include/pose.h b/matching/include/pose.h
+index 41f7f7a..c1d1000 100644
+--- a/matching/include/pose.h
++++ b/matching/include/pose.h
+@@ -92,7 +92,11 @@ next_frame:
+                     if (sound) {
+                         sound(actor, cmd->data.words[0]);
+                     } else {
++#ifdef TARGET_WII /* a3 still holds animation_apply_frame's frame number there */
++                        play_sound_effect(actor, cmd->data.words[0], 0, target);
++#else
+                         play_sound_effect(actor, cmd->data.words[0], 0);
++#endif
+                     }
+                 }
+                 ADVANCE(4);
+diff --git a/matching/src/random/set_random_seed.c b/matching/src/random/set_random_seed.c
+index 7ea7669..7234b74 100644
+--- a/matching/src/random/set_random_seed.c
++++ b/matching/src/random/set_random_seed.c
+@@ -2,5 +2,11 @@
+ 
+ void set_random_seed(u32 seed)
+ {
++#ifdef TARGET_WII
++    extern int scooby_test_poked(u32 address, u32 instruction);
++    if (scooby_test_poked(0x80068D20, 0xAC2000B0)) {
++        seed = 0; /* a test's fixed random numbers */
++    }
++#endif
+     gRandomState = seed;
+ }
+diff --git a/matching/src/startup/run_initial_thread.c b/matching/src/startup/run_initial_thread.c
+index cb54a1a..673490d 100644
+--- a/matching/src/startup/run_initial_thread.c
++++ b/matching/src/startup/run_initial_thread.c
+@@ -11,6 +11,11 @@ void run_initial_thread(void *arg)
+         initialize_thread(&gGameThread, 2, run_title_loop, arg, gGameStackTop, 10);
+         start_thread(&gGameThread);
+         set_thread_priority(NULL, 1);
++#ifdef TARGET_WII /* an idle thread that does not run */
++        extern void scooby_idle(void);
++        scooby_idle();
++#else
+         for (;;) {}
++#endif
+     }
+ }

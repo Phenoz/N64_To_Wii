@@ -84,8 +84,9 @@ static unsigned stallPolls, stallFrom, stalled, stallTo = ~0u;
    compared at the same game time (this emulator's frames are 3.8% longer
    than the N64's: it times them in video clock cycles, 48.68 MHz, against
    the CPU counter's 46.875). "from <frame>" at the end: watch only from
-   that script frame on (a word set earlier too). The port does the same. */
-static unsigned syncFrame, synced, syncMs, syncFrom;
+   that script frame on (a word set earlier too). "ge <n>": when it has
+   reached n (a counter). The port does the same. */
+static unsigned syncFrame, synced, syncMs, syncFrom, syncLeast;
 static uint32_t syncAddr;
 static int32_t syncBase;
 static unsigned prevFrame;
@@ -183,6 +184,8 @@ static void load_script(void) {
             syncMs = strcmp(unit, "ms") == 0;
             const char *from = strstr(line, " from ");
             syncFrom = from ? (unsigned)strtoul(from + 6, NULL, 10) : 0;
+            from = strstr(line, " ge ");
+            syncLeast = from ? (unsigned)strtoul(from + 4, NULL, 10) : 1;
             if (!syncFrame || (syncAddr & 3)) syncAddr = 0;
             continue;
         }
@@ -345,7 +348,7 @@ EXPORT void CALL GetKeys(int control, BUTTONS *keys) {
         int32_t now = ram ? *(const int32_t *)(ram + (randAddr & 0x7FFFFC)) : 0;
         int advanced = 0;
         int waiting = syncAddr && !synced && frame + 1 >= syncFrame;
-        if (now != lastRand && syncAddr && !synced && frame >= syncFrom && *(const uint32_t *)(ram + (syncAddr & 0x7FFFFC)) != 0) {
+        if (now != lastRand && syncAddr && !synced && frame >= syncFrom && *(const uint32_t *)(ram + (syncAddr & 0x7FFFFC)) >= syncLeast) {
             lastRand = now;
             synced = 1;
             syncBase = *(const int32_t *)(ram + (syncAddr & 0x7FFFFC));

@@ -1,0 +1,42 @@
+# covers: the inventory with eight things in it (given by a poke): turning through them, picking one
+pak
+fullres
+# (a fixed random seed on both sides: README.md)
+poke 1 80068d20 ac2000b0
+stallclock 60 0 300
+press 330 4 A
+press 560 4 START
+press 620 4 START
+press 680 4 START
+sync 1000 gTitleMusicHandle from 500
+press 1040 4 START
+press 1100 4 A
+press 1170 4 START
+poke 1450 gRoomName+0 4e454b49
+poke 1450 gRoomName+4 30313836
+poke 1450 gRoomName+8 45303000
+poke 1450 gRoomName+12 00000000
+poke 1450 gEntranceName+0 4e454b49
+poke 1450 gEntranceName+4 30313836
+poke 1450 gEntranceName+8 52303000
+poke 1450 gEntranceName+12 00000000
+poke 1450 gExitRoom 1
+pokep 1480 gInventoryFlags 0 01010101
+pokep 1480 gInventoryFlags 4 01010101
+press 1500 4 Z
+shot 1528
+press 1540 4 DR
+shot 1568
+press 1580 4 DR
+shot 1608
+press 1620 4 DL
+shot 1648
+press 1660 4 A
+shot 1688
+shot 1728
+press 1740 4 Z
+shot 1768
+press 1780 4 B
+shot 1808
+shot 1848
+shot 1888

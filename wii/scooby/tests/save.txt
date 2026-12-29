@@ -1,0 +1,45 @@
+# covers: the pause menu: the game saved to the Controller Pak, the slot shown, the game quit to the title
+pak
+fullres
+# (a fixed random seed on both sides: README.md)
+poke 1 80068d20 ac2000b0
+stallclock 60 0 300
+press 330 4 A
+press 560 4 START
+press 620 4 START
+press 680 4 START
+sync 1000 gTitleMusicHandle from 500
+press 1040 4 START
+press 1100 4 A
+press 1170 4 START
+poke 1300 gRoomName+0 4e454b49
+poke 1300 gRoomName+4 30313836
+poke 1300 gRoomName+8 45303000
+poke 1300 gRoomName+12 00000000
+poke 1300 gEntranceName+0 4e454b49
+poke 1300 gEntranceName+4 30313836
+poke 1300 gEntranceName+8 52303000
+poke 1300 gEntranceName+12 00000000
+poke 1300 gExitRoom 1
+shot 1330
+press 1350 4 START
+shot 1378
+press 1390 4 A
+shot 1418
+press 1430 4 A
+shot 1458
+press 1470 4 A
+shot 1498
+press 1510 4 B
+shot 1538
+press 1550 4 DU
+shot 1578
+press 1590 4 A
+shot 1618
+press 1630 4 DU
+shot 1658
+press 1670 4 A
+shot 1698
+shot 1738
+shot 1778
+shot 1818

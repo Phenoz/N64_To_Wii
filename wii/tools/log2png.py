@@ -18,7 +18,8 @@ os.makedirs(out_dir, exist_ok=True)
 
 # 320x240 (every other pixel and line), saved doubled to 640x480; a test
 # with "fullres" dumps the whole frame (640x480 or so), saved as it is. The
-# size is read from the rows and chunks each frame has.
+# size is read from the rows and chunks each frame has. With the 240p setting
+# the whole frame is 640x240: its lines are doubled.
 CHUNK = 32
 frames, size = {}, {}
 pat = re.compile(r"IMG (\d+) (\d+) (\d+) ([0-9a-f]+)")
@@ -65,7 +66,10 @@ def qoi_decode(data, w, h):
     return bytes(out)
 
 
+video240 = False
 for line in open(log_path, errors="replace"):
+    if "n64rt: video 240p" in line:
+        video240 = True
     q = qpat.search(line)
     if q:
         frame = int(q[1])
@@ -82,6 +86,14 @@ for line in open(log_path, errors="replace"):
     w, h = size.get(frame, (0, 0))
     size[frame] = (max(w, (chunk + 1) * CHUNK), max(h, y + 1))
 
+
+def enlarged(img):
+    W, H = img.size
+    if W == 320:
+        return img.resize((W * 2, H * 2), Image.NEAREST)
+    return img.resize((W, H * 2), Image.NEAREST) if video240 and H <= 264 else img
+
+
 for frame, parts in sorted(qoi_parts.items()):
     W, H = qoi_size[frame]
     data, damaged = b"", 0
@@ -95,20 +107,20 @@ for frame, parts in sorted(qoi_parts.items()):
     missing = max(parts) + 1 - len(parts) + damaged
     img = Image.frombytes("RGB", (W, H), qoi_decode(data, W, H))
     path = os.path.join(out_dir, f"frame-{frame:05d}.png")
-    (img.resize((W * 2, H * 2), Image.NEAREST) if W == 320 else img).save(path)
+    enlarged(img).save(path)
     print(f"{path}  ({len(set(img.getdata()))} distinct colours)" + (f", {missing} parts missing or damaged" if missing else ""))
     frames.pop(frame, None)
 
 for frame, parts in sorted(frames.items()):
     W, H = size[frame]
-    W, H = (320, 240) if W <= 320 and H <= 240 else (max(W, 640), max(H, 480))
+    W, H = (320, 240) if W <= 320 and H <= 240 else (max(W, 640), max(H, 240 if video240 else 480))
     buf = bytearray(W * H * 3)
     for y, chunk, data in parts:
         off = (y * W + chunk * CHUNK) * 3
         buf[off:off + len(data)] = data[:max(0, (W - chunk * CHUNK) * 3)]
     path = os.path.join(out_dir, f"frame-{frame:05d}.png")
     img = Image.frombytes("RGB", (W, H), bytes(buf))
-    (img.resize((W * 2, H * 2), Image.NEAREST) if W == 320 else img).save(path)
+    enlarged(img).save(path)
     colours = len(set(img.getdata()))
     print(f"{path}  ({colours} distinct colours)")
 if not frames and not qoi_parts:

@@ -737,9 +737,11 @@ static unsigned int testStallRetraces, testStallFrom, testStallTo = ~0u;
    compared at the same game time (the reference emulator's frames are 3.8%
    longer than the N64's). "from <frame>" at the end: watch only from that
    script frame on (the word was already set earlier: Turok 2's cinema
-   flag, set by the boot's cinematics too). As in
+   flag, set by the boot's cinematics too). "ge <n>": when the word has
+   reached n, for a counter (Scooby-Doo's steps in a room: the N64 begins a
+   room by catching up on the retraces of its load). As in
    wii/reference/input_script.c. */
-static unsigned int testSyncFrame, testSyncAddr, testSynced, testSyncMs, testSyncFrom;
+static unsigned int testSyncFrame, testSyncAddr, testSynced, testSyncMs, testSyncFrom, testSyncLeast;
 static int testSyncBase;
 /* "pokeif": see the list of commands above; as in wii/reference/input_script.c. */
 #define POKEIF_MAX 8
@@ -894,6 +896,8 @@ static void test_load(void) {
             testSyncMs = strcmp(unit, "ms") == 0;
             const char *from = strstr(line, " from ");
             testSyncFrom = from ? (unsigned int)strtoul(from + 6, NULL, 10) : 0;
+            from = strstr(line, " ge ");
+            testSyncLeast = from ? (unsigned int)strtoul(from + 4, NULL, 10) : 1;
             if (testSyncAddr < 0x80000000u || testSyncAddr >= 0x81800000u || (testSyncAddr & 3) || !testSyncFrame)
                 testSyncAddr = 0;
             continue;
@@ -1056,7 +1060,7 @@ static void test_count_step(void) {
     if (n64rt_rand_state != lastRand) {
         lastRand = n64rt_rand_state;
         if (testSyncAddr && !testSynced) {
-            if (testFrame >= testSyncFrom && *(volatile unsigned int *)testSyncAddr != 0) {
+            if (testFrame >= testSyncFrom && *(volatile unsigned int *)testSyncAddr >= testSyncLeast) {
                 testSynced = 1;
                 testSyncBase = *(volatile int *)testSyncAddr;
                 plat_log("n64rt test: sync at frame %u, now %u", testFrame, testSyncFrame);
@@ -2039,6 +2043,13 @@ static void *audio_thread(void *arg) {
         if (++blocks % 250 == 0) { /* every 4 seconds */
             plat_log("n64rt audio: block %u, peak %d, %d voices", blocks, peak,
                      n64rt_audio_active_voices());
+#ifdef N64RT_SCREENSHOTS
+            /* (Not every sound library's part of the runtime counts them.) */
+            extern unsigned int n64rt_audio_gaps(unsigned int *samples) __attribute__((weak));
+            unsigned int dry = 0, gaps = n64rt_audio_gaps ? n64rt_audio_gaps(&dry) : 0;
+            if (gaps != 0 && peak > 0)
+                plat_log("n64rt audio: %u gaps in the last 250 blocks, %u of %u samples", gaps, dry, 250u * AUDIO_FRAMES);
+#endif
             peak = 0;
         }
     }

@@ -11,6 +11,10 @@
 #include <ultra64.h>
 
 #include "gfx.h"
+
+#ifndef N64RT_EDGE_REF
+#define N64RT_EDGE_REF 128 /* the alpha cut-out textures are drawn from */
+#endif
 #include "plat.h"
 
 extern void *memcpy(void *, const void *, unsigned int);
@@ -1971,9 +1975,11 @@ static void update_draw_state(void) {
             if (d->alpha_ref == 0 && (oml & CVG_X_ALPHA)) d->alpha_ref = d->blend ? 8 : 128;
         }
     } else if (oml & CVG_X_ALPHA) {
-        /* Texture-edge modes: coverage comes from alpha. */
+        /* Texture-edge modes: coverage comes from alpha. The RDP draws from
+           an eighth on (32) and its video output then blurs what has little
+           coverage; half is the edge that leaves (N64RT_EDGE_REF: another). */
         d->alpha_test = 1;
-        d->alpha_ref = d->blend ? 8 : 128;
+        d->alpha_ref = d->blend ? 8 : N64RT_EDGE_REF;
     } else if (d->blend && !d->z_write) {
         d->alpha_test = 1;
         d->alpha_ref = 1;

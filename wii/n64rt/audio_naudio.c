@@ -445,7 +445,13 @@ static float reverb_tick(float in) {
    written back to the line. */
 #define FX_SECTIONS 8
 #define FX_MAXLEN 16384
-#define FX_CHUNK 160 /* libultra's: taps closer than this read what the block before left */
+/* libultra's block: taps closer than this read what the block before left.
+   n_audio's is 184 (N64RT_FX_CHUNK). */
+#ifdef N64RT_FX_CHUNK
+#define FX_CHUNK N64RT_FX_CHUNK
+#else
+#define FX_CHUNK 160
+#endif
 static struct {
     s32 in, out, fb, ff, gain, fc, fgain, y;
     /* The chorus (libultra's names): how far the tap swings and how fast, where
@@ -498,6 +504,9 @@ static void game_fx_init(const s32 *p) {
     fxPos = 0;
     fxCount = n;
 }
+
+/* Another of the game's reverbs, given whole (libmus's MusSetFxType). */
+void n64rt_audio_fx_load(const s32 *p) { game_fx_init(p); }
 
 /* alSynSetFXParam: 2 + 8 * section + value. */
 void n64rt_audio_fx_param(int id, s32 v) {
@@ -763,8 +772,9 @@ void nuAuStlMgrInit(void *heap_ptr, u32 size, ALSynConfig *synConfig) {
  * one-command list so the game still schedules its (empty) task and queues
  * the buffer. Queued buffers go into a ring that the platform's audio output
  * drains, resampled from the game's rate to the Wii's 32 kHz. osAiGetLength()
- * reports how much is waiting, which is what paces the game's audio thread.
+ * paces the game's audio thread and answers as the N64 would (ai_fifo.h).
  */
+#include "ai_fifo.h"
 #define RING_FRAMES 8192 /* power of two */
 static short ring[RING_FRAMES * 2];
 static volatile unsigned int ringHead, ringTail; /* in frames; head = next write */
@@ -786,7 +796,14 @@ Acmd *alAudioFrame(Acmd *cmdList, s32 *cmdLen, s16 *outBuf, s32 outLen) {
     return cmdList + 1;
 }
 
-u32 osAiGetLength(void) { return ring_fill() * 4; }
+u32 osAiGetLength(void) {
+    unsigned int taken, left;
+    do { /* (the output's thread can come in between) */
+        taken = aiTaken;
+        left = ai_left(ring_fill(), synthRate);
+    } while (taken != aiTaken);
+    return left * 4;
+}
 #ifdef N64RT_AI_FIFO_STATUS
 /* "FIFO full" once two of the game's buffers are waiting, as the N64's
    audio interface holds two: for games that make audio frames until it is
@@ -822,12 +839,25 @@ s32 osAiSetNextBuffer(void *buf, u32 bytes) {
         ring[w * 2] = src[i * 2];
         ring[w * 2 + 1] = src[i * 2 + 1];
     }
+    ai_queue(frames, ring_fill(), synthRate);
     ringHead = (ringHead + frames) & (RING_FRAMES - 1);
     return 0;
 }
 
+/* How often the ring ran dry in the middle of a block since the last call, and
+   for how many samples of the output (gaps in the sound; for the log). */
+static unsigned int ringGaps, ringGapSamples;
+unsigned int n64rt_audio_gaps(unsigned int *samples) {
+    unsigned int n = ringGaps;
+    *samples = ringGapSamples;
+    ringGaps = ringGapSamples = 0;
+    return n;
+}
+
 /* Platform audio output: 32 kHz stereo, pulled from the ring. */
 void n64rt_audio_render(short *out, int frames) {
+    int playing = ring_fill() >= 2;
+    aiTaken = plat_time_us();
     unsigned int step = (unsigned int)(((unsigned long long)synthRate << 16) / 32000);
     int i;
 #ifdef N64RT_AI_FIFO_STATUS
@@ -844,6 +874,11 @@ void n64rt_audio_render(short *out, int frames) {
             ringFrac &= 0xFFFF;
         } else {
             /* Underrun: fade the held sample out instead of clicking. */
+            if (playing) {
+                ringGaps++;
+                ringGapSamples += frames - i;
+                playing = 0;
+            }
             lastOut[0] -= lastOut[0] / 16;
             lastOut[1] -= lastOut[1] / 16;
         }

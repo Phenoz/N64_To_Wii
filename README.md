@@ -38,6 +38,7 @@ More games are in progress and will be added once their decompilations' authors 
 | Sesame Street: Elmo's Letter Adventure | **Runs its tests on a Wii** | [TheGh0stShip/Sesame-Street-Elmos-Letter-Adventure-N64](https://github.com/TheGh0stShip/Sesame-Street-Elmos-Letter-Adventure-N64) |
 | Sesame Street: Elmo's Number Journey | **Runs its tests on a Wii** | [TheGh0stShip/Sesame-Street-Elmos-Number-Journey-N64](https://github.com/TheGh0stShip/Sesame-Street-Elmos-Number-Journey-N64) |
 | Donald Duck: Goin' Quackers | **Runs its tests on a Wii** | [TK22-26/donald-duck-goin-quackers-decomp](https://github.com/TK22-26/donald-duck-goin-quackers-decomp) |
+| Scooby-Doo! Classic Creep Capers | **Runs its tests on a Wii** | [TK22-26/Caper64](https://github.com/TK22-26/Caper64) |
 
 - **Works well**: played through its modes on a real Wii without known
   problems. The port is finished and built with a frozen copy of the runtime.
@@ -127,6 +128,11 @@ as of December 2026.
   demos, the menus, a new game with its save on the Controller Pak, the story's
   opening and the start of every level match the original, in Dolphin and on a
   Wii. No level has been played to its end yet.
+- **Scooby-Doo! Classic Creep Capers** ([notes](wii/scooby/NOTES.md)): the
+  recorded demos, the menus, saving and loading, a new game, every room of the
+  four episodes, two chases and the kitchen game match the original, in Dolphin
+  and on a Wii. No episode has been played to its end yet. Only the cartridge's
+  version 1.1 ("Rev 1").
 
 Only the US versions are supported. Each port exists because a
 decompilation project did the hard part: please credit and support them, and
@@ -162,6 +168,7 @@ To build a game you supply your own dump of the cartridge as a big-endian
 | Sesame Street: Elmo's Letter Adventure (USA) | `97777ca06f4e8aff8f1e95033cc8d3833be40f76` |
 | Sesame Street: Elmo's Number Journey (USA) | `7195ea96d9fe5de065af61f70d55c92c8ee905e6` |
 | Donald Duck: Goin' Quackers (USA) | `f992a60c6e28ba818900e008faab01739715ae74` or `e31a7567d408c890065029ba537f830765b17d94` |
+| Scooby-Doo! Classic Creep Capers (USA, Rev 1) | `44dc4f2a148e56fe8088805cb5a860dbc3a638e2` |
 
 </details>
 
@@ -237,7 +244,7 @@ make -C wii/launcher package
 
 The game folders are `hm64`, `sk1`, `sk2`, `pw64`, `dkr`, `pd`, `bk`, `bt1`,
 `bt2`, `gga`, `thps`, `turok2`, `hh`, `hwtr`, `jeopardy`, `wof`, `rugrats`,
-`elmola`, `elmonj` and `ddgq`.
+`elmola`, `elmonj`, `ddgq` and `scooby`.
 
 ## Installing on a Wii
 

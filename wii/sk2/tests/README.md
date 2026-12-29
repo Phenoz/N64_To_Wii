@@ -74,3 +74,8 @@ under `TARGET_WII`):
   Wii the flags were whatever that place on the stack held.
 - `startSongWithSingleFxBank` (player.c) starts a song without its marker;
   the register still held the song's address in both builds.
+
+All 42 tests were run again on 2026-12-29 with the runtime that answers
+`osAiGetLength` as the N64 does (`wii/n64rt/ai_fifo.h`): the scores are the
+earlier ones or a little better. 1.39% of the sound missing in `race-1p` before, none now; its match
+with the original from 0.58 to 0.83.

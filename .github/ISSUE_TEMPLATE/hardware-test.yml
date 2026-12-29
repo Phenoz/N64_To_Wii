@@ -31,6 +31,7 @@ body:
         - "Sesame Street: Elmo's Letter Adventure"
         - "Sesame Street: Elmo's Number Journey"
         - "Donald Duck: Goin' Quackers"
+        - "Scooby-Doo! Classic Creep Capers"
     validations:
       required: true
   - type: input

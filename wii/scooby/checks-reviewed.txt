@@ -1,0 +1,8 @@
+# static_checks.py findings looked at and found harmless (see the tool's help).
+# gMusicTracks is a pointer: element 4 of what it points at, not of itself.
+two-names matching/src/music/music_initialize.c music_initialize:gFirstVoiceTrack/gMusicTracks
+# Not built for the Wii (Makefile): the runtime's synthesizer, scooby_stubs.c.
+no-return matching/src/synthesizer/configure_sample_decoder.c configure_sample_decoder
+stack-varargs matching/src/library/format_to_string.c format_to_string
+# The original passes three; the port passes the fourth's leftover value (decomp-wii.patch).
+arg-count matching/include/pose.h play_sound_effect

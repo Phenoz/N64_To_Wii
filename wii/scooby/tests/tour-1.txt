@@ -1,0 +1,201 @@
+# covers: every room of the first episode (museum), 11 rooms: entered by its name (gRoomName, gEntranceName, gExitRoom), a dialogue closed, a short walk
+pak
+fullres
+# (a fixed random seed on both sides: README.md)
+poke 1 80068d20 ac2000b0
+stallclock 60 0 300
+press 330 4 A
+press 560 4 START
+press 620 4 START
+press 680 4 START
+sync 1000 gTitleMusicHandle from 500
+press 1040 4 START
+press 1100 4 A
+press 1170 4 START
+# NEKB0179E00
+poke 1300 gRoomName+0 4e454b42
+poke 1300 gRoomName+4 30313739
+poke 1300 gRoomName+8 45303000
+poke 1300 gRoomName+12 00000000
+poke 1300 gEntranceName+0 4e454b42
+poke 1300 gEntranceName+4 30313739
+poke 1300 gEntranceName+8 52303000
+poke 1300 gEntranceName+12 00000000
+poke 1300 gExitRoom 1
+shot 1330
+press 1334 4 A
+press 1344 4 A
+stick 1350 20 0 80
+shot 1360
+stick 1372 14 70 0
+shot 1384
+# NEKC0180E00
+poke 1390 gRoomName+0 4e454b43
+poke 1390 gRoomName+4 30313830
+poke 1390 gRoomName+8 45303000
+poke 1390 gRoomName+12 00000000
+poke 1390 gEntranceName+0 4e454b43
+poke 1390 gEntranceName+4 30313830
+poke 1390 gEntranceName+8 52303000
+poke 1390 gEntranceName+12 00000000
+poke 1390 gExitRoom 1
+shot 1420
+press 1424 4 A
+press 1434 4 A
+stick 1440 20 0 80
+shot 1450
+stick 1462 14 70 0
+shot 1474
+# NEKI0186E00
+poke 1480 gRoomName+0 4e454b49
+poke 1480 gRoomName+4 30313836
+poke 1480 gRoomName+8 45303000
+poke 1480 gRoomName+12 00000000
+poke 1480 gEntranceName+0 4e454b49
+poke 1480 gEntranceName+4 30313836
+poke 1480 gEntranceName+8 52303000
+poke 1480 gEntranceName+12 00000000
+poke 1480 gExitRoom 1
+shot 1510
+press 1514 4 A
+press 1524 4 A
+stick 1530 20 0 80
+shot 1540
+stick 1552 14 70 0
+shot 1564
+# NEKJ0187E00
+poke 1570 gRoomName+0 4e454b4a
+poke 1570 gRoomName+4 30313837
+poke 1570 gRoomName+8 45303000
+poke 1570 gRoomName+12 00000000
+poke 1570 gEntranceName+0 4e454b4a
+poke 1570 gEntranceName+4 30313837
+poke 1570 gEntranceName+8 52303000
+poke 1570 gEntranceName+12 00000000
+poke 1570 gExitRoom 1
+shot 1600
+press 1604 4 A
+press 1614 4 A
+stick 1620 20 0 80
+shot 1630
+stick 1642 14 70 0
+shot 1654
+# NEKF0183E00
+poke 1660 gRoomName+0 4e454b46
+poke 1660 gRoomName+4 30313833
+poke 1660 gRoomName+8 45303000
+poke 1660 gRoomName+12 00000000
+poke 1660 gEntranceName+0 4e454b46
+poke 1660 gEntranceName+4 30313833
+poke 1660 gEntranceName+8 52303000
+poke 1660 gEntranceName+12 00000000
+poke 1660 gExitRoom 1
+shot 1690
+press 1694 4 A
+press 1704 4 A
+stick 1710 20 0 80
+shot 1720
+stick 1732 14 70 0
+shot 1744
+# NEKL0189E00
+poke 1750 gRoomName+0 4e454b4c
+poke 1750 gRoomName+4 30313839
+poke 1750 gRoomName+8 45303000
+poke 1750 gRoomName+12 00000000
+poke 1750 gEntranceName+0 4e454b4c
+poke 1750 gEntranceName+4 30313839
+poke 1750 gEntranceName+8 52303000
+poke 1750 gEntranceName+12 00000000
+poke 1750 gExitRoom 1
+shot 1780
+press 1784 4 A
+press 1794 4 A
+stick 1800 20 0 80
+shot 1810
+stick 1822 14 70 0
+shot 1834
+# NEKK0188E00
+poke 1840 gRoomName+0 4e454b4b
+poke 1840 gRoomName+4 30313838
+poke 1840 gRoomName+8 45303000
+poke 1840 gRoomName+12 00000000
+poke 1840 gEntranceName+0 4e454b4b
+poke 1840 gEntranceName+4 30313838
+poke 1840 gEntranceName+8 52303000
+poke 1840 gEntranceName+12 00000000
+poke 1840 gExitRoom 1
+shot 1870
+press 1874 4 A
+press 1884 4 A
+stick 1890 20 0 80
+shot 1900
+stick 1912 14 70 0
+shot 1924
+# NEKG0184E00
+poke 1930 gRoomName+0 4e454b47
+poke 1930 gRoomName+4 30313834
+poke 1930 gRoomName+8 45303000
+poke 1930 gRoomName+12 00000000
+poke 1930 gEntranceName+0 4e454b47
+poke 1930 gEntranceName+4 30313834
+poke 1930 gEntranceName+8 52303000
+poke 1930 gEntranceName+12 00000000
+poke 1930 gExitRoom 1
+shot 1960
+press 1964 4 A
+press 1974 4 A
+stick 1980 20 0 80
+shot 1990
+stick 2002 14 70 0
+shot 2014
+# NEKH0185E00
+poke 2020 gRoomName+0 4e454b48
+poke 2020 gRoomName+4 30313835
+poke 2020 gRoomName+8 45303000
+poke 2020 gRoomName+12 00000000
+poke 2020 gEntranceName+0 4e454b48
+poke 2020 gEntranceName+4 30313835
+poke 2020 gEntranceName+8 52303000
+poke 2020 gEntranceName+12 00000000
+poke 2020 gExitRoom 1
+shot 2050
+press 2054 4 A
+press 2064 4 A
+stick 2070 20 0 80
+shot 2080
+stick 2092 14 70 0
+shot 2104
+# NEKH0191E00
+poke 2110 gRoomName+0 4e454b48
+poke 2110 gRoomName+4 30313931
+poke 2110 gRoomName+8 45303000
+poke 2110 gRoomName+12 00000000
+poke 2110 gEntranceName+0 4e454b48
+poke 2110 gEntranceName+4 30313931
+poke 2110 gEntranceName+8 52303000
+poke 2110 gEntranceName+12 00000000
+poke 2110 gExitRoom 1
+shot 2140
+press 2144 4 A
+press 2154 4 A
+stick 2160 20 0 80
+shot 2170
+stick 2182 14 70 0
+shot 2194
+# NEKM0190E00
+poke 2200 gRoomName+0 4e454b4d
+poke 2200 gRoomName+4 30313930
+poke 2200 gRoomName+8 45303000
+poke 2200 gRoomName+12 00000000
+poke 2200 gEntranceName+0 4e454b4d
+poke 2200 gEntranceName+4 30313930
+poke 2200 gEntranceName+8 52303000
+poke 2200 gEntranceName+12 00000000
+poke 2200 gExitRoom 1
+shot 2230
+press 2234 4 A
+press 2244 4 A
+stick 2250 20 0 80
+shot 2260
+stick 2272 14 70 0
+shot 2284

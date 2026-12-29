@@ -15,6 +15,9 @@ runtime prints by itself:
       its "shown N" counts the different pictures that reached the TV: with
       in-between pictures (fps=60) twice or three times the game's own
   "n64rt audio: block B, peak P, V voices"     the loudest sample lately
+  "n64rt audio: N gaps in the last 250 blocks"  times the game's sound ran
+      out, in 4 seconds (logs since 2026-12-29; no line: none). Writing a
+      screenshot makes some (5 to 10), so only the 4 seconds without one count.
   "GPU did not finish"                         a GPU lock-up
 
 over the stretch where the test takes screenshots (from the first to the last
@@ -31,7 +34,8 @@ A test is marked SLOW when its frame rate on the Wii is under 90% of
 Dolphin's (Dolphin runs at full speed, so its rate is the game's own), DIPS
 when only its slowest tenth is (under 90% of Dolphin's slowest tenth),
 QUIET when the Wii's sound peaks at under a third of Dolphin's (or is
-silent where Dolphin's is not), DROPS when in-between pictures are on and
+silent where Dolphin's is not), GAPS when its sound ran out 4 times or more
+in any 4 seconds without a screenshot, DROPS when in-between pictures are on and
 fewer reached the TV than in Dolphin (the median or the slowest tenth under
 90%), and LOCKUP when the GPU stopped. Without a
 Dolphin run, only the Wii's numbers are shown.
@@ -48,6 +52,7 @@ RE_RETRACE = re.compile(r"n64rt: retrace (\d+)\b.*?\bswaps (\d+)")
 RE_SHOWN = re.compile(r"n64rt: retrace \d+\b.*\bshown (\d+)")
 RE_REPEATED = re.compile(r"n64rt: retrace \d+\b.*\brepeated (\d+)")
 RE_AUDIO = re.compile(r"n64rt audio: block \d+, peak (\d+)")
+RE_GAPS = re.compile(r"n64rt audio: (\d+) gaps in the last")
 RE_IMGEND = re.compile(r"\bIMGEND (\d+)\s*$")
 
 
@@ -58,7 +63,7 @@ def strip(line):
 
 
 def measure(path):
-    """(fps, peak, lockups, seconds measured, slowest fps, shown, slowest shown, fps=60 on)
+    """(fps, peak, lockups, seconds measured, slowest fps, shown, slowest shown, fps=60 on, gaps)
     for one run's log, or None."""
     try:
         lines = [strip(l.rstrip("\n")) for l in open(path, errors="replace")]
@@ -69,14 +74,15 @@ def measure(path):
         return None
     first, last = min(shots), max(shots)
     lockups = sum("GPU did not finish" in l for l in lines)
-    rates, dumpRates, peaks, shown = [], [], [], []
+    rates, dumpRates, peaks, shown, gaps = [], [], [], [], []
     interp = any("setting fps=60" in l for l in lines)
     prev = None          # (retrace, swaps, shown) of the last counter line
     dumped = False       # a screenshot written since that line
+    quiet = False        # none written since the last sound line
     started = False      # the first screenshot is done
     for l in lines:
         if l.startswith("IMG"):
-            dumped = True
+            dumped, quiet = True, False
             m = RE_IMGEND.search(l)
             if m:
                 f = int(m.group(1))
@@ -102,12 +108,18 @@ def measure(path):
         m = RE_AUDIO.search(l)
         if m and started:
             peaks.append(int(m.group(1)))
+            gaps.append(0 if quiet else None)  # (None: with a screenshot)
+            quiet = True
+        m = RE_GAPS.search(l)
+        if m and gaps and gaps[-1] is not None:
+            gaps[-1] = int(m.group(1))
     peak = max(peaks) if peaks else None
+    gap = max((g for g in gaps if g is not None), default=None)
     if not rates:
         # A screenshot in every second: timed across them, shown but not judged.
-        return (statistics.median(dumpRates) if dumpRates else None, peak, lockups, 0, None, None, None, interp)
+        return (statistics.median(dumpRates) if dumpRates else None, peak, lockups, 0, None, None, None, interp, gap)
     return (statistics.median(rates), peak, lockups, len(rates), sorted(rates)[len(rates) // 10],
-            statistics.median(shown) if shown else None, sorted(shown)[len(shown) // 10] if shown else None, interp)
+            statistics.median(shown) if shown else None, sorted(shown)[len(shown) // 10] if shown else None, interp, gap)
 
 
 def dolphin_log(game, test):
@@ -142,7 +154,7 @@ def main(argv):
             if w is None:
                 rows.append((game, t, "-", "-", "-", "-", "-", "-", "-", "-", "no screenshots in the Wii log"))
                 continue
-            wf, wp, wl, wn, wlow, ws, wslow, interp = w
+            wf, wp, wl, wn, wlow, ws, wslow, interp, wgap = w
             ds, dslow = (d[5], d[6]) if d else (None, None)
             df, dpk = (d[0], d[1]) if d else (None, None)
             speed = 100.0 * wf / df if wf and df else None
@@ -152,6 +164,8 @@ def main(argv):
                 flags.append("DIPS")
             if dpk and (wp is None or wp < dpk / 3):
                 flags.append("QUIET")
+            if wgap is not None and wgap >= 4:
+                flags.append("GAPS x%d" % wgap)
             if interp and ws is not None and ds and (ws < 0.9 * ds or wslow < 0.9 * dslow):
                 flags.append("DROPS")
             if wl:

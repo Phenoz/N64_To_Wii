@@ -60,3 +60,7 @@ $(shell mkdir -p $(BUILD) && [ "$$(cat $(RT_STAMP) 2>/dev/null)" = "$(RT_STAMP_T
 # everything too (a fix in a header once reached only half the files).
 $(shell [ -z "$$(find $(DECOMP)/include $(DECOMP)/src -name '*.h' -newer $(RT_STAMP) -print -quit 2>/dev/null; \
   find . -maxdepth 1 -name '*.h' -newer $(RT_STAMP) -print -quit)" ] || touch $(RT_STAMP))
+
+# The Makefiles don't name the header the two sound libraries include.
+$(shell for o in $(BUILD)/rt*/audio_naudio.o $(BUILD)/rt*/audio_abi.o; do \
+  if [ -f "$$o" ] && [ $(RT)/ai_fifo.h -nt "$$o" ]; then rm -f "$$o"; fi; done)

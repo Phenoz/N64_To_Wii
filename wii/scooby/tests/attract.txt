@@ -1,0 +1,49 @@
+# covers: boot with a new Controller Pak, its save note made, the publishers' cards, the title, then all five recorded demos
+pak
+fullres
+# (a fixed random seed on both sides: README.md)
+poke 1 80068d20 ac2000b0
+# Until the save note's question, one script frame per retrace, after the
+# first 60 (the two sides load at different speeds).
+stallclock 60 0 300
+press 330 4 A
+sync 1700 gDemoActive from 1000
+shot 310
+shot 360
+shot 450
+shot 530
+shot 620
+shot 700
+shot 790
+shot 880
+shot 960
+shot 1050
+shot 1160
+shot 1300
+shot 1440
+shot 1710
+shot 1750
+shot 1790
+shot 1830
+shot 1870
+shot 1950
+shot 2360
+shot 2400
+shot 2440
+shot 2480
+shot 2520
+shot 2560
+shot 2600
+shot 2640
+shot 3000
+shot 3210
+shot 3280
+shot 3400
+shot 3770
+shot 3840
+shot 3910
+shot 4100
+shot 4400
+shot 4470
+shot 4540
+shot 4700

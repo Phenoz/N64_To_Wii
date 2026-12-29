@@ -90,3 +90,8 @@ frame or so apart, so the script's fixed presses steer the rider elsewhere
 (the scores of 2026-12-24, 9.4 / 28.1 to 12.0 / 49.0, came with the shift
 masks; the same build without them and with 8 no-ops in the unpacking loop
 moved as much). Judge it by the menus and the start, not by the race's score.
+
+All 29 tests were run again on 2026-12-29 with the runtime that answers
+`osAiGetLength` as the N64 does (`wii/n64rt/ai_fifo.h`): the scores are the
+earlier ones or a little better. 0.22% of the sound missing in `race-1p` before, none now; its match
+with the original from 0.34 to 0.88.

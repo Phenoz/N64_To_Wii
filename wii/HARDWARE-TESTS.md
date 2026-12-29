@@ -109,6 +109,13 @@ Problems: a photo of the screen and `sd:/n64wii/<game>/n64rt-log.txt`.
 - [ ] Water and the hub's purple curtains wave calmly.
 - [ ] A new game, switched off after a level and loaded again.
 
+### Scooby-Doo! Classic Creep Capers: 15 minutes
+
+- [ ] The first episode up to the museum: smooth, talk closes with A, footsteps,
+      doors and music as they should be, the crash up the road heard.
+- [ ] Hidden from the knight and caught by it (rumble, courage, starting over).
+- [ ] Saved from the pause menu, switched off and loaded again.
+
 ### Wheel of Fortune: 10 minutes
 
 - [ ] The wheel turns smoothly; the bonus round's clock counts 20 real seconds;

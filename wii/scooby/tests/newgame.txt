@@ -1,0 +1,54 @@
+# covers: START through the cards and the title, a new game: the first episode's card, its opening talk and walking down the road
+pak
+fullres
+# (a fixed random seed on both sides: README.md)
+poke 1 80068d20 ac2000b0
+# Until the save note's question, one script frame per retrace, after the
+# first 60 (the two sides load at different speeds).
+stallclock 60 0 300
+press 330 4 A
+press 560 4 START
+press 620 4 START
+press 680 4 START
+sync 1000 gTitleMusicHandle from 500
+press 1040 4 START
+press 1100 4 A
+press 1700 4 A
+press 1760 4 A
+press 1820 4 A
+press 1880 4 A
+press 1940 4 A
+press 2000 4 A
+press 2160 4 A
+press 2220 4 A
+press 2280 4 A
+stick 2320 80 0 80
+stick 2420 60 70 40
+shot 1020
+shot 1060
+shot 1090
+shot 1130
+shot 1180
+shot 1230
+shot 1280
+shot 1310
+shot 1340
+shot 1400
+shot 1440
+shot 1640
+shot 1720
+shot 1790
+shot 1860
+shot 1930
+shot 2000
+shot 2070
+shot 2140
+shot 2210
+shot 2280
+shot 2330
+shot 2360
+shot 2390
+shot 2420
+shot 2450
+shot 2480
+shot 2520

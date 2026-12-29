@@ -1,0 +1,33 @@
+# covers: the save `save` made: looked up in the options, loaded, played on
+pak from save
+fullres
+# (a fixed random seed on both sides: README.md)
+poke 1 80068d20 ac2000b0
+stallclock 60 0 300
+press 330 4 A
+press 560 4 START
+press 620 4 START
+press 680 4 START
+sync 1000 gTitleMusicHandle from 500
+press 1040 4 START
+press 1080 4 DD
+press 1100 4 A
+press 1130 4 A
+shot 1158
+press 1170 4 DD
+shot 1198
+press 1210 4 DU
+shot 1238
+press 1250 4 A
+shot 1278
+press 1290 4 A
+shot 1318
+shot 1358
+shot 1398
+shot 1450
+shot 1500
+shot 1550
+shot 1600
+shot 1650
+shot 1700
+shot 1750

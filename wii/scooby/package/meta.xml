@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>Scooby-Doo! Classic Creep Capers</name>
+  <coder>n64toWii</coder>
+  <version>0.1</version>
+  <short_description>Native port (needs your own ROM)</short_description>
+  <long_description>A native Wii build of the Scooby-Doo! Classic Creep Capers decompilation (work in progress). It contains no ROM data: put your own USA ROM (version 1.1, "Rev 1") as .z64 on the SD card as  n64wii/scooby/scooby.z64
+
+Settings menu: HOME on a Wii Remote or Classic Controller, or L + R + Z on a GameCube pad.</long_description>
+  <ahb_access/>
+</app>

@@ -1,0 +1,83 @@
+# covers: the witch doctor chase of the third episode until Shaggy's courage is gone and the episode starts over
+pak
+fullres
+# (a fixed random seed on both sides: README.md)
+poke 1 80068d20 ac2000b0
+stallclock 60 0 300
+press 330 4 A
+press 560 4 START
+press 620 4 START
+press 680 4 START
+# (the same step of the room at frame 1500 on both sides: the original begins
+# a room by catching up on the retraces that passed while it loaded)
+sync 1500 gRoomTick from 1452 ge 30
+press 1040 4 START
+press 1100 4 A
+press 1170 4 START
+poke 1300 gEpisodeIndex 2
+poke 1300 gExitEpisode 1
+poke 1300 gExitRoom 1
+press 1350 4 START
+poke 1450 gRoomName+0 4e455448
+poke 1450 gRoomName+4 30323137
+poke 1450 gRoomName+8 45303000
+poke 1450 gRoomName+12 00000000
+poke 1450 gEntranceName+0 4e455448
+poke 1450 gEntranceName+4 30323137
+poke 1450 gEntranceName+8 52303000
+poke 1450 gEntranceName+12 00000000
+poke 1450 gExitRoom 1
+press 1530 4 A
+press 1570 4 A
+stick 1510 28 0 80
+stick 1540 28 60 80
+stick 1570 28 -60 80
+stick 1600 28 0 80
+stick 1630 28 -70 80
+stick 1660 28 70 80
+stick 1690 28 40 80
+stick 1720 28 -40 80
+stick 1750 28 0 80
+stick 1780 28 60 80
+stick 1810 28 -60 80
+stick 1840 28 0 80
+stick 1870 28 -70 80
+stick 1900 28 70 80
+stick 1930 28 40 80
+stick 1960 28 -40 80
+stick 1990 28 0 80
+stick 2020 28 60 80
+stick 2050 28 -60 80
+stick 2080 28 0 80
+stick 2110 28 -70 80
+stick 2140 28 70 80
+stick 2170 28 40 80
+stick 2200 28 -40 80
+stick 2230 28 0 80
+stick 2260 28 60 80
+stick 2290 28 -60 80
+stick 2320 28 0 80
+stick 2350 28 -70 80
+stick 2380 28 70 80
+stick 2410 28 40 80
+shot 1500
+shot 1545
+shot 1590
+shot 1635
+shot 1680
+shot 1725
+shot 1770
+shot 1815
+shot 1860
+shot 1905
+shot 1950
+shot 1995
+shot 2040
+shot 2085
+shot 2130
+shot 2175
+shot 2220
+shot 2265
+shot 2310
+shot 2355
+shot 2400
