@@ -64,7 +64,7 @@ index b02e14f..25cffb1 100644
              sp26C = D_80362690->unkC[D_80362690->unk9C].unk8;
              if (sp26C != esState->unk7F8) {
 diff --git a/src/kernel/audio_manager.c b/src/kernel/audio_manager.c
-index 0a3d7fe..6a6dbba 100644
+index 0a3d7fe..7c2aad2 100644
 --- a/src/kernel/audio_manager.c
 +++ b/src/kernel/audio_manager.c
 @@ -37,7 +37,15 @@ u8* gSequenceData;
@@ -83,6 +83,16 @@ index 0a3d7fe..6a6dbba 100644
  
  ALSeqPlayer* gSeqPlayer = (ALSeqPlayer*)&gALCSPlayer;
  ALSndPlayer* gSndPlayer = &gALSndPlayer;
+@@ -70,6 +78,9 @@ void uvaManagerInit(void) {
+     gALSynConfig.heap = &gAudioHeap;
+     if (gALSynConfig.fxType == AL_FX_CUSTOM) {
+         // clang-format off
++#ifdef TARGET_WII
++        static /* (read after this block's end, below) */
++#endif
+         s32 customFxParams[] = {
+             8, /* section count */
+             5200, /* total allocated memory (ms) */
 diff --git a/src/kernel/graphics.c b/src/kernel/graphics.c
 index f565b9d..62162f7 100644
 --- a/src/kernel/graphics.c

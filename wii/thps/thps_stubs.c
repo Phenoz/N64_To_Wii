@@ -117,9 +117,9 @@ void thps_debug_print(const char *fmt, void *arg) { (void)fmt; (void)arg; }
 
 /* The test clock is a retrace count, as for BattleTanx (game.conf). */
 const int n64rt_count_steps_at_poll = 1;
-/* With a Nunchuk the game is played on A, B, C and Z, not the Remote's d-pad
-   (plat.h). */
-const int n64rt_game_options = N64RT_OPT_NUNCHUK_C_PLAY;
+/* The game is played on the C buttons: they are on every controller's main
+   buttons (plat.h). */
+const int n64rt_game_options = N64RT_OPT_C_PLAY;
 
 /* The MIPS FPU's control register: the game sets its rounding and
    exception bits; the Wii's FPU keeps its own (round to nearest). */

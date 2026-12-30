@@ -1,0 +1,37 @@
+# A release: the launcher, ready to use, and the double-click builders
+# (easy-build/) in one zip. No game material: games are built by each player
+# from their own ROMs. Made when a tag with the build's date is pushed
+# (wii/version.txt, e.g. 2026-12-29); the notes are that date's part of
+# CHANGELOG.md.
+name: Release
+
+on:
+  push:
+    tags: ["20*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # Public repositories only: a private working copy publishes nothing.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the launcher
+        run: >
+          docker run --rm -v "$PWD":/w -w /w devkitpro/devkitppc:20261102
+          sh -c 'PATH="$DEVKITPPC/bin:$DEVKITPRO/tools/bin:$PATH" make -C wii/launcher package'
+      - name: Pack
+        run: |
+          v="$(cat wii/version.txt)"
+          mkdir -p out/n64toWii/launcher-only
+          cp easy-build/* out/n64toWii/
+          cp -r wii/launcher/dist/apps out/n64toWii/launcher-only/
+          (cd out && zip -qr "../n64toWii-$v.zip" n64toWii)
+          awk -v v="## $v" '$0 == v { p = 1; next } /^## / { p = 0 } p' CHANGELOG.md > notes.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" n64toWii-*.zip --title "n64toWii $GITHUB_REF_NAME" --notes-file notes.md

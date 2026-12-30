@@ -70,8 +70,10 @@ ALFxRef alSynGetFXRef(ALSynth *s, s16 bus, s16 index) {
     (void)s; (void)bus; (void)index;
     return NULL;
 }
+extern void n64rt_audio_fx_param(int id, s32 v);
 void alSynSetFXParam(ALSynth *s, ALFxRef fx, s16 paramID, void *param) {
-    (void)s; (void)fx; (void)paramID; (void)param;
+    (void)s; (void)fx;
+    n64rt_audio_fx_param(paramID, *(s32 *)param);
 }
 
 /* The SRAM handle (dma.c): the game does not save to SRAM; the handle is

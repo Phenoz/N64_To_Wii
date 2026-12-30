@@ -37,6 +37,10 @@ Native Wii build of the Banjo-Kazooie decompilation
 - Audio: Rare's n_audio keeps its players in the synthesizer's state
   (`n_syn->n_sndp`, `n_seqp1`...); `bk_stubs.c` keeps those fields as the
   game's n_alSynNew and add-player functions do, over the runtime's mixer.
+  Its volumes are not squared as libultra's are (`n_env.c`:
+  `N64RT_LINEAR_VOLUME`) and its reverb is its own (`sEffectsChain`,
+  184 samples a block); without these two, until 2026-12-29,
+  it played at 0.6 of the original's level.
 
 ## Decomp patch (`decomp-wii.patch`)
 

@@ -19,6 +19,7 @@ until OK is pressed), 3 when the Wii's Wi-Fi was losing too many packets to
 try (hw-test.sh stops there).
 """
 import argparse
+import os
 import re
 import select
 import socket
@@ -126,7 +127,7 @@ def main():
     # The program sends its log every second, even fast-forwarding, and a
     # locked-up one goes back to the Homebrew Channel after 30 s without
     # closing the connection: two minutes of silence means it has gone.
-    ap.add_argument("--timeout", type=int, default=120, help="seconds without log lines before giving up")
+    ap.add_argument("--timeout", type=int, default=int(os.environ.get("WII_NET_TIMEOUT", 120)), help="seconds without log lines before giving up")
     ap.add_argument("game", nargs="?")
     ap.add_argument("rest", nargs="*", help="[test.dol] script out.log")
     a = ap.parse_args()
@@ -189,6 +190,11 @@ def main():
     if not body.endswith(b"\n"):
         body += b"\n"
     conn.sendall(body + b"END\n")
+    # Programs from "N64RT-NET 2" on are told how much of the log is here, as
+    # it comes in, and connect again when that stops (plat_wii.c, netAcked).
+    confirms = hello.startswith(b"N64RT-NET 2")
+    confirmed, confirmed_at = 0, 0
+    looked_at = 0
 
     got_last, ended, locked_up, report_done, shots, pending = False, False, False, False, 0, b""
     report_deadline, closed_at = 0, 0
@@ -197,7 +203,14 @@ def main():
     last_data = time.time()
     with open(out, "wb") as log:
         while True:
-            ready, _, _ = select.select([conn, srv] if conn is not None else [srv], [], [], 5)
+            if confirms and conn is not None and received != confirmed and time.time() - confirmed_at >= 0.5:
+                try:
+                    conn.sendall(b"%d\n" % received)
+                except OSError:
+                    pass
+                confirmed, confirmed_at = received, time.time()
+            waiting = confirms and conn is not None and received != confirmed
+            ready, _, _ = select.select([conn, srv] if conn is not None else [srv], [], [], 0.5 if waiting else 5)
             if srv in ready:
                 # A second connection from the program: "N64RT-NET RESUME"
                 # when its log's connection wedged (told how many bytes of
@@ -224,6 +237,7 @@ def main():
                         new.close()
                         continue
                     conn = new
+                    confirmed, confirmed_at = received, time.time()
                     closed_at = 0
                     conn.settimeout(a.timeout)
                     last_data = time.time()
@@ -259,6 +273,11 @@ def main():
                     break
                 continue
             if conn not in ready:
+                if time.time() - last_data > 10 and time.time() - looked_at > 30:
+                    # What this side sees of a connection gone silent.
+                    looked_at = time.time()
+                    state = subprocess.run(["ss", "-tnoiH", f"( sport = :{a.port} )"], capture_output=True, text=True).stdout
+                    print(f"  silent for {int(time.time() - last_data)} s; this PC's side: " + " ".join(state.split()), flush=True)
                 if time.time() - last_data > a.timeout:
                     print(f"no log for {a.timeout} s: giving up (a lock-up: the program goes back to the "
                           "Homebrew Channel by itself after 30 s)", flush=True)
@@ -300,6 +319,11 @@ def main():
             # may still be going (a slow send). One over a second connection
             # (above) means the log's connection is stuck: that ends it.
             if ended:
+                if confirms and conn is not None:
+                    try:
+                        conn.sendall(b"%d\n" % received)  # it waits for this before it closes
+                    except OSError:
+                        pass
                 break
         log.write(pending)
     if conn is not None:

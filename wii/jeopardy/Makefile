@@ -132,7 +132,7 @@ package: $(TARGET).elf
 	@rm -rf dist && mkdir -p dist/n64wii/jeopardy
 	@cp $(TARGET).dol dist/n64wii/jeopardy/boot.dol
 	@printf "Put your own Jeopardy! (USA) ROM here, named jeopardy.z64 (big-endian .z64).\n" > dist/n64wii/jeopardy/README.txt
-	@cp package/meta.xml dist/n64wii/jeopardy/
+	@$(PUT_META) dist/n64wii/jeopardy/meta.xml
 	@echo packaged dist/
 
 # The variables the Wii objects define go to their N64 addresses (none: the

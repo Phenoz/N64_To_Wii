@@ -12,6 +12,7 @@
 
 # Toolchains and Python environment, fetched by setup.sh
 /.venv/
+/.venv-unfinished
 /toolchain/*/
 /toolchain/*.deb
 __pycache__/

@@ -17,7 +17,8 @@ Every part of the game, and the script that checks it against the original
 | Days | sleeping, the next day, weather, seasons | `days` | passes, log clean, 25 frames; only one differs (7878, a night visitor) |
 | Events | festivals, cutscenes with the farm visit bank | `festivals-1`, `festivals-2` | pass, logs clean, 56 frames; the dog race ends differently (random) |
 | Saves | save in the diary, reload after a restart | | checked by hand on a real Wii |
-| Wii options | 60 fps (in-between pictures) on the farm (port only; the screenshots are in-between pictures, but of a still scene) | `fps60-newgame-walk` | runs; motion not checked yet |
+| Wii options | 60 fps (in-between pictures) on the farm (port only; the screenshots are in-between pictures, but of a still scene) | `fps60-newgame-walk` | runs |
+| Wii options | 60 fps while the map moves: in-between pictures as the camera enters the next map tile (port only) | `fps60-map` | right since 2026-12-30: the game measures its map from the camera's tile, so every tile was taken for its neighbour there and the map went half a tile off for one picture |
 
 Script notes:
 

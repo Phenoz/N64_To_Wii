@@ -106,7 +106,7 @@ package: $(TARGET).elf
 	@rm -rf dist && mkdir -p dist/n64wii/wof
 	@cp $(TARGET).dol dist/n64wii/wof/boot.dol
 	@printf "Put your own Wheel of Fortune (USA) ROM here, named wof.z64 (big-endian .z64).\n" > dist/n64wii/wof/README.txt
-	@cp package/meta.xml dist/n64wii/wof/
+	@$(PUT_META) dist/n64wii/wof/meta.xml
 	@echo packaged dist/
 
 # The variables the Wii objects define go to their N64 addresses (none: the

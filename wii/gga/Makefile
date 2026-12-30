@@ -202,7 +202,7 @@ package: $(TARGET).elf
 	@rm -rf dist && mkdir -p dist/n64wii/gga
 	@cp $(TARGET).dol dist/n64wii/gga/boot.dol
 	@printf "Put your own Goemon's Great Adventure (USA) ROM here, named gga.z64 (big-endian .z64).\n" > dist/n64wii/gga/README.txt
-	@cp package/meta.xml dist/n64wii/gga/
+	@$(PUT_META) dist/n64wii/gga/meta.xml
 	@echo packaged dist/
 
 clean:

@@ -20,6 +20,9 @@ Wii Virtual Console.
 ## Decomp patch
 
 - `system.c`: the app segment is not copied out of the ROM (it is built in).
+- `audio_manager.c`: the reverb's numbers are in an array inside an `if` and
+  read after it ends; it is `static` here (GCC never wrote them: until
+  2026-12-29 a stand-in reverb was heard).
 - `audio_manager.c`: the audio heap is a buffer of its own. The N64 version
   uses 0x80000400-0x800417DC and clears it at start-up; on the Wii the start
   of that range is the system's exception vectors and OS data (the first

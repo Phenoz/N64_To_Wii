@@ -100,9 +100,9 @@ STUB(80040A40, Acmd *, rg_n_alAudioFrame, (Acmd *cmdList, s32 *cmdLen, s16 *outB
 STUB(8003EF10, void, rg_n_alInit, (void *g, ALSynConfig *c)) { alInit((ALGlobals *)g, c); }
 STUB(8003EF54, void, rg_n_alClose, (void *g)) { (void)g; }
 STUB(80040440, void, rg_n_alSynDelete, (void)) {}
-/* libmus's custom reverb change (change_custom_effect): the runtime's mixer
-   has one fixed reverb. */
-STUB(80042270, void, rg_n_fx_reinit, (void *fx)) { (void)fx; }
+/* libmus's custom reverb change (change_custom_effect). */
+extern void n64rt_audio_fx_load(const s32 *params);
+STUB(80042270, void, rg_n_fx_reinit, (void *fx)) { n64rt_audio_fx_load((const s32 *)fx); }
 STUB(8004C070, s32, rg_n_alFxParam, (void *filter, s32 param, void *value)) { (void)filter; (void)param; (void)value; return 0; }
 /* mus_audio_init's call that sets up the synthesizer (n_alInit's work):
    only the output rate matters to the runtime's mixer. A local stands in

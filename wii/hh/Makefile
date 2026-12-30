@@ -124,7 +124,7 @@ package: $(TARGET).elf
 	@rm -rf dist && mkdir -p dist/n64wii/hh
 	@cp $(TARGET).dol dist/n64wii/hh/boot.dol
 	@printf "Put your own Hybrid Heaven (USA) ROM here, named hh.z64 (big-endian .z64).\n" > dist/n64wii/hh/README.txt
-	@cp package/meta.xml dist/n64wii/hh/
+	@$(PUT_META) dist/n64wii/hh/meta.xml
 	@echo packaged dist/
 
 # The variables the Wii objects define go to their N64 addresses: main's and

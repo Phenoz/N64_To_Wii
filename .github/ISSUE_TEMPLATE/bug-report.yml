@@ -16,7 +16,8 @@ body:
   - type: input
     id: commit
     attributes:
-      label: Version (commit)
+      label: Version
+      description: The build date at the top of the game's settings menu (or the commit).
     validations:
       required: true
   - type: dropdown

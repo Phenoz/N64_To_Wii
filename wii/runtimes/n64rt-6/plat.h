@@ -257,9 +257,11 @@ extern const int n64rt_has_speed_setting;
 #define N64RT_OPT_DPAD_ONLY 4
 /* Not a menu option: the game plays on the C buttons (Tony Hawk's Pro
    Skater: C-down ollie, C-up grind, C-left flip, C-right grab) and the d-pad
-   (tricks, balance). With a Nunchuk: Remote A = A and C-down, B = B and
-   C-up, Nunchuk C = C-left, Z = C-right, the Remote's d-pad is the d-pad. */
-#define N64RT_OPT_NUNCHUK_C_PLAY 8
+   (tricks, balance), so the controllers' standard layout has those on the
+   main buttons (padInputs in plat_wii.c): A = A and C-down, B = B and C-left,
+   X = C-right, Y = C-up; with a Nunchuk B = B and C-up, C = C-left, Z =
+   C-right and the Remote's d-pad is the d-pad. */
+#define N64RT_OPT_C_PLAY 8
 extern const int n64rt_game_options;
 
 /* Test builds: when a script frame is counted. 0 (the default): at every
@@ -292,8 +294,8 @@ int n64rt_audio_active_voices(void);
 /* Panning for every voice: 0 stereo, 1 mono (centred), 2 headphones (pans
    halved toward the centre), as Diddy Kong Racing's audio options do. */
 extern int n64rt_audio_pan_mode;
-/* 0 drops the effect (reverb) send, as libultra does with its effects
-   switched off. */
+/* 0: no reverb; what the voices send to it is heard as it is, as in Rare's
+   libultra with its effects switched off. */
 extern int n64rt_audio_fx;
 /* State of the game's random number generator. It changes exactly when the
    game runs a logic step, so counting its changes per retrace gives a clock

@@ -305,3 +305,12 @@ smaller versions of an I8 texture the game shrinks itself (117 textures) add
 leftover on the stack. Worked back out of the finished textures in 27 memory
 dumps of the original, it was 0 for all of them but two in one dump (128). The
 port's is always 0.
+
+## Tiny gaps in the sound in 240p (2026-12-30)
+
+`defection+speed+240p+60fps` on the Wii: 47 gaps in a minute, most of about 10
+samples. A tick makes 736 samples whatever the TV mode: 22,016 a second at
+240p's 59.83 Hz, where 22,020 are played. The reserve drained by 4 samples a
+second and then stayed empty. The Wii build plays at 22,000 Hz (1.6 cents
+lower), so the game stays ahead and its own rule (`somevalue > 248`) holds the
+level. Dolphin does not show it at 480i.

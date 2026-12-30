@@ -64,3 +64,14 @@ $(shell [ -z "$$(find $(DECOMP)/include $(DECOMP)/src -name '*.h' -newer $(RT_ST
 # The Makefiles don't name the header the two sound libraries include.
 $(shell for o in $(BUILD)/rt*/audio_naudio.o $(BUILD)/rt*/audio_abi.o; do \
   if [ -f "$$o" ] && [ $(RT)/ai_fifo.h -nt "$$o" ]; then rm -f "$$o"; fi; done)
+
+# Which build of the project this is (wii/version.txt, one date for all games,
+# changed with every release): in each game's settings menu and reports, and in
+# its meta.xml, where the launcher reads it. A new one recompiles only the file
+# that shows it.
+N64WII_VERSION := $(shell cat $(ROOT)/wii/version.txt)
+WII_EXTRA += -DN64RT_VERSION='"$(N64WII_VERSION)"'
+PUT_META = sed 's|<version>[^<]*</version>|<version>$(N64WII_VERSION)</version>|' package/meta.xml >
+$(shell [ "$$(cat $(BUILD)/version.txt 2>/dev/null)" = "$(N64WII_VERSION)" ] || echo "$(N64WII_VERSION)" > $(BUILD)/version.txt)
+$(BUILD)/rt/plat_wii.o $(BUILD)/rt-test/plat_wii.o: $(BUILD)/version.txt
+.DEFAULT_GOAL := all

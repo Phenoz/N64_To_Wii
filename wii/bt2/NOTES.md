@@ -261,3 +261,12 @@ decomp's C (`info.id`), set nowhere: in the original's frame it lies in the
 no tank ever did so. `info` is that part of the buffer now. Found by
 `uninit_check.sh`. The battle tests have no original to compare with; how the
 computer's tanks drive is for the Wii to show.
+
+## Gaps in the sound with four players (2026-12-30)
+
+`speed-4p+240p+60fps` on the Wii: 4 to 10 gaps of 1 to 4 ms in each 4 seconds.
+The game's rule for its buffers (`func_800FF8C4`) makes one longer buffer when
+little is left and no other until the reserve has been back to normal; it never
+got back. The Wii build makes a longer one every time it is short. The
+introduction (`attract`, `AUDIO=1`) sounds as before: 0.87 alike, 0.86 with
+the old rule.

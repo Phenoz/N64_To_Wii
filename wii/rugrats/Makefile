@@ -85,7 +85,7 @@ WII_OBJS := $(BUILD)/rt$(VARIANT)/plat_wii.o $(BUILD)/rt$(VARIANT)/gfx_gx.o $(BU
 WII_CFLAGS = -g -O2 -Wall $(WII_EXTRA) -DN64RT_GAME='"rugrats"' $(MACHDEP) -I$(DEVKITPRO)/libogc/include -I$(RT)
 # The main loop's step count: the test clock (game.conf).
 TICK_ADDR := 0x80099B30
-RT_DEFS := -DN64RT_GAME_ENTRY=rugrats_entry -DN64RT_AUDIO_CLASSIC -DN64RT_VI_SIZE -DN64RT_VI_SIZE_LIVE $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
+RT_DEFS := -DN64RT_GAME_ENTRY=rugrats_entry -DN64RT_AUDIO_CLASSIC -DN64RT_FX_CHUNK=184 -DN64RT_VI_SIZE -DN64RT_VI_SIZE_LIVE $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
 
 LDFLAGS := -g $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map -L$(DEVKITPRO)/libogc/lib/wii
 LIBS    := -lwiiuse -lbte -lfat -logc -lm -lc -lm
@@ -101,7 +101,7 @@ package: $(TARGET).elf
 	@rm -rf dist && mkdir -p dist/n64wii/rugrats
 	@cp $(TARGET).dol dist/n64wii/rugrats/boot.dol
 	@printf "Put your own Rugrats: Scavenger Hunt (USA) ROM here, named rugrats.z64 (big-endian .z64).\n" > dist/n64wii/rugrats/README.txt
-	@cp package/meta.xml dist/n64wii/rugrats/
+	@$(PUT_META) dist/n64wii/rugrats/meta.xml
 	@echo packaged dist/
 
 # The variables the Wii objects define go to their N64 addresses (the code

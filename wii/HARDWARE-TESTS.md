@@ -20,10 +20,25 @@ Problems: a photo of the screen and `sd:/n64wii/<game>/n64rt-log.txt`.
       race and when the settings menu opens.
 - [ ] 60 fps on (Diddy Kong Racing, Perfect Dark, four players in either
       BattleTanx): smoother, nothing torn, no black flashes, no slow motion.
-- [ ] Video 240p: small text is still easy to read.
+- [ ] 60 fps on in Tony Hawk's Pro Skater, rolling down the first ramp and over
+      the ramps' edges: no black flashes in the floor.
+- [ ] 60 fps on in Harvest Moon 64, walking around the farm: the ground and the
+      house move evenly, without small jolts.
+- [ ] Video 240p: small text is still easy to read, and the settings menu looks
+      as it does in 480i.
 - [ ] HOME menu and launcher with a Nunchuk: its stick and the d-pad both move.
 
+- [ ] GameCube controller: L is Z (crouch, shoot, look, as the game has it)
+      from about half way down, Z is L; L + R + Z still opens the settings.
+- [ ] Settings, Controls: left and right change a button, it works at once and
+      is still so after leaving the game; a press on another kind of controller
+      shows that one's page. The list fits the screen in 240p.
+
 ## By game
+
+### Harvest Moon 64: 2 minutes
+
+- [ ] Started from the launcher: music at the title and in the menus.
 
 ### Snowboard Kids 2: 10 minutes
 
@@ -75,11 +90,17 @@ Problems: a photo of the screen and `sd:/n64wii/<game>/n64rt-log.txt`.
 
 ### Tony Hawk's Pro Skater: 10 minutes
 
+- [ ] The board is there while rolling, in 480i and in both 240p settings.
+- [ ] Settings while skating: Video output through all three and back; the
+      picture keeps its shape, and the menu opens again each time.
+- [ ] A run on the main buttons: A ollies, B flips, X grabs, Y grinds; the
+      d-pad and stick both steer. (The C stick still does the same four.)
 - [ ] Roswell and Downtown: cars, doors and the saucer move as on the N64.
 - [ ] Two players: fast enough to play, both views as clean as one player's.
 
 ### Turok 2: Seeds of Evil: 10 minutes
 
+- [ ] The intro of a new game: every line is spoken, in time with the picture.
 - [ ] Characters and objects are lit steadily as they move; an enemy that hears
       you turns to you.
 - [ ] The all-weapons cheat: the weapon wheel, by stick and by buttons.
@@ -128,4 +149,6 @@ Problems: a photo of the screen and `sd:/n64wii/<game>/n64rt-log.txt`.
 
 ### Sesame Street, both Elmo games: 5 minutes each
 
+- [ ] The music at a walking pace (it ran one and a half times too fast until
+      2026-12-29), without clicks.
 - [ ] No coloured edges on hedges and corn against the sky.

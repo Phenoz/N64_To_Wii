@@ -87,10 +87,26 @@ index 97a2cc4..5995124 100644
  }
  */
 diff --git a/src/system/map.c b/src/system/map.c
-index 4720b9f..a385004 100644
+index 4720b9f..910e9ac 100644
 --- a/src/system/map.c
 +++ b/src/system/map.c
-@@ -65,7 +65,13 @@ Vtx tileVertices[2][2560];
+@@ -59,13 +59,29 @@ u8 globalBobbingFrameCounter;
+ u8 gridPositionToX[1596];
+ u8 gridPositionToZ[1596];
+ 
++#ifdef TARGET_WII
++// two more commands than on the N64 (MAP_ORIGIN)
++#define MAP_DL_LENGTH (0x1B00 + 8)
++Gfx mapDisplayList[2][MAP_DL_LENGTH] __attribute__((aligned(16)));
++// For the 60 fps setting, ignored otherwise: where the tiles' coordinates are
++// measured from (n64rt/gfx_f3dex2.c, IP_ORIGIN). They count from the camera's
++// tile, so the whole map gets other numbers when that changes.
++#define MAP_ORIGIN(dl, origin) ((dl)->words.w0 = ((u32)G_NOOP << 24) | 0x4F5247, (dl)->words.w1 = (origin))
++#else
+ Gfx mapDisplayList[2][6912] __attribute__((aligned(16)));
++#endif
+ Vtx tileVertices[2][2560];
+ 
  Vtx groundObjectVertices[2][320][4];
  Gfx groundObjectBitmapsDisplayList[2][0x1000] __attribute__((aligned(16)));
  
@@ -104,7 +120,7 @@ index 4720b9f..a385004 100644
  
  // data 
  
-@@ -928,7 +934,11 @@ bool setGroundObjectBitmap(u16 mapIndex, u16 bitmapIndex, u16 spriteIndex, f32 x
+@@ -928,7 +944,11 @@ bool setGroundObjectBitmap(u16 mapIndex, u16 bitmapIndex, u16 spriteIndex, f32 x
  
  // FIXME: inline function used before it's defined means it doesn't properly inline; also can't use `swap16TileIndex` directly
  static inline u16 getTileIndexFromGrid_static_inline(u16 mapIndex, u8 x, u8 z) {
@@ -116,7 +132,7 @@ index 4720b9f..a385004 100644
  }
  
  //INCLUDE_ASM("asm/nonmatchings/system/map", getTerrainHeightAtPosition);
-@@ -1717,7 +1727,11 @@ void setGroundObjects(u16 mapIndex) {
+@@ -1717,7 +1737,11 @@ void setGroundObjects(u16 mapIndex) {
  //INCLUDE_ASM("asm/nonmatchings/system/map", getTileIndexFromGrid);
  
  inline u16 getTileIndexFromGrid(u16 mapIndex, u8 x, u8 z) {
@@ -128,7 +144,7 @@ index 4720b9f..a385004 100644
  }
  
  //INCLUDE_ASM("asm/nonmatchings/system/map", setMapGrid);
-@@ -2007,7 +2021,6 @@ Gfx* renderTiles(Gfx* dl, MainMap* mainMap, u16 gridIndex, u8 textureIndex) {
+@@ -2007,7 +2031,6 @@ Gfx* renderTiles(Gfx* dl, MainMap* mainMap, u16 gridIndex, u8 textureIndex) {
      u16 tileIndex;
      
      do {
@@ -136,7 +152,7 @@ index 4720b9f..a385004 100644
          if (checkTileVisible(mainMap, gridPositionToX[gridIndex], gridPositionToZ[gridIndex])) {
  
              mainMap->visibilityGrid[gridPositionToZ[gridIndex]][gridPositionToX[gridIndex]] = TRUE;
-@@ -2057,7 +2070,6 @@ inline Gfx* buildMapDisplayList(Gfx* dl, MainMap* mainMap, u16 startingVertex) {
+@@ -2057,7 +2080,6 @@ inline Gfx* buildMapDisplayList(Gfx* dl, MainMap* mainMap, u16 startingVertex) {
      
      mainMap->mapState.renderedVertexCount = 0;
      mainMap->mapState.startingVertex = startingVertex;
@@ -144,7 +160,32 @@ index 4720b9f..a385004 100644
      // gsDPSetCombineMode(G_CC_MODULATEIA, G_CC_MODULATEIA)
      *dl++ = D_8011ED68; 
      // gsDPSetRenderMode(G_RM_RA_ZB_OPA_SURF, G_RM_RA_ZB_OPA_SURF2)
-@@ -2251,9 +2263,14 @@ Gfx* appendTileToDL(Gfx* dl, MainMap* mainMap, u16 tileIndex, f32 x, f32 y, f32
+@@ -2065,6 +2087,12 @@ inline Gfx* buildMapDisplayList(Gfx* dl, MainMap* mainMap, u16 startingVertex) {
+     // gsDPSetTextureFilter(G_TF_BILERP)
+     *dl++ = D_8011ED78; 
+ 
++#ifdef TARGET_WII
++    MAP_ORIGIN(dl, ((u32)(mainMap->mapCameraView.cameraTileX * mainMap->mapGrid.tileSizeX) << 16)
++        | ((mainMap->mapCameraView.cameraTileZ * mainMap->mapGrid.tileSizeZ) & 0xFFFF));
++    dl++;
++#endif
++
+     // loop through all possible tile texture slots and for each iteration, process every tile that shares the texture of the given tile 
+     for (i = 0; i < MAX_TILE_TEXTURES + 1; i++) {
+   
+@@ -2077,6 +2105,11 @@ inline Gfx* buildMapDisplayList(Gfx* dl, MainMap* mainMap, u16 startingVertex) {
+ 
+     } 
+ 
++#ifdef TARGET_WII
++    MAP_ORIGIN(dl, 0x80008000);
++    dl++;
++#endif
++
+     // gsSPEndDisplayList()
+     *dl++ = D_8011ED80;
+ 
+@@ -2251,9 +2284,14 @@ Gfx* appendTileToDL(Gfx* dl, MainMap* mainMap, u16 tileIndex, f32 x, f32 y, f32
      count = setTileVertices(mainMap, tileIndex, x, *(f32*)&y, z);
  
      // FIXME: might be a wrapper around gSPVertex
@@ -159,7 +200,19 @@ index 4720b9f..a385004 100644
      *dl++ = tempDl2;
      
      mainMap->mapState.renderedVertexCount += count;
-@@ -3601,4 +3618,4 @@ static const Gfx D_8011EDD0 = gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_
+@@ -3316,7 +3354,11 @@ void updateMapGraphics(void) {
+         
+     }
+ 
++#ifdef TARGET_WII
++    if (dl - mapDisplayList[gGraphicsBufferIndex] >= MAP_DL_LENGTH) {
++#else
+     if (dl - mapDisplayList[gGraphicsBufferIndex] >= 0x1B00) {
++#endif
+         // TODO: replace with string literals
+         __assert(D_8011EDB0, D_8011EDB4, 3912);
+     }
+@@ -3601,4 +3643,4 @@ static const Gfx D_8011EDD0 = gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_
  
  static const Gfx D_8011EDD8 = gsSP2Triangles(0, 1, 2, 0, 0, 2, 3, 0);
  

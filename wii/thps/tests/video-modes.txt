@@ -1,0 +1,35 @@
+# covers: the settings menu changing the video mode while playing, every way there is between 480i, 240p smooth and 240p sharp, two pictures after each: a change with no smooth 240p before it wrote a picture over address 0 and the game crashed (found on the Wii, 2026-12-30) (frames are retraces)
+# port-only
+set video=240p-sharp
+press 120 6 A
+press 320 6 A
+press 1400 6 START
+press 1610 6 START
+press 1880 6 DD
+press 1940 6 DD
+press 2060 6 A
+press 2360 6 A
+press 2660 6 A
+press 2960 6 A
+press 3260 6 A
+press 3560 6 A
+stick 3700 2000 0 80
+shot 3700
+menu 3710 a
+shot 3713
+shot 3740
+menu 3750 aa
+shot 3753
+shot 3780
+menu 3790 aa
+shot 3793
+shot 3820
+menu 3830 aa
+shot 3833
+shot 3860
+menu 3870 a
+shot 3873
+shot 3900
+menu 3910 a
+shot 3913
+shot 3940

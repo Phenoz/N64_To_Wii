@@ -145,7 +145,7 @@ if grep -q '^state=' "$gdir/game.conf"; then
     while read -r sym size _; do
         # <symbol> or <symbol>+<offset>, for a field of a struct
         base="${sym%%+*}"; off=0; [ "$base" != "$sym" ] && off="${sym#*+}"
-        addr="$(mips-linux-gnu-readelf -s -W "$n64elf" | awk -v s="$base" '$8==s{print $2; exit}')"
+        addr="$([ -f "$n64elf" ] && mips-linux-gnu-readelf -s -W "$n64elf" | awk -v s="$base" '$8==s{print $2; exit}')"
         [ -n "$addr" ] && addr="$(printf '%08x' $((0x$addr + off)))"
         [ -n "$addr" ] && watch_lines+="watch $addr $size $sym"$'\n'
     done < <(sed -n 's/^state=//p' "$gdir/game.conf")

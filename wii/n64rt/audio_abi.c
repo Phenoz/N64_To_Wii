@@ -393,17 +393,20 @@ u32 osAiGetLength(void) {
     } while (taken != aiTaken);
     return left * 4;
 }
-/* The AI's FIFO holds two buffers: full while two of the size last queued
-   are waiting, DMA busy while anything is (one game's sound code queues
+/* The AI's FIFO holds two buffers: full while one waits behind the one that
+   plays, DMA busy while anything is (one game's sound code queues
    a buffer whenever the FIFO is not full; when this always said ready, it
    mixed many times faster than the sound played and most buffers were
    refused as busy: no sound). */
-static unsigned int aiLastFrames;
 u32 osAiGetStatus(void) {
-    unsigned int fill = ring_fill();
-    u32 status = 0;
-    if (fill > 0) status |= 1u << 30; /* AI_STATUS_DMA_BUSY */
-    if (aiLastFrames != 0 && fill >= 2 * aiLastFrames) status |= 1u << 31; /* AI_STATUS_FIFO_FULL */
+    unsigned int taken, status;
+    do { /* (the output's thread can come in between) */
+        unsigned int fill = ring_fill();
+        taken = aiTaken;
+        status = 0;
+        if (fill > ai_played(aiRate)) status |= 1u << 30; /* AI_STATUS_DMA_BUSY */
+        if (ai_full(fill, aiRate)) status |= 1u << 31;    /* AI_STATUS_FIFO_FULL */
+    } while (taken != aiTaken);
     return status;
 }
 s32 osAiSetFrequency(u32 hz) {
@@ -413,8 +416,10 @@ s32 osAiSetFrequency(u32 hz) {
 s32 osAiSetNextBuffer(void *buf, u32 bytes) {
     const short *src = (const short *)buf;
     unsigned int frames = bytes / 4, i;
-    aiLastFrames = frames;
-    if (frames > RING_FRAMES - 1 - ring_fill()) return -1; /* interface busy */
+    if (frames > RING_FRAMES - 1 - ring_fill()) { /* interface busy */
+        aiDropped++;
+        return -1;
+    }
     for (i = 0; i < frames; i++) {
         unsigned int w = (ringHead + i) & (RING_FRAMES - 1);
         ring[w * 2] = src[i * 2];
@@ -429,8 +434,9 @@ s32 osAiSetNextBuffer(void *buf, u32 bytes) {
    for how many samples of the output (gaps in the sound; for the log). As in
    audio_naudio.c. */
 static unsigned int ringGaps, ringGapSamples;
-unsigned int n64rt_audio_gaps(unsigned int *samples) {
+unsigned int n64rt_audio_gaps(unsigned int *samples, unsigned int *wait, unsigned int *dropped) {
     unsigned int n = ringGaps;
+    *wait = n64rt_audio_queue(aiRate, dropped);
     *samples = ringGapSamples;
     ringGaps = ringGapSamples = 0;
     return n;
@@ -440,6 +446,8 @@ unsigned int n64rt_audio_gaps(unsigned int *samples) {
 void n64rt_audio_render(short *out, int frames) {
     int playing = ring_fill() >= 2;
     aiTaken = plat_time_us();
+    aiWaitSum += ring_fill();
+    aiWaitCount++;
     unsigned int step = (unsigned int)(((unsigned long long)aiRate << 16) / 32000);
     int i;
     for (i = 0; i < frames; i++) {
@@ -453,7 +461,7 @@ void n64rt_audio_render(short *out, int frames) {
             ringFrac &= 0xFFFF;
         } else {
             if (playing) {
-                ringGaps++;
+                ringGaps++, aiDry = 1;
                 ringGapSamples += frames - i;
                 playing = 0;
             }

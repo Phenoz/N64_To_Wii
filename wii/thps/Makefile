@@ -110,7 +110,7 @@ package: $(TARGET).elf
 	@rm -rf dist && mkdir -p dist/n64wii/thps
 	@cp $(TARGET).dol dist/n64wii/thps/boot.dol
 	@printf "Put your own Tony Hawk's Pro Skater (USA, Rev 1) ROM here, named thps.z64 (big-endian .z64).\n" > dist/n64wii/thps/README.txt
-	@cp package/meta.xml dist/n64wii/thps/
+	@$(PUT_META) dist/n64wii/thps/meta.xml
 	@echo packaged dist/
 
 # Everything at an N64 address is the image's (no game file defines a

@@ -100,7 +100,8 @@ package: $(TARGET).dol
 	@[ "$(SHOTS)" != 1 ] || { echo "package: use the normal build (without SHOTS=1)"; exit 1; }
 	@rm -rf dist && mkdir -p dist/n64wii/hm64
 	@cp $(TARGET).dol dist/n64wii/hm64/boot.dol
-	@cp package/meta.xml package/icon.png dist/n64wii/hm64/
+	@cp package/icon.png dist/n64wii/hm64/
+	@$(PUT_META) dist/n64wii/hm64/meta.xml
 	@printf 'Put your own Harvest Moon 64 (USA) ROM here, named hm64.z64 (big-endian .z64).\nOptional: settings.txt (see the README).\n' > dist/n64wii/hm64/README.txt
 	@echo packaged dist/
 

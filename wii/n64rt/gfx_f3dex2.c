@@ -221,7 +221,7 @@ typedef struct {
     unsigned int shape, texture;   /* hashes of the vertices' places and of their texture coordinates */
     int pos, nextA, nextB, nextC;
     short n;
-    unsigned char taken;
+    unsigned char taken, view; /* view: whose part of the screen (ip.views) */
     short mtx;               /* the matrix it was moved with (-1: table full) */
     float cx, cy, cz, cw, size; /* where it is, in clip space, and how large */
 } IpLoad;
@@ -231,6 +231,10 @@ typedef struct {
     PlatVtx v;
     const float *prev; /* where it was, NULL: it does not move */
 } IpVtx;
+/* In the two low bits of a triangle's first `prev`: it is left out when seen
+   from behind (1), from in front (2). */
+#define IP_SIDES(p) ((unsigned int)(p) & 3)
+#define IP_WAS(p) ((const float *)((unsigned int)(p) & ~3u))
 _Static_assert(sizeof(IpVtx) == 32 && sizeof(IpLoad) == 64, "whole cache lines");
 /* A line about to be written whole: not read from memory first. */
 #define LINE_ZERO(p) __asm__ volatile("dcbz 0,%0" : : "r"(p) : "memory")
@@ -244,8 +248,9 @@ typedef struct {
 } IpFrame;
 
 enum { IP_DRAW, IP_VIEWPORT, IP_SCISSOR };
+#define IP_VIEWS 16
 typedef struct {
-    int kind, first, n;
+    int kind, first, n, view;
     float a[4];
     PlatDrawState st;
 } IpRec;
@@ -267,6 +272,7 @@ static struct {
     unsigned int lastSwap;
     unsigned int loads, matched, pictures; /* statistics */
     short mtxPrev[IP_MTX];  /* this frame's matrices: which one it was last frame */
+    short mtxLike[IP_MTX][2]; /* not known: a load drawn with it, and what that was taken for */
     struct {
         int pos, alt;
         short n, mtx;
@@ -275,8 +281,31 @@ static struct {
     int last;          /* the last frame's load that the latest match was with */
     int still, jumped; /* things drawn once in both frames: moved a little, a lot */
     int cut;           /* the camera is somewhere else: nothing to go between */
-    unsigned int byMtx, cuts, spun;
+    unsigned int byMtx, cuts, viewCuts, spun;
+    /* The viewports in use, the players' parts of a split screen: a piece of
+       the level is drawn once in each, and is looked for where the same player
+       saw it. One player's camera can jump alone (the race game's riders are
+       put back on the track, Perfect Dark's introductions with four players),
+       and that quarter was drawn half way between two places (2026-12-30). */
+    struct {
+        float a[4];
+        unsigned int used; /* the last frame (ip.frame) with something in it */
+        int still, jumped, fresh, cut;
+        int was; /* in use in the last frame too */
+    } views[IP_VIEWS];
+    int view;
+    unsigned int frame;
+    short org[3]; /* x, whether there is one, z: where the game measures its vertices from (IP_ORIGIN) */
 } ip;
+
+/* A no-operation with this in its low bits: until the next one, the vertices
+   are measured from (x, z) of the second word, 16 bits each, in a level that
+   stands still (IP_NO_ORIGIN: as they are). Harvest Moon measures its map from the camera's tile, so all
+   of it is renumbered each time the camera enters the next: every tile was
+   taken for its neighbour, which had its numbers before, and the map went half
+   a tile off for one picture (2026-12-30). The game's own drawing ignores it. */
+#define IP_ORIGIN 0x4F5247
+#define IP_NO_ORIGIN 0x80008000u
 
 /* The in-between pictures must never cost the game its own pace. Each is a
    second drawing of the frame, and a busy scene has no time for it: the game
@@ -404,8 +433,39 @@ static void ip_overflow(void) {
     ip.prevOk = 0;
 }
 
+static int ip_same_view(const float *a, const float *b) {
+    return a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3];
+}
+
+/* The part of the screen that things are drawn in from now on. */
+static void ip_view(void) {
+    int i, old = -1;
+    if (!ip_same_view(ip.views[ip.view].a, ip.vp)) {
+        for (i = 0; i < IP_VIEWS && !ip_same_view(ip.views[i].a, ip.vp); i++)
+            if ((ip.views[i].used == 0 || ip.views[i].used + 1 < ip.frame) && (old < 0 || ip.views[i].used < ip.views[old].used)) old = i;
+        if (i == IP_VIEWS) {
+            if (old < 0) old = 0; /* (more than any game has: it only matches worse) */
+            i = old;
+            memcpy(ip.views[i].a, ip.vp, sizeof(ip.vp));
+            ip.views[i].used = 0;
+        }
+        ip.view = i;
+    }
+}
+/* Something is drawn in it. */
+static int ip_view_used(void) {
+    int i = ip.view;
+    if (ip.views[i].used != ip.frame) {
+        ip.views[i].was = ip.views[i].used + 1 == ip.frame;
+        ip.views[i].used = ip.frame;
+        ip.views[i].still = ip.views[i].jumped = ip.views[i].fresh = 0;
+    }
+    return i;
+}
+
 static void ip_begin_frame(void) {
     IpFrame *c;
+    int i;
     ip.on = n64rt_opt_interp && ip.ready > 0 && pace.mids > 0;
     if (!ip.on) {
         ip.prevOk = 0;
@@ -414,7 +474,11 @@ static void ip_begin_frame(void) {
     c = &ip.fr[ip.cur];
     c->nPos = c->nLoads = c->nMtx = 0;
     ip.nLate = ip.still = ip.jumped = ip.cut = 0;
+    ip.frame++;
+    for (i = 0; i < IP_VIEWS; i++) ip.views[i].cut = 0;
+    ip_view();
     ip.last = -1;
+    ip.org[0] = ip.org[1] = ip.org[2] = 0;
     memset(c->headA, 0xFF, IP_HASH * sizeof(int));
     memset(c->headB, 0xFF, IP_HASH * sizeof(int));
     memset(c->headC, 0xFF, IP_HASH * sizeof(int));
@@ -451,12 +515,12 @@ static float ip_dist(const IpFrame *p, const IpLoad *m, const IpLoad *l, float *
 static int ip_find(const IpFrame *p, unsigned int key, int which, const IpLoad *l) {
     const int *heads = which == 0 ? p->headA : which == 1 ? p->headB : p->headC;
     int j = heads[ip_hash(key)];
-    int best = -1, tries = 0, maxTries = which == 2 ? IP_SEARCH_DATA : IP_SEARCH;
+    int best = -1, tries = 0, maxTries = which == 2 ? IP_SEARCH_DATA : IP_SEARCH, anyView = !ip.views[l->view].was;
     float bestD = 1e9f, bestV = 1e9f;
     while (j >= 0 && tries < maxTries) {
         const IpLoad *m = &p->loads[j];
         unsigned int mk = which == 0 ? m->keyA : which == 1 ? m->keyB : m->keyC;
-        if (mk == key && m->n == l->n && m->keyC == l->keyC) {
+        if (mk == key && m->n == l->n && m->keyC == l->keyC && (anyView || m->view == l->view)) {
             tries++;
             if (!m->taken) {
                 float v, d = ip_dist(p, m, l, &v);
@@ -470,12 +534,16 @@ static int ip_find(const IpFrame *p, unsigned int key, int which, const IpLoad *
         j = which == 0 ? m->nextA : which == 1 ? m->nextB : m->nextC;
     }
     if (best >= 0 && which < 2 && tries == 1 && p->loads[best].keyB == l->keyB) {
-        if (bestD < IP_NEAR) ip.still++;
-        else if (which == 1) {
+        int solid = l->cw != 1.0f; /* (the score and the map stay when the camera jumps) */
+        if (bestD < IP_NEAR) {
+            ip.still++;
+            ip.views[l->view].still += solid;
+        } else if (which == 1) {
             /* Drawn once in the last frame, so this is it, however far. (By
                the command's address it may have been drawn elsewhere too:
                the arrow on Diddy Kong Racing's map and the racers' dots.) */
             ip.jumped++;
+            ip.views[l->view].jumped += solid;
             return bestD < IP_FAR ? best : -1;
         }
     }
@@ -484,7 +552,7 @@ static int ip_find(const IpFrame *p, unsigned int key, int which, const IpLoad *
 
 /* The game moved the vertices but not their texture, or the other way round. */
 static int ip_akin(const IpLoad *m, const IpLoad *l) {
-    return m->n == l->n && (m->texture == l->texture || m->shape == l->shape);
+    return m->n == l->n && (m->view == l->view || !ip.views[l->view].was) && (m->texture == l->texture || m->shape == l->shape);
 }
 
 /* Other vertices than any in the last frame: the game moved them itself. The
@@ -523,14 +591,22 @@ static int ip_guess(const IpFrame *p, const IpLoad *l) {
 static unsigned int mvpSerial = 1; /* counts the changes of g.mvp */
 static int ip_find_matrix(IpFrame *c) {
     int k, j;
+    const float *now = (const float *)g.mvp;
+    float moved[16];
+    if (ip.org[1]) { /* the one that goes with the level's own numbers */
+        memcpy(moved, g.mvp, 48);
+        for (j = 0; j < 4; j++) moved[12 + j] = now[12 + j] - ip.org[0] * now[j] - ip.org[2] * now[8 + j];
+        now = moved;
+    }
     for (k = c->nMtx - 1; k >= 0 && k >= c->nMtx - 16; k--) {
-        for (j = 0; j < 16 && c->mtx[k][j] == ((const float *)g.mvp)[j]; j++)
+        for (j = 0; j < 16 && c->mtx[k][j] == now[j]; j++)
             ;
         if (j == 16) return k;
     }
     if (c->nMtx >= IP_MTX) return -1;
-    memcpy(c->mtx[c->nMtx], g.mvp, 64);
+    memcpy(c->mtx[c->nMtx], now, 64);
     ip.mtxPrev[c->nMtx] = -1;
+    ip.mtxLike[c->nMtx][0] = -1;
     return c->nMtx++;
 }
 static int ip_matrix(IpFrame *c) {
@@ -575,6 +651,56 @@ static int ip_carry(const float *a, const float *b, double m[4][4]) {
     return 1;
 }
 
+static void ip_moved(double m[4][4], const float *v, float *o) {
+    int j;
+    for (j = 0; j < 4; j++) o[j] = (float)(v[0] * m[0][j] + v[1] * m[1][j] + v[2] * m[2][j] + v[3] * m[3][j]);
+}
+
+/* How things drawn with the matrix `mt` moved, when all that is known is that
+   `l`, drawn with it, looks like `was` of the last frame. The two matrices may
+   not go together: Tony Hawk swaps a piece of the floor for a copy measured
+   from another point, and what had no partner in it went 145 units down for
+   one picture (the floor vanished for 1/60 s, 2026-12-30). So of these two
+   and of the pairs that are sure, nearest in the drawing order first (the
+   rest of the level moves alike: it is the camera that moves), the one that
+   takes `l` to where `was` is; failing all, only along. */
+#define IP_LIKE 12
+static void ip_carry_like(const IpFrame *c, const IpFrame *p, int mt, double m[4][4]) {
+    const IpLoad *l = &c->loads[ip.mtxLike[mt][0]], *was = &p->loads[ip.mtxLike[mt][1]];
+    float at[4], to[4], move, bestE;
+    double t[4][4];
+    int d, side, tried = 0, i, j;
+    at[0] = l->cx, at[1] = l->cy, at[2] = l->cz, at[3] = l->cw;
+    move = IP_ABS(was->cx - l->cx) + IP_ABS(was->cy - l->cy) + IP_ABS(was->cw - l->cw);
+    bestE = move * 0.5f + (IP_ABS(l->cw) + l->size) * 0.002f;
+    for (i = 0; i < 4; i++)
+        for (j = 0; j < 4; j++) m[i][j] = i == j;
+    if (IP_ABS(l->cw) > 1e-3f) {
+        m[3][0] = (was->cx - l->cx) / l->cw;
+        m[3][1] = (was->cy - l->cy) / l->cw;
+        m[3][2] = (was->cz - l->cz) / l->cw;
+        m[3][3] = was->cw / l->cw;
+    }
+    for (d = 0; d < c->nMtx && tried < IP_LIKE; d++)
+        for (side = 0; side < (d ? 2 : 1); side++) {
+            int k = side ? mt + d : mt - d, of;
+            float e;
+            if (k < 0 || k >= c->nMtx) continue;
+            of = d ? ip.mtxPrev[k] : was->mtx;
+            if (of < 0 || !ip_carry(c->mtx[k], p->mtx[of], t)) continue;
+            tried++;
+            ip_moved(t, at, to);
+            e = IP_ABS(to[0] - was->cx) + IP_ABS(to[1] - was->cy) + IP_ABS(to[3] - was->cw);
+            if (e < bestE) {
+                bestE = e;
+                memcpy(m, t, sizeof(t));
+            }
+        }
+}
+
+/* Test builds set it (script line "stamp"): the frame's number, for the log. */
+unsigned int (*n64rt_log_cuts)(void);
+
 /* The frame is complete: is it a camera cut, and where were the loads that
    found no partner. */
 static void ip_finish(void) {
@@ -583,25 +709,32 @@ static void ip_finish(void) {
     double m[4][4];
     if (!ip.on || !ip.prevOk) return;
     ip.cut = ip.jumped > ip.still;
+    for (i = 0; i < IP_VIEWS; i++)
+        if (ip.views[i].used == ip.frame) {
+            ip.views[i].cut = ip.views[i].jumped > ip.views[i].still;
+            ip.viewCuts += ip.views[i].cut;
+            if (n64rt_log_cuts != NULL && ip.views[i].jumped + ip.views[i].fresh > ip.views[i].still)
+                plat_log("n64rt gfx: in-between: frame %u, view %d (%d %d, %d x %d): %d still, %d jumped, %d new%s",
+                         n64rt_log_cuts(), i, (int)ip.views[i].a[0], (int)ip.views[i].a[1], (int)ip.views[i].a[2],
+                         (int)ip.views[i].a[3], ip.views[i].still, ip.views[i].jumped, ip.views[i].fresh,
+                         ip.cut ? ", all cut" : ip.views[i].cut ? ", cut" : "");
+        }
     if (ip.cut) {
         ip.cuts++;
         return;
     }
     for (i = 0; i < ip.nLate; i++) {
         int mt = ip.late[i].mtx;
-        if (mt < 0 || ip.mtxPrev[mt] < 0) continue;
+        if (mt < 0 || (ip.mtxPrev[mt] < 0 && ip.mtxLike[mt][0] < 0)) continue;
         if (mt != of) {
             of = mt;
-            ok = ip_carry(c->mtx[mt], p->mtx[ip.mtxPrev[mt]], m);
+            ok = 1;
+            if (ip.mtxPrev[mt] >= 0) ok = ip_carry(c->mtx[mt], p->mtx[ip.mtxPrev[mt]], m);
+            else ip_carry_like(c, p, mt, m);
         }
         if (!ok) continue;
         ip.byMtx++;
-        for (k = 0; k < ip.late[i].n; k++) {
-            const float *v = c->pos[ip.late[i].pos + k];
-            float *o = c->pos[ip.late[i].alt + k];
-            int j;
-            for (j = 0; j < 4; j++) o[j] = (float)(v[0] * m[0][j] + v[1] * m[1][j] + v[2] * m[2][j] + v[3] * m[3][j]);
-        }
+        for (k = 0; k < ip.late[i].n; k++) ip_moved(m, c->pos[ip.late[i].pos + k], c->pos[ip.late[i].alt + k]);
     }
 }
 
@@ -611,7 +744,8 @@ static void ip_load(unsigned int cmdAddr, unsigned int dataAddr, const Vtx *data
     IpFrame *c = &ip.fr[ip.cur], *p = &ip.fr[ip.cur ^ 1];
     IpLoad *l;
     float sx = 0.0f, sy = 0.0f, sz = 0.0f, sw = 0.0f, size = 0.0f, spin = 0.0f;
-    int i, h, best = -1;
+    unsigned int orgX = (unsigned int)ip.org[0] << 16;
+    int i, h, best = -1, known = ip.org[1];
     float (*pos)[4];
 
     if (n <= 0) return;
@@ -626,8 +760,8 @@ static void ip_load(unsigned int cmdAddr, unsigned int dataAddr, const Vtx *data
         const Vtx_t *v = &data[i].v;
         const LoadedVtx *lv = &g.verts[v0 + i];
         float *o = pos[i], x = lv->x, y = lv->y, z = lv->z, w = lv->w;
-        shape = (shape ^ *(const unsigned int *)&v->ob[0]) * 16777619u; /* x and y */
-        shape = ((shape ^ (shape >> 15)) ^ (unsigned short)v->ob[2]) * 16777619u;
+        shape = (shape ^ (*(const unsigned int *)&v->ob[0] + orgX)) * 16777619u; /* x and y */
+        shape = ((shape ^ (shape >> 15)) ^ (unsigned short)(v->ob[2] + ip.org[2])) * 16777619u;
         texture = (texture ^ *(const unsigned int *)&v->tc[0]) * 16777619u;
         texture ^= texture >> 15;
         if (((unsigned int)o & 31) == 0) LINE_ZERO(o);
@@ -652,6 +786,7 @@ static void ip_load(unsigned int cmdAddr, unsigned int dataAddr, const Vtx *data
     l->pos = c->nPos;
     l->n = n;
     l->taken = 0;
+    l->view = (unsigned char)ip_view_used();
     {
         float cx = sx / n, cy = sy / n, cw = sw / n;
         l->cx = cx;
@@ -683,13 +818,21 @@ static void ip_load(unsigned int cmdAddr, unsigned int dataAddr, const Vtx *data
     best = ip_find(p, cmdAddr, 0, l);
     if (best < 0) best = ip_find(p, dataAddr, 1, l);
     if (best < 0) best = ip_find(p, dataHash, 2, l);
-    if (best < 0) best = ip_guess(p, l);
+    /* (With an origin given, one not found is one that was not in view.) */
+    if (best < 0 && !known) best = ip_guess(p, l);
     if (best >= 0) {
         IpLoad *m = &p->loads[best];
         m->taken = 1;
         ip.last = best;
         ip.matched++;
-        if (l->mtx >= 0 && ip.mtxPrev[l->mtx] < 0) ip.mtxPrev[l->mtx] = m->mtx;
+        if (l->mtx >= 0 && m->mtx >= 0 && ip.mtxPrev[l->mtx] < 0) {
+            /* The same places in the model, so the two matrices go together. */
+            if (m->shape == l->shape) ip.mtxPrev[l->mtx] = m->mtx;
+            else if (ip.mtxLike[l->mtx][0] < 0) {
+                ip.mtxLike[l->mtx][0] = (short)(c->nLoads - 1);
+                ip.mtxLike[l->mtx][1] = (short)best;
+            }
+        }
         if (n > 1) {
             float cx = l->cx, cy = l->cy, cw = l->cw, mx = m->cx, my = m->cy, mw = m->cw;
             for (i = 0; i < n; i++) {
@@ -713,6 +856,7 @@ static void ip_load(unsigned int cmdAddr, unsigned int dataAddr, const Vtx *data
         } else
             for (i = 0; i < n; i++) g.verts[v0 + i].prev = p->pos[m->pos + i];
     } else if (ip.nLate < IP_LATE && c->nPos + n <= IP_POS) {
+        ip.views[l->view].fresh += l->cw != 1.0f;
         /* Where it was is worked out when the frame is complete (ip_finish);
            until then, and if nothing is found, where it is. */
         ip.late[ip.nLate].pos = l->pos;
@@ -808,6 +952,7 @@ static void out_viewport(float x, float y, float w, float h) {
     if (ip.on) {
         IpRec *r = ip_rec(IP_VIEWPORT);
         if (r) memcpy(r->a, ip.vp, sizeof(ip.vp));
+        ip_view();
     }
     apply_clip();
 }
@@ -942,6 +1087,7 @@ static void out_draw(const PlatDrawState *st, const PlatVtx *v, int n, const Pla
         if (r == NULL) return;
         r->first = ip.nRv;
         r->n = rn;
+        r->view = ip.view;
         r->st = *st;
         if (rv)
             for (i = 0; i < rn; i++) {
@@ -1033,7 +1179,7 @@ static void mid_draw(const IpRec *r, float f) {
     const IpVtx *v = &ip.rv[r->first];
     for (j = 0; j + 3 <= r->n; j += 3, v += 3) {
         PlatVtx *to = &tmp[n];
-        int cut = 0;
+        int cut = 0, sides = IP_SIDES(v[0].prev);
         /* The next triangle but one, and where the next one was, on their
            way from memory while this one is worked out. */
         __builtin_prefetch(v + 6);
@@ -1043,7 +1189,7 @@ static void mid_draw(const IpRec *r, float f) {
         __builtin_prefetch(v[4].prev);
         __builtin_prefetch(v[5].prev);
         for (i = 0; i < 3; i++) {
-            const float *p = v[i].prev;
+            const float *p = IP_WAS(v[i].prev);
             PlatVtx *o = &to[i];
             float x = v[i].v.x, y = v[i].v.y, z = v[i].v.z, w = v[i].v.w;
             if (p) {
@@ -1064,6 +1210,16 @@ static void mid_draw(const IpRec *r, float f) {
             o->t = v[i].v.t;
             *(unsigned int *)&o->r = *(const unsigned int *)&v[i].v.r; /* and g, b, a */
             if (!ortho && mid_outside(o, far)) cut = 1;
+        }
+        /* Which side is seen, here and not where the game's picture has it: a
+           camera that goes through the plane of a wall (Perfect Dark's circles
+           the players before a match) was still behind it, and the wall's back
+           hid everything for one picture (2026-12-30). */
+        if (sides) {
+            float det = to[0].x * (to[1].y * to[2].w - to[2].y * to[1].w) -
+                        to[1].x * (to[0].y * to[2].w - to[2].y * to[0].w) +
+                        to[2].x * (to[0].y * to[1].w - to[1].y * to[0].w);
+            if (sides == 1 ? !(det > 0.0f) : !(det < 0.0f)) continue;
         }
         if (!cut) {
             n += 3;
@@ -1106,7 +1262,7 @@ static void ip_draw_mid(int k, int of) {
         switch (r->kind) {
             case IP_VIEWPORT: plat_gfx_viewport(r->a[0], r->a[1], r->a[2], r->a[3]); break;
             case IP_SCISSOR: plat_gfx_scissor((int)r->a[0], (int)r->a[1], (int)r->a[2], (int)r->a[3]); break;
-            default: mid_draw(r, f); break;
+            default: mid_draw(r, ip.views[r->view].cut ? 1.0f : f); break;
         }
     }
     /* Leave the GPU's viewport as the game's frame left it. */
@@ -1888,6 +2044,10 @@ static void update_draw_state(void) {
     d->z_write = zb && (oml & Z_UPD);
     d->z_decal = (oml & ZMODE_DEC) == ZMODE_DEC;
     d->zmark = PLAT_ZMARK_NONE;
+    if (d->z_write && !d->z_test) {
+        static int told;
+        if (!told++) plat_log("n64rt gfx: depth written without a test at frame %u, other mode %08x", g.frame, oml);
+    }
     /* G_ZS_PRIM: every pixel of the primitive, a rectangle's too, has the
        depth G_SETPRIMDEPTH gave (smoke, dust and rain drawn as rectangles;
        the clouds of Hot Wheels Turbo Racing). */
@@ -2415,6 +2575,8 @@ static void rec_triangle(const LoadedVtx *a, const LoadedVtx *b, const LoadedVtx
         make_vertex(&o[i].v, v[i]);
         o[i].prev = p;
     }
+    if (known > 0 && o[0].prev != NULL && (g.geometryMode & G_CULL_BOTH))
+        o[0].prev = (const float *)((unsigned int)o[0].prev | ((g.geometryMode & G_CULL_BOTH) == G_CULL_FRONT ? 2 : 1));
 }
 
 /* A triangle out of view now that was in view half way from the last frame
@@ -2438,6 +2600,24 @@ static int mid_in_view(const LoadedVtx *a, const LoadedVtx *b, const LoadedVtx *
     switch (g.geometryMode & G_CULL_BOTH) {
         case G_CULL_FRONT: return det < 0.0f;
         default: return det > 0.0f;
+    }
+}
+
+/* A triangle seen from its hidden side now that showed the other in the last
+   frame: somewhere on the way it is still there (mid_draw sees where). */
+static int was_shown(const LoadedVtx *a, const LoadedVtx *b, const LoadedVtx *c) {
+    const float *p = a->prev, *q = b->prev, *s = c->prev;
+    float det;
+    if (p == NULL || q == NULL || s == NULL || (g.geometryMode & G_CULL_BOTH) == G_CULL_BOTH) return 0;
+    det = p[0] * (q[1] * s[3] - s[1] * q[3]) - q[0] * (p[1] * s[3] - s[1] * p[3]) + s[0] * (p[1] * q[3] - q[1] * p[3]);
+    return (g.geometryMode & G_CULL_BOTH) == G_CULL_FRONT ? det < 0.0f : det > 0.0f;
+}
+/* It is not drawn, but may be in the in-between pictures. */
+static void hidden_triangle(const LoadedVtx *a, const LoadedVtx *b, const LoadedVtx *c) {
+    stats.culled++;
+    if (ip.on && ip.prevOk && g.cimgWidth > 64 && was_shown(a, b, c)) {
+        if (g.stateDirty) update_draw_state();
+        rec_triangle(a, b, c);
     }
 }
 
@@ -2726,10 +2906,10 @@ static void draw_triangle(int i0, int i1, int i2) {
         float cross = -det;
         switch (g.geometryMode & G_CULL_BOTH) {
             case G_CULL_FRONT:
-                if (cross <= 0.0f) { stats.culled++; return; }
+                if (cross <= 0.0f) { hidden_triangle(a, b, c); return; }
                 break;
             case G_CULL_BACK:
-                if (cross >= 0.0f) { stats.culled++; return; }
+                if (cross >= 0.0f) { hidden_triangle(a, b, c); return; }
                 break;
             default:
                 stats.culled++;
@@ -4324,6 +4504,13 @@ static void run_list(Gfx *list) {
                 break;
             }
             case G_NOOP:
+                if ((w0 & 0xFFFFFF) == IP_ORIGIN) {
+                    ip.org[1] = w1 != IP_NO_ORIGIN;
+                    ip.org[0] = ip.org[1] ? (short)(w1 >> 16) : 0;
+                    ip.org[2] = ip.org[1] ? (short)w1 : 0;
+                    mvpSerial++;
+                }
+                break;
             case G_SPNOOP:
             case G_RDPLOADSYNC:
             case G_RDPPIPESYNC:
@@ -4695,9 +4882,9 @@ void n64rt_gfx_swap(int wait) {
         if (ip.on || ip.pictures) {
             plat_log("n64rt gfx: in-between: %u of %u loads matched, %u pictures (last 300 frames)", ip.matched,
                      ip.loads, ip.pictures);
-            plat_log("n64rt gfx: in-between: %u loads moved as their matrix, %u camera cuts, %u spinning", ip.byMtx,
-                     ip.cuts, ip.spun);
-            ip.matched = ip.loads = ip.pictures = ip.byMtx = ip.cuts = ip.spun = 0;
+            plat_log("n64rt gfx: in-between: %u loads moved as their matrix, %u camera cuts (%u in a view), %u spinning",
+                     ip.byMtx, ip.cuts, ip.viewCuts, ip.spun);
+            ip.matched = ip.loads = ip.pictures = ip.byMtx = ip.cuts = ip.viewCuts = ip.spun = 0;
         }
     }
     memset(&stats, 0, sizeof(stats));

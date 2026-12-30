@@ -506,6 +506,10 @@ same moment on both sides.
 6. **Review** each test: start with `first-diff.png` (the first frame where the runs differ, beside the last that matched, with a difference map), then `compare.png` at full size where needed. Small contact sheets
    once hid that every racer in Snowboard Kids 2 was invisible. Every
    difference needs a reason.
+   After a change to the runtime's drawing, also `wii/tools/spot_check.py
+   check`: small spots that matched the original when the pictures were last
+   kept (`save`) and do not now, in several pictures of a test. A picture's
+   score does not show them.
 
 A test passes when the port made every screenshot and its log is clean:
 `wii/tools/logcheck.py` reports invalid memory accesses (Dolphin carries on;
@@ -673,7 +677,22 @@ display list commands.
    from there (it keeps the last 256 KB it sent): nothing lost or
    repeated, and the PC carries on with the same log ("the connection
    stalled; the program resumed"). The script line `debugwedge <frame>`
-   makes one send stick, to try it in Dolphin. Lost packets on the Wii's
+   makes one send stick, to try it in Dolphin. A short text log leaves
+   room on a stuck connection for minutes, so the PC also confirms what it
+   has (the number of bytes, at most twice a second), and the program
+   connects again after 8 s without news of what it sent; `debugmute
+   <frame>` tries that. `menu <frame> [keys] [seconds]` opens the settings
+   menu and presses keys, one every 20 frames (`u d l r a b`, `-` for none,
+   `*` for a picture of the menu, frame numbers 900001 and up), then closes
+   it, or leaves it open that long. `hands <frame>`: from then on the real
+   controllers play, for a fault only a person can bring about: the log goes
+   on over the network, and says each key pressed in the menus. `sendfile <path>` puts the end of a text file on the card into
+   the log (a crash report, a settings file). With the wired USB adapter the Wii's whole network
+   sometimes resets itself and is back about 20 s later (Harvest Moon 64, five
+   times in 12 runs, 2026-12-30): the program keeps its log meanwhile, tries
+   again every 5 s and says so in the log ("n64rt net note"). Before, it gave
+   up after 2 s, and a test whose log just stopped ("no log for 120 s", no
+   lock-up report) had played on to its end. Lost packets on the Wii's
    Wi-Fi are what sets this off, and they also break the transfer to the
    Homebrew Channel (stuck at a few percent, then "Error while receiving
    the application" until OK is pressed): `wii-net-test.py` pings the Wii
@@ -811,6 +830,9 @@ Signs of a port bug, and where they came from before:
 | A null message on a game queue right after a controller read; the game reads it as a pointer (Elmo's Letter Adventure) | The game gives the SI event the same queue it passes to `osContStartReadData`, and the runtime sent both its completion message and the event. `N64RT_CONT_EVENT_ONLY` sends only the event when the queues are the same |
 | Fire, flashes or other sprites missing altogether, though the game draws them | `gSPModifyVertex` with `G_MWO_POINT_XYSCREEN` (vertices at one point, moved to the sprite's corners on the screen): ignored until 2026-12-25. The log says "vertex moved on the screen" when a game uses it |
 | Smoke or dust drawn over what stands in front of it | rectangles with one depth each (`G_ZS_PRIM` and `gDPSetPrimDepth`), drawn without a depth test until 2026-12-25. The log says "primitive depth" when a game uses it |
+| Feet, wheels or a board gone while a figure stands on the ground, there again in the air (Tony Hawk's Pro Skater, 2026-12-30) | A shadow drawn at one fixed depth (`G_ZS_PRIM`), then a clear sheet that puts the ground's depth back with `Z_UPD` but no `Z_CMP`: GX does not write depth with the test off, so it has to be a test every pixel passes (`GX_ALWAYS`). The log says "depth written without a test" when a game does this |
+| A shadow darker where it lies over itself, the original's even | The same fixed depth, worked out corner by corner, differs in the last bit, and the second layer passes the test. The runtime gives such a draw a depth range of no size (`depth_range`, gfx_gx.c) |
+| A crash, a frozen settings menu or odd colours after changing the video output (every game, builds of 2026-12-25 to 29) | One frame drawn for the old mode with the new one's sizes, and a texture copy to address 0. `gfxMode` is the mode the GPU is set up for; `wii_rmode` the one asked for. `video-modes` (Tony Hawk) goes through all six changes |
 | Menu text and icons grey and dim where the original has colours (Elmo's Letter Adventure), or small pictures all but invisible (Banjo's egg and feather counters, too small to show in the scores) | I4 or I8 tiles, or 4-bit ones marked RGBA, drawn with TLUT mode on: the RDP reads every 4- and 8-bit texel as a palette index then, whatever the tile's format. The runtime does so for every game since 2026-12-25 (n64rt-3 and older: only with `N64RT_TLUT_ANY_FORMAT`) |
 | A crash writing to a tiny address (DAR 0x3) on the Wii only, in a callback; Dolphin (not strict) runs on | A function passed as a typedef'd callback declares float parameters as integers (or the reverse): MIPS passed both in the same slots, the PowerPC passes floats in FPRs, so later parameters come from the wrong registers. static_checks `callback-type` |
 | Sound effects silent while music plays | A call through the game's own declaration of a libultra function with an integer where the library takes a float (Turok 2's `alSndpSetPitch(sndp, s32)`: pitch read from f1). static_checks `param-type` compares against libultra's `PR/*.h` prototypes |
@@ -874,8 +896,12 @@ Signs of a port bug, and where they came from before:
 | A colour bleeding from one part of a model into the next, where the original has a sharp edge (Snowboard Kids 2's red start line runs out over the snow) | Triangles drawn with `G_SHADING_SMOOTH` off: the N64 gives the whole triangle the colour of its first-named vertex, and the runtime blended all three until 2026-12-24 (`draw_triangle`, gfx_f3dex2.c; the log counts "triangles shaded flat"). Glide64mk2 blends them as well, so the comparison looks fine: check with `REF_GFX=angrylion` |
 | Tests of several games suddenly say "put your ROM at ...", or "ROM read out of range" at boot | The test SD card folder was left half written: Dolphin unpacks its card over `WiiSDSync` when a program ends by itself, and was killed in the middle. `run-headless.sh` puts the old folder (`WiiSDSync.xxx`) back since 2026-12-24 |
 | Light glare or lens flares gone in a game that reads depth back (`plat_gfx_peek_depth`), after the log line "depth cleared in the middle of a frame" | The game clears the depth within the frame (Perfect Dark, before the gun), so at the end of the task there is nothing left to read. Define `n64rt_gfx_depth_clearing` in the game's stubs and read there |
-| Music or a steady note much louder or softer than the original's, the rest level (`audio.txt`; an average spectrum shows one peak off) | The game sets its own reverb (`AL_FX_CUSTOM` with `params`), whose delays strengthen or cancel single notes; the runtime's plain one does not. `-DN64RT_GAME_FX` runs the game's (classic synthesizer, reverbs without chorus) |
+| Music or a steady note much louder or softer than the original's, the rest level (`audio.txt`; an average spectrum shows one peak off) | The game sets its own reverb (`AL_FX_CUSTOM` with `params`), whose delays strengthen or cancel single notes. The runtime plays it by itself since 2026-12-29 when the game hands it to `alInit`; a game whose `alInit` is not the runtime's, or that changes it later, passes it on: `n64rt_audio_fx_load(params)`, `n64rt_audio_fx_type(type)`, `n64rt_audio_fx_param(id, value)`. The log names what is played: "n64rt audio: reverb of 6 sections, 4800 samples" |
+| Music too fast, with clicks, and every sound late; the match in `audio.txt` 0.2 to 0.4 everywhere; the log says "heard after 370 ms, 80 buffers dropped" (both Elmo games, 2026-12-29) | More sound is mixed than played. The game makes buffers longer than a retrace and leaves one out when the audio interface says it is full (`osAiGetStatus`, bit 31), which the runtime never did. It does now (`ai_full` in `ai_fifo.h`). Find such faults with `wii/tools/notecompare.py <ref-audio.wav> <port-audio.wav>`: which notes are in both, wherever they are in time. A sound game gives 0.9 or more, and is heard after 50 ms or less |
+| One kind of sound missing (voices, a jingle), the rest fine | The log's "silent sound" lines say why the mixer skipped one: no voice free, samples not in the ROM, or a kind it does not know. Turok 2's speech is Acclaim's own format, unpacked by the game while it plays: `-DN64RT_STREAM_NEXT=<the game's function that gives the next block>` and `-DN64RT_STREAM_LEN=<its samples>` |
 | Music a few percent slow with short gaps: in `audio.txt` the loudness agrees, the match stays at 0.3 to 0.7 and the offset grows; a test build's log says "n64rt audio: 21 gaps in the last 250 blocks, 8000 of 128000 samples" | The game sizes each sound buffer by `osAiGetLength`, and has to get the N64's answer: what is left of the buffer playing now, sample by sample, without the one waiting behind it (`wii/n64rt/ai_fifo.h`, since 2026-12-29). Before that the answer was all that was queued, in steps of the Wii's output blocks: most games ran 1 to 6% short (Hybrid Heaven, Goemon, Diddy Kong Racing the most). One or two gaps where a level loads are normal. Screenshots, `fullres` ones above all, make gaps of their own: judge the sound with a copy of the test that has one `shot`, at its end. To measure the tempo, `peek` the music's own clock and the game's retrace counter on both sides |
+| Gaps in the sound on the Wii only, in every 4 seconds of play, with four players or in 240p (2026-12-30) | See how the game sizes its buffers. It may make a longer one once and no other until all is well again (Global Assault: `func_800FF8C4`), make sound until the interface is full, which the runtime's reserve has to know of (Turok 2: `N64RT_AI_FIFO_STATUS`), or make the same number of samples each tick whatever the refresh rate: 59.94 Hz in 480i, 59.83 in 240p. Tiny gaps of a few samples at a steady rate are the last kind: samples a tick times ticks a second against the rate played (Perfect Dark: 22,016 against 22,020; played at 22,000 there) |
+| The whole sound too quiet: "loudness differs" in `audio.txt`, "rms port" at 0.3 to 0.8 of "rms orig" over many windows, though the match is good | Read the game's own `env.c` or `n_env.c`. Libultra squares a voice's volume (`(v * v) >> 15`); Rare's takes it as it is (`(v + v) / 2`; Banjo-Kazooie, Diddy Kong Racing): `-DN64RT_LINEAR_VOLUME` in the Makefile's `RT_DEFS`. Then its reverb (the row on reverbs above; for `n_audio` `-DN64RT_FX_CHUNK=184`): a stand-in is softer and duller. Both made these two games 1.03 and 1.04 times the original's level, from 0.73 and 0.60 |
 | A callee's argument null or garbage although the caller's is valid (Global Assault's AI) | A local smaller than what a callee writes into it (a pointer given a whole struct, a 4-byte M2C_UNK given a vector), or an array reached past another's end: the N64 frame had room, the PowerPC's saved registers sit there. Build with GCC's stack protector (Global Assault: `make STACKCHECK=1`, `__stack_chk_fail` logging a back chain) to find the function |
 | Thousands of invalid accesses at small offsets (0x488, 0x2a04: struct fields) from code that reads a global pointer through a base register; the frames still draw but nothing moves | A callee wrote past a local it was given and zeroed the caller's saved registers (the base register became 0). In the disassembly the base comes from a callee-saved register (`lis r31`); look at what the function calls in between. Seen: a clear of 16 words on a 4-word record |
 | Animated characters invisible (their shadows drawn), or invalid reads and a crash in model drawing right after boot (Banjo-Kazooie) | A local `f32 sp88[3]` given to a function that writes a 3x3 matrix (`animMtxList_setBoned` → `func_80345274`): the extra floats overwrote the caller's saved registers. A stack-protector build hid it (other frame layout) and, left in the build directory, mixed objects of both kinds. To find the call: store r14-r31 (`stmw`) before and after each call in the suspect loop and log any change. Stack-check builds now use their own directory and names (`build-stackcheck/`, `<game>-wii-stackcheck.elf`) |
@@ -892,6 +918,8 @@ Signs of a port bug, and where they came from before:
 | Invalid reads inside `_svfprintf_r` at small values or 0x43300000 (the numbers being printed; Tony Hawk's Pro Skater) | A `va_list` from ultralib's `<stdarg.h>`, the MIPS one (`char *`), handed to newlib's `vsprintf`. Files compiled with `RT_CFLAGS` (ultralib's include paths) get it: use `__builtin_va_list`, `__builtin_va_start` there (`wii/thps/thps_stubs.c`). Decomp files that walk their arguments by hand (`ap = &last + 1`) need `<stdarg.h>` under `TARGET_WII` |
 | A menu with one item of garbage text where there should be several, or a game picking sounds at random (Tony Hawk's Pro Skater) | A function taking `...` that walks its extra arguments from the stack through a parameter's address (`ap = (char *)&count + 4`, or a home-made `va_start` of that form). MIPS callers put them right after the named ones; the PowerPC passes them in registers. `static_checks.py` reports these (stack-varargs); use `<stdarg.h>` under `TARGET_WII` |
 | Invalid reads at 0, 4, 8 just after a call to a small inline helper; Tony Hawk's Pro Skater crashed as a level started | The helper returns the address of its own local (`return &r;`). The N64 build read it back before the stack was reused; GCC returns a null pointer. `static_checks.py` reports these (local-addr); make the local `static` under `TARGET_WII` when every caller copies the value at once |
+| A reverb, a table or a setting reads as zeros (log: "the game's reverb (0 sections, 0 samples)") | Its numbers are in an array declared inside an inner block and read after the block's end: the N64's stack still held them, GCC never wrote them. `static_checks.py` reports these (block-addr); make the array `static` under `TARGET_WII` |
+| Instruments or effects missing when much is playing (log: "all N voices busy: ... sounds without one") | The mixer has the number of voices the game asks for (`maxPVoices`, 60 at most) and takes the least important one over when all are busy, as libultra does. A game that sets its synthesizer up without the runtime's `alInit` has to say how many: `n64rt_audio_voices()` (BattleTanx 2) |
 | The level missing, characters drawn on the background colour; most triangles counted "clipped" (whole triangles off screen; Tony Hawk's Pro Skater) | A matrix local declared too short (`f32 m[4][3]`, `f32 m[12]`) whose last row is the next local on the original's stack (`copy = pos` right after it). Compare the local's offsets in the ROM's code with the function's other locals; declare the whole 4 x 4 under `TARGET_WII` and write the row into it |
 | An effect that never appears (Turok 2's light rays over the Acclaim logo), a handler acting on a huge or random value | A function called only through a table in the game's data, which the callers pass a small struct by value (an 8-byte event value) and whose definition declares that parameter as an `int`. MIPS put the struct's first word in that register; on the PowerPC a struct by value is passed as a pointer to a copy, so the handler reads an address (0x9xxxxxxx). abicheck cannot see these, as no call names them: read the dispatcher's call and each handler's parameters; under `TARGET_WII` take the struct and use its first word |
 | Text or a surface with dark or coloured horizontal lines that the original does not have (Turok 2's menu letters) | A tile declared with a line of 0 (`G_SETTILE`, bits 9-17). The RDP then reads row 0 for every row; the runtime decodes such a tile as one row (`gfx_f3dex2.c`, `lookup_texture_once`). If a texture still stripes, trace the frame (`N64RT_DL_TRACE`) and read the tile's line and the combiner |
@@ -1000,7 +1028,35 @@ difference in the sheets has a reason.
   third place; small fast things and fine patterns count too, so look at the
   sheet) and "again" what differs when
   the frame is drawn a second time from the recording (should be 0).
-  `inbetween.png` shows the worst ones. Also read the log's "in-between: N
+  `inbetween.png` shows the worst ones.
+  That sees one picture in several hundred. For what is wrong in a single one
+  (Tony Hawk's floor was gone for 1/60 s now and then, 2026-12-30: "graphical
+  glitches in 60 fps mode"), `wii/tools/framedump.py <game>
+  <test>+60fps+speed+stamp` records every picture the TV would show with
+  Dolphin's frame dump and lists those that do not fit between their
+  neighbours, by the frame number each carries in its top lines (`stamp`). A
+  camera cut, a flash of the game's own or a menu that changes at once is
+  listed too, so look at the sheet; the same test without `+60fps` lists the
+  game's own (Tony Hawk's Warehouse has a lamp that flickers: one bright
+  picture after a fall, in the original as well). The dump keeps one picture
+  of every two retraces, so with `stamp` only the in-between ones are shown. That fault: a piece of the level drawn from
+  another copy, whose points are measured from another place. What finds no
+  partner is moved as its matrix was, and the two copies' matrices do not go
+  together; now only matrices of the same points count as a pair, and otherwise
+  the camera's move is taken from the pieces around it (`ip_carry_like`).
+  A split screen draws each piece once per player: it is looked for in the same
+  viewport, and a jump of one player's camera is found by itself (`ip.views`;
+  "N in a view" in the log's line of camera cuts). And which side of a
+  triangle is seen is worked out where the in-between picture has it, not taken
+  from the game's own: a camera passing through the plane of a wall was still
+  behind it, and the wall's back hid everything for one picture.
+  A game that measures its level from the camera's own tile (Harvest Moon 64)
+  renumbers all of it when the camera enters the next one, and each tile has
+  the numbers its neighbour had: the map went half a tile off for one picture,
+  the house in two. Such a game says where it measures from with a no-operation
+  in its display list (`IP_ORIGIN` in `gfx_f3dex2.c`; `MAP_ORIGIN` in its
+  `map.c`), and its tiles are then known by their place in the level.
+  Also read the log's "in-between: N
   of M loads matched, P pictures" line (P should be about the number of
   frames, 300 a line, unless they were stopped). `set fps=60-mid` in a test shows the in-between picture instead of
   the frame. Things that pop rather than move

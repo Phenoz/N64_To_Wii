@@ -62,8 +62,12 @@ handles it, and an F3D-family decoder is needed for Perfect Dark anyway.
       played through.
 - [x] Static checks: nothing left (one finding, fixed in the patch).
 - [x] Rare's audio additions: the effects switch (alFxReverbSet) and the
-      stereo/mono/headphones pan modes go to the runtime's synthesizer. Its
-      one reverb serves both effect buses (func_80065A80 changes nothing).
+      stereo/mono/headphones pan modes go to the runtime's synthesizer. Since
+      2026-12-29 also Rare's volume rule (`env.c`: not squared, unlike
+      libultra's; `N64RT_LINEAR_VOLUME`) and the game's own
+      reverb; before, all of it was a quarter too quiet. That one
+      reverb serves both effect buses (func_80065A80 changes nothing): the
+      sound effects' bus has AL_FX_BIGROOM in the original.
 - [x] First hardware run (2026-11-29): no file-select highlight, choppy race
       audio, slowdown at the balloon. The highlight: G_SETCIMG/G_SETZIMG
       addresses were not resolved through the segment table, so the colour

@@ -1,0 +1,49 @@
+# covers: 60 fps: every picture of the start of a run, numbered (tools/framedump.py)
+# port-only
+set fps=60
+stamp
+press 120 6 A
+press 320 6 A
+press 1400 6 START
+press 1610 6 START
+press 1880 6 DD
+press 1940 6 DD
+press 2060 6 A
+press 2360 6 A
+press 2660 6 A
+press 2960 6 A
+press 3260 6 A
+press 3560 6 A
+stick 3700 60 0 80
+press 3780 25 A
+press 3802 12 DL
+press 3807 6 CL
+stick 3810 30 -80 0
+stick 3850 40 0 80
+press 3900 25 A
+press 3922 12 DR
+press 3927 6 CR
+stick 3930 30 80 0
+stick 3970 40 0 80
+press 4020 25 A
+press 4042 12 DU
+press 4047 6 CL
+stick 4050 30 -80 0
+stick 4090 40 0 80
+press 4140 25 A
+press 4162 12 DD
+press 4167 6 CR
+stick 4170 30 80 0
+stick 4210 40 0 80
+press 4260 25 A
+press 4282 12 DL
+press 4287 6 CL
+stick 4290 30 -80 0
+stick 4330 40 0 80
+press 4380 25 A
+press 4402 12 DR
+press 4407 6 CR
+stick 4410 30 80 0
+stick 4450 40 0 80
+shot 3780
+shot 4460

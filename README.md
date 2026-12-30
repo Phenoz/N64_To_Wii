@@ -141,7 +141,10 @@ report problems in their code to them, not here.
 ## You need your own ROM
 
 To build a game you supply your own dump of the cartridge as a big-endian
-`.z64` file. The setup script recognises the game from its checksum:
+`.z64` file (`.v64`, `.n64` and zipped ones are converted). The setup script
+recognises the game from its checksum, and says which version is needed if
+yours is another one (Perfect Dark, for one, needs the US version 1.1, not
+1.0):
 
 <details>
 <summary>Supported ROMs (SHA-1)</summary>
@@ -177,12 +180,16 @@ it rebuilds it byte for byte; the Wii program is compiled from that source
 tree. At run time the Wii reads the same ROM from the SD card for graphics,
 sound, text and everything else.
 
+There is also a ready-made download on the
+[releases page](https://github.com/Phenoz/N64_To_Wii/releases): the launcher
+and builders to double-click on Windows or macOS (they need Docker Desktop).
+
 **Please do not share built `.dol` or `.elf` files**: they contain the
 compiled game.
 
 ## Building
 
-Put your ROMs in one folder (US versions; `.z64`, `.v64` or `.n64`; the
+Put your ROMs in one folder (US versions; `.z64`, `.v64` or `.n64`, or zipped; the
 checksums are in [You need your own ROM](#you-need-your-own-rom)). One command
 builds every supported game in it and makes an `sd-card` folder there with
 everything for the SD card: the launcher, the games and your ROMs, each where
@@ -206,6 +213,9 @@ minutes to an hour, depending on the games. The `n64towii` volume keeps that
 work, so running it again (after adding a ROM, or to update: `--pull always`
 fetches the newest image first) only builds what changed; `docker volume rm n64towii` deletes it. On a Mac with an Apple chip
 it runs under emulation, more slowly.
+
+If a game fails, the others are still built; what went wrong is in `logs/` in
+your ROM folder. Running it again goes on where it stopped.
 
 Some steps print nothing for several minutes (Hybrid Heaven and Snowboard Kids
 the longest); let it run. If it says it found no ROMs although the folder has
@@ -234,7 +244,21 @@ Wii program; then the launcher, and the `sd-card` folder in this folder. The
 first run downloads about 1 GB of toolchains. If a game fails, the others are
 still built; its log is in `logs/`.
 
-To rebuild only the Wii programs afterwards:
+### Updating
+
+Run the same command again (without Docker: `git pull` in the clone first).
+Everything it knows is brought up to date, only what changed is rebuilt, and
+the `sd-card` folder is made anew: copy its contents over the ones on your SD
+card. Saves and settings are other files in the same folders, so they stay.
+
+Every game and the launcher show the date of their build: the launcher at the
+top of its list, a game at the top of its settings menu. All of one release
+have the same date; the launcher marks a game that is older than itself. What
+each release changed is in [CHANGELOG.md](CHANGELOG.md).
+
+### After changing something yourself
+
+To rebuild only the Wii programs:
 
 ```bash
 source toolchain/env.sh
@@ -260,12 +284,13 @@ sd:/n64wii/<game>/         one folder per game:
     <game>.z64             your ROM
     <game>.sra, <game>.mpk saves (made by the game)
     settings.txt           the settings menu's choices
-    n64rt-log.txt          written if the game crashes
+    n64rt-log.txt          written if the game crashes or stops (send it with a report)
 ```
 
 Start **n64toWii** from the Homebrew Channel. It lists the installed games (and
-says which still need their ROM) and starts the one you pick; leaving a game
-from its settings menu brings you back.
+says which still need their ROM, or come from an older build than the
+launcher) and starts the one you pick; leaving a game from its settings menu
+brings you back.
 
 ### Dolphin
 
@@ -279,12 +304,21 @@ Turn on SD card folder sync (Config, Wii, SD Card), put the ROM in
 
 Up to four controllers, in any mix:
 
-| | Stick | A | B | Z | Start | C buttons | L / R |
+| N64 | Stick | A | B | Z | Start | C buttons | L / R |
 |---|---|---|---|---|---|---|---|
-| GameCube controller | stick | A | B | Z | Start | C-stick (X = C-right, Y = C-left) | L / R |
-| Classic Controller | left stick | a | b | ZL / ZR | + | right stick (x, y) | L / R |
+| GameCube controller | stick | A | B | L | Start | C-stick (X = C-right, Y = C-left) | Z / R |
+| Classic Controller | left stick | a | b | ZL / ZR | + | right stick (x = C-right, y = C-left) | L / R |
 | Wii Remote + Nunchuk | stick | A | B | Z | + | d-pad (C = C-down) | 1 / 2 |
 | Wii Remote held sideways | d-pad | 2 | 1 | A | + | B = C-down, minus = C-up | |
+
+Tony Hawk's Pro Skater is played on the C buttons, so there they are on the
+main ones: on a GameCube controller A is ollie (C-down), B flip (C-left), X
+grab (C-right) and Y grind (C-up), with L and R turning as on the N64. In the
+menus A and B still do what the N64's did.
+
+**Your own layout:** "Controls" in the settings menu (see below) lists every
+button of the controller in your hands and what it presses; left and right
+change it. It is kept per game and per kind of controller.
 
 ### Settings
 
@@ -297,10 +331,11 @@ one setting per line:
 |---|---|
 | `video=240p` | 240-line progressive output like the N64's, for CRT TVs, its edges smoothed as the N64 did. Offered only for games the N64 showed in 240p |
 | `video=240p-sharp` | The same without the smoothing: sharper, but small details shimmer as they move |
-| `aspect=4:3` | Always keep the picture 4:3 with side bars (default: only when the console is set to 16:9) |
+| `aspect=4:3` | Side bars always, for a 16:9 TV (default: only when the console is set to 16:9). On a 4:3 TV they squeeze the picture |
 | `aspect=stretch` | Always fill the screen |
 | `speed=double` | Harvest Moon 64: 60 game steps a second instead of 30 (everything moves twice as fast) |
 | `split=smooth` | Split screen at the one-player frame rate, 30 pictures a second: the Snowboard Kids games (the N64 drew 15), and Turok 2 with three or four players (20). The game runs at the same speed. In the settings menu: "Split screen" |
+| `gc.x=Z` | What a button presses, for your own layout (the settings menu's "Controls" writes these). `gc.`, `classic.`, `nunchuk.` or `remote.`, the button (`a`, `b`, `x`, `y`, `l`, `r`, `z`, `zl`, `zr`, `c`, `1`, `2`, `plus`, `minus`, `start`, `up`, `down`, `left`, `right`, `c-up`, `c-down`, `c-left`, `c-right`), then `A`, `B`, `Z`, `L`, `R`, `Start`, `C-up`, `C-down`, `C-left`, `C-right`, `D-pad-up` (and so on), several with `+`, or `none` |
 | `draw=far` | Snowboard Kids games: scenery and objects are drawn twice as far away in races |
 | `rumble=on` | Games with Rumble Pak support: a Rumble Pak in every controller, except controller 1 in a game that saves to a Controller Pak there (default). `rumble=all` puts one in controller 1 too (that game then has no Controller Pak); `rumble=off` none. The GameCube controller's or Wii Remote's motor rumbles |
 | `fps=60` | Experimental: pictures in between the game's own, so a game drawn at 30 or 20 a second is shown at 60. The game runs at its usual speed: in scenes too busy to draw twice the extra pictures pause. Things that cannot be matched from one frame to the next (2D overlays, things appearing) still move at the game's own rate |
@@ -315,9 +350,7 @@ image, one pak, in the first controller).
 ### Known limitations
 
 - The Rumble Pak and the Controller Pak share controller 1, as on the N64
-  (see `rumble` above). The Snowboard Kids games and Harvest Moon 64 are
-  built with an older runtime that has no Rumble Pak yet.
-- The reverb is an approximation of the N64's.
+  (see `rumble` above).
 - 480p needs a component cable and the console set to 480p; 240p is offered
   only where the N64 itself was 240p.
 - Each game's test list notes where it still differs from the original.

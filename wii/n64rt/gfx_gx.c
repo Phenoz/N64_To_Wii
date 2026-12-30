@@ -16,7 +16,8 @@
 #include "plat.h"
 
 /* from plat_wii.c */
-extern GXRModeObj *wii_rmode;
+extern GXRModeObj *wii_rmode;      /* the TV's mode now (the settings menu changes it) */
+extern GXRModeObj *wii_rmode_full; /* the console's own: no other has more lines */
 extern void *wii_xfb[3];
 extern void OSReport(const char *fmt, ...);
 
@@ -113,6 +114,12 @@ static unsigned int frameCount;
    from another thread can land in the middle of a triangle. */
 static volatile int modePending;
 void plat_gfx_mode_changed(void) { modePending = 1; }
+/* The mode the GPU is set up for: wii_rmode as of the last apply_mode. The
+   frame being drawn while the menu changes the mode is finished in this one.
+   With the sizes of both mixed, going from "240p, sharp" to 480i or back sent
+   that frame through the smooth 240p's texture, which is not there: a copy
+   to address 0, over the Wii's own data and the game's. */
+static GXRModeObj *gfxMode;
 
 /* libogc pauses one thread, "the GX thread", when the GPU's command queue
    fills up (the GPU behind by FIFO_SIZE), and lets it go on when the GPU has
@@ -171,16 +178,37 @@ static int smooth_tex(int w, int h) {
     return 1;
 }
 
+/* The projection the GPU has (load_projection), and the viewport: its place,
+   and the screen depths of the near and far planes. */
+static struct {
+    int known, ortho, z_decal, z_fixed, at_near;
+    float z_at, a, b;
+} projSet;
+static float vpNow[4], vpNear, vpFar;
+static void depth_range(float near, float far) {
+    vpNear = near;
+    vpFar = far;
+    GX_SetViewport(vpNow[0], vpNow[1], vpNow[2], vpNow[3], near, far);
+}
+static void set_viewport(float x, float y, float w, float h) {
+    vpNow[0] = x;
+    vpNow[1] = y;
+    vpNow[2] = w;
+    vpNow[3] = h;
+    depth_range(0.0f, 1.0f);
+    projSet.known = 0; /* it may want another range */
+}
+
 static void apply_mode(void) {
     gx_writer();
-    GXRModeObj *rm = wii_rmode;
+    GXRModeObj *rm = gfxMode = wii_rmode;
     f32 yscale;
     u32 xfbHeight;
 
     drawnH = rm->efbHeight;
     if (rm->efbHeight <= 264 && plat_smooth_240p() && smooth_tex(rm->fbWidth, 2 * rm->efbHeight))
         drawnH = 2 * rm->efbHeight;
-    GX_SetViewport(0, 0, rm->fbWidth, drawnH, 0, 1);
+    set_viewport(0, 0, rm->fbWidth, drawnH);
     yscale = GX_GetYScaleFactor(rm->efbHeight, rm->xfbHeight);
     xfbHeight = GX_SetDispCopyYScale(yscale);
     GX_SetScissor(0, 0, rm->fbWidth, drawnH);
@@ -545,12 +573,12 @@ void plat_gfx_viewport(float x, float y, float w, float h) {
         }
     }
 #endif
-    GX_SetViewport(offX + x * scaleX, offY + y * scaleY, w * scaleX, h * scaleY, 0.0f, 1.0f);
+    set_viewport(offX + x * scaleX, offY + y * scaleY, w * scaleX, h * scaleY);
 }
 
 void plat_gfx_scissor(int x0, int y0, int x1, int y1) {
     gx_writer();
-    int maxW = wii_rmode->fbWidth, maxH = drawnH;
+    int maxW = gfxMode->fbWidth, maxH = drawnH;
     int sx = (int)(offX + x0 * scaleX), sy = (int)(offY + y0 * scaleY);
     int sw = (int)(offX + x1 * scaleX) - sx, sh = (int)(offY + y1 * scaleY) - sy;
     /* Never draw into the borders, whatever the game asks for. */
@@ -629,7 +657,7 @@ static unsigned int lastWanted; /* the frame that last asked for the last pictur
 static unsigned int lastKept;   /* the frame whose picture it holds, + 1 */
 
 unsigned int plat_gfx_screen_tex(int last, float *w, float *h, float *x0, float *y0) {
-    int fw = wii_rmode->fbWidth, fh = drawnH, id;
+    int fw = gfxMode->fbWidth, fh = drawnH, id;
     last = last != 0;
     if (last) lastWanted = frameCount + 1;
     if (screenTex[last].id != 0 && (screenTex[last].w != fw || screenTex[last].h != fh)) {
@@ -667,7 +695,7 @@ int plat_gfx_last_ready(void) {
 }
 
 static void copy_screen_tex(int last) {
-    GXRModeObj *rm = wii_rmode;
+    GXRModeObj *rm = gfxMode;
     if (screenTex[last].id == 0) return;
     if (last) lastKept = frameCount + 1;
     gpuSent++;
@@ -1062,10 +1090,6 @@ static struct {
     unsigned int hi, lo, prim, env, fogColor;
     int lod;
 } tevSet;
-static struct {
-    int known, ortho, z_decal, z_fixed, at_near;
-    float z_at, a, b;
-} projSet;
 
 static void forget_sent(void) { tevSet.known = projSet.known = 0; }
 
@@ -1323,6 +1347,7 @@ static void emit_vertices(const PlatDrawState *st, const PlatVtx *v, int n) {
 }
 
 static void load_projection(const PlatDrawState *st) {
+    float near = 0.0f, far = 1.0f;
     Mtx44 proj;
     memset(proj, 0, sizeof(proj));
     proj[0][0] = 1.0f;
@@ -1374,10 +1399,16 @@ static void load_projection(const PlatDrawState *st) {
         if (st->z_fixed) {
             proj[2][2] = 1.0f - span * 0.5f * (1.0f + st->z_at) + (st->z_decal ? 0.002f * span : 0.0f) - NEAR_EPS;
             proj[2][3] = 0.0f;
+            /* Exactly the same depth everywhere: worked out corner by corner
+               it differs in the last bit, and where Tony Hawk's shadow lies
+               over itself it was dark twice (the N64 draws only the first of
+               two at the same depth). */
+            near = far = 1.0f - proj[2][2];
         }
         proj[3][2] = -1.0f;
         GX_LoadProjectionMtx(proj, GX_PERSPECTIVE);
     }
+    if (near != vpNear || far != vpFar) depth_range(near, far);
 }
 
 /* Marks (alpha 0) where the decal is too far in front of what is there: where
@@ -1503,9 +1534,14 @@ void plat_gfx_draw(const PlatDrawState *st, const PlatVtx *v, int n) {
 
     /* The N64 only draws a pixel that is strictly nearer than what is there
        (equal depth loses, so of two sprites at the same depth the first one
-       drawn stays on top). Decals are the exception: they match the surface. */
-    GX_SetZMode(st->z_test ? GX_TRUE : GX_FALSE, st->z_decal ? GX_LEQUAL : GX_LESS,
-                st->z_write ? GX_TRUE : GX_FALSE);
+       drawn stays on top). Decals are the exception: they match the surface.
+       Depth written without a test (Z_UPD alone): with the test off GX does
+       not write either, so it is a test that every pixel passes. Tony Hawk's
+       Pro Skater draws the skater's shadow at one fixed depth, then puts the
+       floor's back this way with a clear sheet; without that, the feet and
+       the board were behind the shadow (until 2026-12-30). */
+    GX_SetZMode(st->z_test || st->z_write ? GX_TRUE : GX_FALSE,
+                !st->z_test ? GX_ALWAYS : st->z_decal ? GX_LEQUAL : GX_LESS, st->z_write ? GX_TRUE : GX_FALSE);
     if (st->blend) {
         GX_SetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
     } else {
@@ -1777,14 +1813,14 @@ static void ready_to_clear(int lines) {
     GX_SetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
     GX_SetColorUpdate(GX_TRUE);
     GX_SetAlphaUpdate(GX_TRUE); /* the clear sets alpha 255 (see efbAlpha) */
-    GX_SetScissor(0, 0, wii_rmode->fbWidth, lines);
+    GX_SetScissor(0, 0, gfxMode->fbWidth, lines);
 }
 
 /* Smooth 240p: the picture of drawnH lines into a texture (clearing them),
    and back at half the height. A line's centre falls between two of the
    texture's, so the filter takes half of each. */
 static void squeeze_picture(void) {
-    GXRModeObj *rm = wii_rmode;
+    GXRModeObj *rm = gfxMode;
     PlatDrawState st;
     PlatVtx v[6];
     int i;
@@ -1813,7 +1849,7 @@ static void squeeze_picture(void) {
         v[i].t = below ? 1.0f : 0.0f;
         v[i].r = v[i].g = v[i].b = v[i].a = 255;
     }
-    GX_SetViewport(0, 0, rm->fbWidth, rm->efbHeight, 0, 1);
+    set_viewport(0, 0, rm->fbWidth, rm->efbHeight);
     plat_gfx_draw(&st, v, 6);
     if (viewport[2] != 0.0f) plat_gfx_viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
 }
@@ -1822,7 +1858,7 @@ static void copy_efb(void *xfb) {
     gx_writer();
     gpuSent++;
     ready_to_clear(drawnH);
-    if (drawnH != wii_rmode->efbHeight) {
+    if (drawnH != gfxMode->efbHeight && smoothTex != 0) {
         squeeze_picture();
         ready_to_clear(drawnH);
     }
@@ -1878,13 +1914,50 @@ static u16 lastToken;
 static void *pendFirst, *pendQueue[POOL];
 static int pendCount;
 
+static volatile int pendOld; /* that frame is for the video mode before a change: not shown */
+
+#ifdef N64RT_SCREENSHOTS
+/* Script line "stamp": each picture carries its number in its top lines, for a
+   recording of the in-between pictures (Dolphin's frame dump; tools/framedump.py):
+   the test frame times 4, plus which in-between picture it is (0: the game's
+   own). White, black, white, then 24 bits, 16 dots and 8 lines each. */
+int plat_test_stamp;
+static struct {
+    void *fb;
+    unsigned int id;
+} stampIds[8];
+static void stamp_note(void *fb, unsigned int id) {
+    int i;
+    for (i = 0; i < 7 && stampIds[i].fb != NULL && stampIds[i].fb != fb; i++)
+        ;
+    stampIds[i].fb = fb;
+    stampIds[i].id = id;
+}
+static void stamp_draw(void *fb) {
+    int i, bit, x, y;
+    if (!plat_test_stamp) return;
+    for (i = 0; i < 8 && stampIds[i].fb != fb; i++)
+        ;
+    if (i == 8) return;
+    for (bit = 0; bit < 27; bit++) {
+        int on = bit < 3 ? bit != 1 : stampIds[i].id >> (26 - bit) & 1;
+        for (y = 0; y < 8; y++)
+            for (x = 0; x < 8; x++)
+                ((volatile u32 *)fb)[y * (wii_rmode->fbWidth / 2) + 40 + bit * 8 + x] = on ? 0xEB80EB80u : 0x10801080u;
+    }
+}
+#else
+#define stamp_draw(fb) ((void)0)
+#endif
+
 static void show_pending(void) {
     extern volatile int plat_menu_showing;
     int i;
     pendValid = 0;
-    if (plat_menu_showing) return;
+    if (plat_menu_showing || pendOld) return;
     nextShown = pendFirst;
     nextShownAt = viCount;
+    stamp_draw(pendFirst);
     VIDEO_SetNextFramebuffer(pendFirst);
     VIDEO_Flush();
     for (i = 0; i < pendCount; i++) queue[queueCount++] = pendQueue[i];
@@ -1909,6 +1982,7 @@ static void show_when_copied(void *first, void *const *rest, int nRest) {
     pendFirst = first;
     for (i = 0; i < nRest; i++) pendQueue[i] = rest[i];
     pendCount = nRest;
+    pendOld = modePending;
     pendToken = ++lastToken;
     pendValid = 1;
     _CPU_ISR_Restore(level);
@@ -1952,6 +2026,7 @@ void plat_gfx_retrace(void) {
         nextShownAt = viCount;
         for (i = 1; i < queueCount; i++) queue[i - 1] = queue[i];
         queueCount--;
+        stamp_draw(nextShown);
         VIDEO_SetNextFramebuffer(nextShown);
         VIDEO_Flush();
     }
@@ -1967,7 +2042,8 @@ static int pool_ready(void) {
         pool[0] = wii_xfb[0];
         pool[1] = wii_xfb[1];
         for (i = 2; i < POOL; i++) {
-            void *fb = SYS_AllocateFramebuffer(wii_rmode);
+            /* (full size, also when it starts in 240p: the menu can go to 480) */
+            void *fb = SYS_AllocateFramebuffer(wii_rmode_full);
             if (fb == NULL) break;
             pool[i] = MEM_K0_TO_K1(fb);
         }
@@ -1994,20 +2070,20 @@ static void *pool_take(void *const *busy, int nBusy) {
    come out the same (tools/fps60check.py). Only F when the frame has no
    in-between picture. */
 static void check_copy(int i, void *xfb) {
-    unsigned int size = VIDEO_GetFrameBufferSize(wii_rmode);
+    unsigned int size = VIDEO_GetFrameBufferSize(wii_rmode_full);
     if (checkPics[i] == NULL || xfb == NULL) return;
     DCInvalidateRange(MEM_K1_TO_K0(xfb), size);
     memcpy(checkPics[i], MEM_K1_TO_K0(xfb), size);
 }
 static unsigned int check_begin(void) {
     extern unsigned int plat_test_shot_due(void);
-    unsigned int size = (VIDEO_GetFrameBufferSize(wii_rmode) + 31) & ~31u, label;
+    unsigned int size = (VIDEO_GetFrameBufferSize(wii_rmode_full) + 31) & ~31u, label;
     int i;
     if (plat_test_shot_mid != 2 || checkLabel || (label = plat_test_shot_due()) == 0) return 0;
     for (i = 0; i < 4; i++)
         if (checkPics[i] == NULL) {
             unsigned char *m = (unsigned char *)plat_alloc_mem2(size + 32);
-            if (m == NULL) m = (unsigned char *)SYS_AllocateFramebuffer(wii_rmode); /* Turok 2 fills MEM2 */
+            if (m == NULL) m = (unsigned char *)SYS_AllocateFramebuffer(wii_rmode_full); /* Turok 2 fills MEM2 */
             if (m == NULL) {
                 plat_log("n64rt: fps=60-check: no memory for the pictures");
                 return 0;
@@ -2067,6 +2143,10 @@ void plat_gfx_end_frame_interp(int wait, int mids, void (*draw_mid)(int k, int o
     }
     /* Test builds can be told to take the first in-between picture instead. */
 #ifdef N64RT_SCREENSHOTS
+    {
+        extern unsigned int plat_test_frame(void);
+        for (k = 0; k < n; k++) stamp_note(pics[k], plat_test_frame() * 4 + k);
+    }
     if (check) {
         if (n > 1) {
             draw_mid(1, 1);
@@ -2075,7 +2155,7 @@ void plat_gfx_end_frame_interp(int wait, int mids, void (*draw_mid)(int k, int o
         gpu_wait("fps=60-check");
         check_copy(0, pics[n > 1 ? 1 : 0]);
         check_copy(2, pics[0]);
-        DCInvalidateRange(checkPics[3], VIDEO_GetFrameBufferSize(wii_rmode));
+        DCInvalidateRange(checkPics[3], VIDEO_GetFrameBufferSize(wii_rmode_full));
         if (n == 1) plat_log("n64rt: fps=60-check: frame %u has no in-between picture", check);
         checkCount = n > 1 ? 4 : 1;
         checkLabel = check;
@@ -2089,6 +2169,12 @@ void plat_gfx_end_frame_interp(int wait, int mids, void (*draw_mid)(int k, int o
         int nRest = 0;
         for (k = 2; k < n; k++) rest[nRest++] = pics[k];
         if (n > 1) rest[nRest++] = pics[0];
+#ifdef N64RT_SCREENSHOTS
+        /* Dolphin's frame dump keeps one picture of every two retraces, always
+           the same one of a pair: only the in-between ones then, each until
+           the next frame's. */
+        if (n > 1 && plat_test_stamp) nRest--;
+#endif
         show_when_copied(n > 1 ? pics[1] : pics[0], rest, nRest);
     }
     if (modePending) {
@@ -2147,6 +2233,12 @@ void plat_gfx_end_frame(int wait) {
         copy_efb(fb);
         note_shot(fb);
         lastReal = fb;
+#ifdef N64RT_SCREENSHOTS
+        {
+            extern unsigned int plat_test_frame(void);
+            stamp_note(fb, plat_test_frame() * 4);
+        }
+#endif
         {
             u32 level;
             _CPU_ISR_Disable(level);
@@ -2183,7 +2275,7 @@ void *plat_gfx_last_xfb(void) { return lastReal ? lastReal : wii_xfb[0]; }
    after the GPU's own buffer is cleared. */
 static void read_shown(unsigned short *dst, int w, int h, int stride, int y0, int y1) {
     const unsigned char *xfb = plat_gfx_last_xfb();
-    int fbw = wii_rmode->fbWidth, efbh = drawnH, xfbh = wii_rmode->xfbHeight;
+    int fbw = gfxMode->fbWidth, efbh = drawnH, xfbh = gfxMode->xfbHeight;
     float sx = N64_W * scaleX / w, sy = N64_H * scaleY / h;
     int x, y;
     if (xfb == NULL || w <= 0 || h <= 0 || y0 < 0 || y1 > h) return;

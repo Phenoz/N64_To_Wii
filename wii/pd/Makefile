@@ -95,7 +95,8 @@ package: $(TARGET).elf
 	@[ "$(SHOTS)" != 1 ] || { echo "package: use the normal build (without SHOTS=1)"; exit 1; }
 	@rm -rf dist && mkdir -p dist/n64wii/pd
 	@cp $(TARGET).dol dist/n64wii/pd/boot.dol
-	@cp package/meta.xml package/icon.png dist/n64wii/pd/
+	@cp package/icon.png dist/n64wii/pd/
+	@$(PUT_META) dist/n64wii/pd/meta.xml
 	@printf 'Put your own Perfect Dark (USA, Rev 1) ROM here, named pd.z64 (big-endian .z64).\n' > dist/n64wii/pd/README.txt
 	@echo packaged dist/
 

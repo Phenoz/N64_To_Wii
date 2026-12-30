@@ -413,3 +413,22 @@ call while the game is built. None is known to have shown.
    2026-12-28: the other five worlds the same way (`walk-river`,
    `walk-marshes`, `walk-lair`, `walk-hive`, `walk-ship`): all 167 of their
    warp points, no faults.
+
+## Speech (2026-12-29)
+
+The voices of the cutscenes are in Acclaim's own compressed format (Huffman
+codes and an inverse MDCT; wave table type 2). On the N64 the game unpacks them
+while the synthesizer plays (`alAdecPull`); the runtime's mixer skipped them
+without a word. It now takes them block by block from the game's
+`adecNextFrame()` (`N64RT_STREAM_NEXT`, `N64RT_STREAM_LEN` in the Makefile).
+Test `newgame` with `AUDIO=1`: match 0.89, no window marked.
+
+## Gaps in the sound with four players (2026-12-30)
+
+`speed-4p+240p+60fps` on the Wii: 38 to 60 gaps in each 4 seconds of a match's
+first 12, up to a fifth of the sound (17,000 to 27,000 of 128,000 samples). The
+game makes sound until the audio interface is full (`__amMain`), which was "two
+of its buffers" whatever happened (`N64RT_AI_FIFO_STATUS`), so the runtime's
+reserve (`aiReserve`, ai_fifo.h) never reached this game; its sound thread
+waits up to 27 ms while a frame and its in-between picture are drawn. The
+reserve now counts there too, once the sound has run dry.

@@ -33,6 +33,7 @@
 typedef struct {
     char id[32];   /* folder name: sd:/n64wii/<id>/boot.dol, ROM sd:/n64wii/<id>/<id>.z64 */
     char name[64]; /* from meta.xml */
+    char version[24]; /* likewise: the build's date (wii/version.txt) */
     int hasRom;
 } Game;
 
@@ -156,7 +157,7 @@ static void scan_games(void) {
             continue;
         }
         strcpy(g->id, e->d_name);
-        g->name[0] = 0;
+        g->name[0] = g->version[0] = 0;
         snprintf(path, sizeof(path), "sd:/n64wii/%.31s/meta.xml", e->d_name);
         f = fopen(path, "r");
         if (f != NULL) {
@@ -164,6 +165,7 @@ static void scan_games(void) {
             fclose(f);
             xml[n] = 0;
             xml_value(xml, "name", g->name, sizeof(g->name));
+            xml_value(xml, "version", g->version, sizeof(g->version));
         }
         if (!g->name[0]) strcpy(g->name, g->id);
         gameCount++;
@@ -346,7 +348,7 @@ static const char *batch_run(void) {
 
 static void draw(int sel, const char *message) {
     int i;
-    printf("\x1b[2J\x1b[2;4Hn64toWii\x1b[3;4HNative Wii builds of N64 games, from their decompilations");
+    printf("\x1b[2J\x1b[2;4Hn64toWii, build " N64WII_VERSION "\x1b[3;4HNative Wii builds of N64 games, from their decompilations");
     if (gameCount == 0) {
         printf("\x1b[6;4HNo game ports found on the SD card.");
         printf("\x1b[8;4HCopy a port's package to the SD card (its n64wii/<game> folder)");
@@ -371,8 +373,12 @@ static void draw(int sel, const char *message) {
         end = top + list;
         if (top > 0) printf("\x1b[5;6H(%d more above)", top);
         for (i = top; i < end; i++) {
-            printf("\x1b[%d;4H%s %-34s %s", 6 + i - top, i == sel ? ">" : " ", games[i].name,
-                   games[i].hasRom ? "" : "no ROM");
+            /* All games of one release have the same date: another date is a
+               game copied from an older one, which a new build may improve. */
+            int older = games[i].version[0] && strcmp(games[i].version, N64WII_VERSION) < 0;
+            int dated = strncmp(games[i].version, "20", 2) == 0; /* (all were 0.1 before 2026-12-29) */
+            printf("\x1b[%d;4H%s %-38s %s%s%s", 6 + i - top, i == sel ? ">" : " ", games[i].name,
+                   games[i].hasRom ? "" : "no ROM  ", older ? "older build " : "", older && dated ? games[i].version : "");
         }
         if (end < gameCount) printf("\x1b[%d;6H(%d more below)", 6 + list, gameCount - end);
         if (!games[sel].hasRom) {

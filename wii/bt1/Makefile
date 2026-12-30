@@ -85,7 +85,7 @@ package: $(TARGET).elf
 	@rm -rf dist && mkdir -p dist/n64wii/bt1
 	@cp $(TARGET).dol dist/n64wii/bt1/boot.dol
 	@printf 'Put your own BattleTanx (USA) ROM here, named bt1.z64 (big-endian .z64).\n' > dist/n64wii/bt1/README.txt
-	@cp package/meta.xml dist/n64wii/bt1/
+	@$(PUT_META) dist/n64wii/bt1/meta.xml
 	@echo packaged dist/
 
 # The variables the Wii objects define go to their N64 addresses (the code

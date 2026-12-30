@@ -107,7 +107,7 @@ void n_alSynAddSndPlayer(ALPlayer *client) {
     n_alSynAddPlayer(client);
     if (n_syn->n_sndp == NULL) n_syn->n_sndp = (void *)client;
 }
-void n_alSynSetPriority(N_ALVoice *voice, s16 priority) { (void)voice; (void)priority; }
+void n_alSynSetPriority(N_ALVoice *voice, s16 priority) { voice->priority = priority; }
 void n_alSynStartVoiceParams(N_ALVoice *v, ALWaveTable *w, f32 pitch, s16 vol, ALPan pan, u8 fxmix, ALMicroTime t) {
     alSynStartVoiceParams(NULL, (ALVoice *)v, w, pitch, vol, pan, fxmix, t);
 }

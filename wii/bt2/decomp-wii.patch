@@ -1801,3 +1801,52 @@ index 8affcc7..86c4566 100644
      if (D_803AD99C == 0)
          D_803AD99C = (int)bank;
  }
+diff --git a/src/libmus/800FE710_n_syn_custom_fx.c b/src/libmus/800FE710_n_syn_custom_fx.c
+index f946ff0..a429b3e 100644
+--- a/src/libmus/800FE710_n_syn_custom_fx.c
++++ b/src/libmus/800FE710_n_syn_custom_fx.c
+@@ -53,6 +53,12 @@ void func_800FE778(ALSynConfig *c)
+ 
+     alGlobals->head = 0;
+     alGlobals->numPVoices = c->maxPVoices;
++#ifdef TARGET_WII
++    {
++        extern void n64rt_audio_voices(int n);
++        n64rt_audio_voices(c->maxPVoices);
++    }
++#endif
+     alGlobals->curSamples = 0;
+     alGlobals->paramSamples = 0;
+     alGlobals->outputRate = c->outputRate;
+@@ -132,6 +138,13 @@ void func_800FEB80(s32 *param)
+     ALFx *r = D_803AD9E0->auxBus->fx_array[0];
+     ALDelay *d;
+ 
++#ifdef TARGET_WII
++    {
++        /* The Wii's mixer runs this reverb itself (wii/n64rt/audio_naudio.c). */
++        extern void n64rt_audio_fx_load(const s32 *params);
++        n64rt_audio_fx_load(param);
++    }
++#endif
+     j = 0;
+     r->section_count = param[j++];
+     r->length = param[j++];
+diff --git a/src/libmus/800FF820_mus_frame_size.c b/src/libmus/800FF820_mus_frame_size.c
+index e8e4a4a..4c4a60d 100644
+--- a/src/libmus/800FF820_mus_frame_size.c
++++ b/src/libmus/800FF820_mus_frame_size.c
+@@ -22,6 +22,13 @@ u32 func_800FF820(s32 retraceCount, s32 outputRate, u32 viRate, u32 extraPercent
+ 
+ u32 func_800FF8C4(u32 samples)
+ {
++#ifdef TARGET_WII
++    // One longer buffer, then no other until the reserve has been back to
++    // normal: with four players at 60 fps on the Wii it fell further than one
++    // makes up for, and the sound ran dry twice a second from then on.
++    if (samples < D_803ADC8C)
++        return D_803ADC88;
++#endif
+     if (samples > D_803ADC8C + 184) {
+         if (D_80126880) {
+             D_80126880 = 0;

@@ -107,10 +107,26 @@ index 7b0f4d550..5366fc44e 100644
  #define SECSTOTIME60(secs)  (secs * 60)
  #define PFS(device)         (device == SAVEDEVICE_GAMEPAK ? NULL : &g_Pfses[device])
 diff --git a/src/lib/audiomgr.c b/src/lib/audiomgr.c
-index 464ddb827..c8824bd3f 100644
+index 464ddb827..7e3ef5b06 100644
 --- a/src/lib/audiomgr.c
 +++ b/src/lib/audiomgr.c
-@@ -116,23 +116,32 @@ void amgr_create(ALSynConfig *config)
+@@ -61,7 +61,15 @@ void amgr_create(ALSynConfig *config)
+ 	f32 freqpertick;
+ 	s32 i;
+ 
++#ifdef TARGET_WII
++	// A tick makes 736 samples whatever the TV mode: 22,016 a second in 240p
++	// (59.83 Hz), 4 fewer than are played, and the sound ran dry every second or
++	// two. Played 0.1% slower (1.6 cents), the game stays ahead of it.
++	osAiSetFrequency(22000);
++	config->outputRate = 22020;
++#else
+ 	config->outputRate = osAiSetFrequency(22020);
++#endif
+ 	config->dmaproc = adma_new;
+ 
+ #if VERSION >= VERSION_JPN_FINAL
+@@ -116,23 +124,32 @@ void amgr_create(ALSynConfig *config)
  
  #define ms *(((s32) ((f32) 44.1))&~0x7)
  
@@ -147,7 +163,7 @@ index 464ddb827..c8824bd3f 100644
  			// input output    fbcoef ffcoef  gain   chorusrate chorusdepth filtercoef
  			0 ms,    8.8 ms,   9830,  -9830,  0,     0,         0,          0,
  			9.8 ms,  40 ms,    9054,  -9830,  29964, 0,         0,          3018,
-@@ -142,34 +151,34 @@ void amgr_create(ALSynConfig *config)
+@@ -142,34 +159,34 @@ void amgr_create(ALSynConfig *config)
  			0 ms,    148 ms,   13000, -13000, 0,     0,         0,          17664,
  		};
  
@@ -187,7 +203,7 @@ index 464ddb827..c8824bd3f 100644
  			// input output   fbcoef ffcoef gain   chorusrate chorusdepth filtercoef
  			0 ms,    36.2 ms, 9830,  -9830, 0,     0,         0,          0,
  			12 ms,   29.6 ms, 3276,  -3276, 16383, 0,         0,          0,
-@@ -177,12 +186,12 @@ void amgr_create(ALSynConfig *config)
+@@ -177,12 +194,12 @@ void amgr_create(ALSynConfig *config)
  			0 ms,    51.6 ms, 8000,  0,     0,     0,         0,          20480,
  		};
  
@@ -202,7 +218,7 @@ index 464ddb827..c8824bd3f 100644
  			// input output  fbcoef ffcoef  gain   chorusrate chorusdepth filtercoef
  			4.8 ms, 9.8 ms,  9830,  -9830,  13444, 0,         0,          0,
  			11 ms,  35.2 ms, 16384, -16384, 6635,  0,         0,          0,
-@@ -190,12 +199,12 @@ void amgr_create(ALSynConfig *config)
+@@ -190,12 +207,12 @@ void amgr_create(ALSynConfig *config)
  			0 ms,   81.4 ms, 18000, -18000, 0,     380,       10,         0,
  		};
  
@@ -217,7 +233,7 @@ index 464ddb827..c8824bd3f 100644
  			// input output    fbcoef ffcoef  gain   chorusrate chorusdepth filtercoef
  			0 ms,    4.8 ms,   9830,  -9830,  0,     0,         0,          0,
  			4.8 ms,  9.8 ms,   9830,  -9830,  11140, 0,         0,          0,
-@@ -207,12 +216,12 @@ void amgr_create(ALSynConfig *config)
+@@ -207,12 +224,12 @@ void amgr_create(ALSynConfig *config)
  			0 ms,    162.8 ms, 13000, -13000, 0,     380,       10,         0,
  		};
  
@@ -232,7 +248,7 @@ index 464ddb827..c8824bd3f 100644
  			// input output fbcoef ffcoef gain chorusrate chorusdepth filtercoef
  			0 ms,    0 ms,  0,     0,     0,   0,         0,          0,
  		};
-@@ -340,7 +349,11 @@ void amgr_handle_frame_msg(AudioInfo *info, AudioInfo *previnfo)
+@@ -340,7 +357,11 @@ void amgr_handle_frame_msg(AudioInfo *info, AudioInfo *previnfo)
  
  	adma_begin_frame();
  

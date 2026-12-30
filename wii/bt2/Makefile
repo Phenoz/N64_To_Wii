@@ -88,7 +88,7 @@ WII_CFLAGS = -g -O2 -Wall $(WII_EXTRA) -DN64RT_GAME='"bt2"' $(MACHDEP) -I$(DEVKI
 # The scheduler's retrace count (the scheduler at D_80222930, its count at
 # +0x1E8, as BattleTanx's): the test clock (game.conf).
 TICK_ADDR := 0x80222b18
-RT_DEFS := -DN64RT_GAME_ENTRY=bt2_entry -DN64RT_AUDIO_CLASSIC $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
+RT_DEFS := -DN64RT_GAME_ENTRY=bt2_entry -DN64RT_AUDIO_CLASSIC -DN64RT_FX_CHUNK=184 $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
 
 LDFLAGS := -g $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map -L$(DEVKITPRO)/libogc/lib/wii
 LIBS    := -lwiiuse -lbte -lfat -logc -lm -lc -lm
@@ -104,7 +104,7 @@ package: $(TARGET).elf
 	@rm -rf dist && mkdir -p dist/n64wii/bt2
 	@cp $(TARGET).dol dist/n64wii/bt2/boot.dol
 	@printf 'Put your own BattleTanx: Global Assault (USA) ROM here, named bt2.z64 (big-endian .z64).\n' > dist/n64wii/bt2/README.txt
-	@cp package/meta.xml dist/n64wii/bt2/
+	@$(PUT_META) dist/n64wii/bt2/meta.xml
 	@echo packaged dist/
 
 # The variables the Wii objects define go to their N64 addresses (the code

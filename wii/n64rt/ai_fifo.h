@@ -35,10 +35,24 @@ static unsigned int ai_played(unsigned int hz) {
     return us * (hz / 25u) / 40000u; /* (us * hz / 1,000,000 in 32 bits) */
 }
 
+/* A reserve the game is not told of, in samples: none at first, 8 ms more each
+   time the sound runs out while the game plays, 40 at most. Loading holds the
+   Wii's threads up for longer than the N64's; a game that keeps as little as
+   6 ms in hand (Hot Wheels) then had a gap in every load. The others go
+   without, and are heard no later for it. */
+static unsigned int aiReserve, aiBuffers, aiQueuedAt;
+static volatile int aiDry; /* the output ran out in the middle of a block */
+
 /* The game queues a buffer; fill: samples in the ring before it, hz: the
    game's rate. */
 static void ai_queue(unsigned int frames, unsigned int fill, unsigned int hz) {
+    unsigned int now = plat_time_us();
     aiLate = fill <= ai_played(hz);
+    /* (not as the game starts, nor when it had stopped its sound itself) */
+    if (aiDry && aiBuffers > 120 && now - aiQueuedAt < 250000u && aiReserve < hz / 25u) aiReserve += hz / 125u;
+    aiDry = 0;
+    aiBuffers++;
+    aiQueuedAt = now;
     aiQueued = frames;
 }
 
@@ -47,6 +61,30 @@ static unsigned int ai_left(unsigned int fill, unsigned int hz) {
     unsigned int played = ai_played(hz);
     if (aiLate || fill <= played) return 0;
     fill -= played;
+    if (fill <= aiReserve) return 0;
+    fill -= aiReserve;
     return fill > aiQueued ? fill - aiQueued : fill;
+}
+
+/* Whether the interface holds two buffers, the one playing and one behind it
+   (AI_STATUS_FIFO_FULL). A game may make its buffers longer than a retrace and
+   skip one when it is told so: never told, both Elmo games mixed one and a
+   half times too much, their music ran that much too fast, a third of it was
+   thrown away and the rest came 0.37 s late.
+
+   The last 8 ms of the playing buffer do not count: a game that waits another
+   retrace for them is left with too little for the Wii's threads. */
+static int ai_full(unsigned int fill, unsigned int hz) {
+    return !aiLate && fill > ai_played(hz) + aiQueued + aiReserve + hz / 125u;
+}
+
+/* For the log: how long the game's sound waits here before it is heard, and
+   the buffers there was no room for, since the last call. */
+static unsigned int aiWaitSum, aiWaitCount, aiDropped;
+static unsigned int n64rt_audio_queue(unsigned int hz, unsigned int *dropped) {
+    unsigned int ms = aiWaitCount ? (unsigned int)((unsigned long long)aiWaitSum * 1000 / aiWaitCount / hz) : 0;
+    *dropped = aiDropped;
+    aiWaitSum = aiWaitCount = aiDropped = 0;
+    return ms;
 }
 #endif

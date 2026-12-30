@@ -86,7 +86,8 @@ RT_OBJS  := $(BUILD)/rt/shim_libultra.o $(BUILD)/rt/gfx_f3dex2.o $(BUILD)/rt/aud
 WII_OBJS := $(BUILD)/rt$(VARIANT)/plat_wii.o $(BUILD)/rt$(VARIANT)/gfx_gx.o $(BUILD)/rt$(VARIANT)/dolboot.o \
             $(BUILD)/rt$(VARIANT)/sdmount.o
 WII_CFLAGS = -g -O2 -Wall $(WII_EXTRA) -DN64RT_GAME='"dkr"' $(MACHDEP) -I$(DEVKITPRO)/libogc/include -I$(RT)
-RT_DEFS := -DN64RT_GAME_ENTRY=mainproc -DN64RT_AUDIO_CLASSIC $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
+# N64RT_LINEAR_VOLUME: Rare's own volume rule (libultra/src/audio/env.c).
+RT_DEFS := -DN64RT_GAME_ENTRY=mainproc -DN64RT_AUDIO_CLASSIC -DN64RT_LINEAR_VOLUME $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
 
 LDFLAGS := -g $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map \
            -L$(DEVKITPRO)/libogc/lib/wii
@@ -104,7 +105,8 @@ package: $(TARGET).elf
 	@[ "$(SHOTS)" != 1 ] || { echo "package: use the normal build (without SHOTS=1)"; exit 1; }
 	@rm -rf dist && mkdir -p dist/n64wii/dkr
 	@cp $(TARGET).dol dist/n64wii/dkr/boot.dol
-	@cp package/meta.xml package/icon.png dist/n64wii/dkr/
+	@cp package/icon.png dist/n64wii/dkr/
+	@$(PUT_META) dist/n64wii/dkr/meta.xml
 	@printf 'Put your own Diddy Kong Racing (USA, Rev 1) ROM here, named dkr.z64 (big-endian .z64).\n' > dist/n64wii/dkr/README.txt
 	@echo packaged dist/
 

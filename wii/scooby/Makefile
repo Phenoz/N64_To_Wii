@@ -85,7 +85,7 @@ TICK_ADDR := 0x800BAF80
 # controllers with. N64RT_FX_CHUNK: n_audio mixes 184 samples at a time.
 # N64RT_EDGE_REF: the palm leaves and fir trees have soft edges, which the RDP
 # draws from an alpha of 32; cut at the usual 128 the leaves had holes.
-RT_DEFS := -DN64RT_GAME_ENTRY=scooby_entry -DN64RT_AUDIO_CLASSIC -DN64RT_GAME_FX -DN64RT_FX_CHUNK=184 \
+RT_DEFS := -DN64RT_GAME_ENTRY=scooby_entry -DN64RT_AUDIO_CLASSIC -DN64RT_FX_CHUNK=184 \
            -DN64RT_CONT_EVENT_ONLY -DN64RT_VI_SIZE -DN64RT_EDGE_REF=32 $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
 
 LDFLAGS := -g $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map -L$(DEVKITPRO)/libogc/lib/wii
@@ -102,7 +102,7 @@ package: $(TARGET).elf
 	@rm -rf dist && mkdir -p dist/n64wii/scooby
 	@cp $(TARGET).dol dist/n64wii/scooby/boot.dol
 	@printf "Put your own Scooby-Doo! Classic Creep Capers (USA) (Rev 1) ROM here, named scooby.z64 (big-endian .z64).\n" > dist/n64wii/scooby/README.txt
-	@cp package/meta.xml dist/n64wii/scooby/
+	@$(PUT_META) dist/n64wii/scooby/meta.xml
 	@echo packaged dist/
 
 N64_FIXED_RANGES := 80003400-80400000

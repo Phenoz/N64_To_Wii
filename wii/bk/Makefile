@@ -73,7 +73,9 @@ RT_OBJS  := $(BUILD)/rt/shim_libultra.o $(BUILD)/rt/gfx_f3dex2.o $(BUILD)/rt/aud
 WII_OBJS := $(BUILD)/rt$(VARIANT)/plat_wii.o $(BUILD)/rt$(VARIANT)/gfx_gx.o $(BUILD)/rt$(VARIANT)/dolboot.o \
             $(BUILD)/rt$(VARIANT)/sdmount.o
 WII_CFLAGS = -g -O2 -Wall $(WII_EXTRA) -DN64RT_GAME='"bk"' $(MACHDEP) -I$(DEVKITPRO)/libogc/include -I$(RT)
-RT_DEFS := -DN64RT_GAME_ENTRY=bk_entry -DN64RT_AUDIO_CLASSIC $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
+# N64RT_LINEAR_VOLUME: Rare's own volume rule (n_env.c). N64RT_FX_CHUNK: n_audio
+# mixes 184 samples at a time.
+RT_DEFS := -DN64RT_GAME_ENTRY=bk_entry -DN64RT_AUDIO_CLASSIC -DN64RT_LINEAR_VOLUME -DN64RT_FX_CHUNK=184 $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
 
 LDFLAGS := -g $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map -L$(DEVKITPRO)/libogc/lib/wii
 LIBS    := -lwiiuse -lbte -lfat -logc -lm
@@ -160,7 +162,7 @@ package: $(TARGET).elf
 	@rm -rf dist && mkdir -p dist/n64wii/bk
 	@cp $(TARGET).dol dist/n64wii/bk/boot.dol
 	@printf 'Put your own Banjo-Kazooie (USA, 1.0) ROM here, named bk.z64 (big-endian .z64).\n' > dist/n64wii/bk/README.txt
-	@cp package/meta.xml dist/n64wii/bk/
+	@$(PUT_META) dist/n64wii/bk/meta.xml
 	@echo packaged dist/
 
 clean:

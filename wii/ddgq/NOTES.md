@@ -77,7 +77,7 @@ tracks can name another). It starts the synthesizer with a chorus and a filter
 in every section and then sets the real values, mostly without either. A
 section made with a chorus reads its tap through the resampler for good and
 never writes it back, so this sounds unlike the same numbers in a plain
-reverb. The runtime does it that way (`game_fx`, `N64RT_GAME_FX`), in blocks
+reverb. The runtime does it that way (`game_fx`), in blocks
 of 160 samples as the original: two sections have taps closer than that.
 
 **An address left in a register.** `mirror_find_plane` uses two pointers it

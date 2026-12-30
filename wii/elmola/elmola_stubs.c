@@ -84,10 +84,16 @@ STUB(8004FE50, void, el_n_alInit_mus, (void *g, ALSynConfig *c)) {
 STUB(800540A4, void, el_n_alClose, (void *g)) { (void)g; }
 STUB(80054310, void, el_n_alSynDelete, (void)) {}
 /* libmus's custom reverb change (ChangeCustomEffect, and its call that
-   rebuilds the effect): the runtime's mixer has one fixed reverb. */
-STUB(800502C0, void, el_n_fx_reinit, (void *fx)) { (void)fx; }
+   rebuilds the effect). */
+extern void n64rt_audio_fx_load(const s32 *params);
+STUB(800502C0, void, el_n_fx_reinit, (void *fx)) { n64rt_audio_fx_load((const s32 *)fx); }
 extern s32 D_800770C0; /* the number of custom effects */
-s32 ChangeCustomEffect(s32 idx) { return idx < D_800770C0 ? 0 : 1; }
+extern s32 *D_800770C4[];
+s32 ChangeCustomEffect(s32 idx) {
+    if (idx >= D_800770C0) return 1;
+    n64rt_audio_fx_load(D_800770C4[idx]);
+    return 0;
+}
 
 /* The speech mixer: audio microcode commands on the N64 (func_8005173C),
    native here (wii/n64rt/speech_mix.h). */

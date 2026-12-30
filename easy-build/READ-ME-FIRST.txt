@@ -1,0 +1,25 @@
+n64toWii: N64 games built for the Wii, from your own ROMs
+https://github.com/Phenoz/N64_To_Wii
+
+This download holds the builder and the launcher. It holds no games: each is
+built on your computer from your own cartridge dump.
+
+1. Install Docker Desktop and start it once:
+   https://www.docker.com/products/docker-desktop/
+   (Linux: Docker Engine is enough.)
+2. Put your ROMs (US versions; .z64, .v64, .n64 or .zip) in this folder.
+3. Double-click build-games.bat (Windows) or build-games.command (macOS), or
+   run ./build-games.command (Linux). The first time takes from a few minutes
+   to an hour or more and several GB of disk space.
+4. Copy everything inside the new "sd-card" folder to the root of your SD card
+   and start n64toWii from the Homebrew Channel.
+
+To update later, do step 3 and 4 again: only what changed is rebuilt. Your
+saves and settings on the card stay. The launcher shows the date of its build
+at the top of its list and marks games from an older one.
+
+If a game was skipped or failed, the window says why; the whole story is in
+the new "logs" folder.
+
+"launcher-only" is the launcher by itself, already in the sd-card folder that
+step 3 makes.

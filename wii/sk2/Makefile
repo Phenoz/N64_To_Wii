@@ -75,7 +75,8 @@ package: $(TARGET).elf
 	@[ "$(SHOTS)" != 1 ] || { echo "package: use the normal build (without SHOTS=1)"; exit 1; }
 	@rm -rf dist && mkdir -p dist/n64wii/sk2
 	@cp $(TARGET).dol dist/n64wii/sk2/boot.dol
-	@cp package/meta.xml package/icon.png dist/n64wii/sk2/
+	@cp package/icon.png dist/n64wii/sk2/
+	@$(PUT_META) dist/n64wii/sk2/meta.xml
 	@printf 'Put your own Snowboard Kids 2 (USA) ROM here, named sk2.z64 (big-endian .z64).\n' > dist/n64wii/sk2/README.txt
 	@echo packaged dist/
 

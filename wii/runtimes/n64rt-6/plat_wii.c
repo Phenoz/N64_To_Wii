@@ -26,6 +26,11 @@
 
 /* Short name of the game: its folder and file names (sd:/n64wii/hm64/hm64.z64,
    hm64.sra, settings.txt). Set per game by the build. */
+/* Which build this is (wii/version.txt, through runtime.mk): in the settings
+   menu and in reports. */
+#ifndef N64RT_VERSION
+#define N64RT_VERSION "unknown"
+#endif
 #ifndef N64RT_GAME
 #define N64RT_GAME "hm64"
 #endif
@@ -64,6 +69,7 @@ const unsigned char *plat_rom;
 unsigned int plat_rom_size;
 
 GXRModeObj *wii_rmode;
+GXRModeObj *wii_rmode_full; /* the console's own mode, for the size of the display buffers */
 int wii_pillarbox;
 void *wii_xfb[3]; /* the third may be NULL (no memory): gfx_gx.c then waits for retraces */
 /* The settings menu has a display buffer of its own: in games whose frames are
@@ -84,6 +90,7 @@ static int screenLog = 1;
 
 /* Started by the n64toWii launcher (dolboot.c): exiting goes back to it. */
 static int fromLauncher;
+static volatile int fatalShown; /* the fatal error screen is up: no lock-up report */
 
 __attribute__((noinline)) void OSReport(const char *fmt, ...) {
     if (consoleOn && screenLog) {
@@ -141,7 +148,6 @@ static int netLen;
 /* For the lock-up report: when the send under way began (0: none), and
    how much has gone. */
 static volatile unsigned long long netSendSince;
-static volatile int fatalShown; /* the fatal error screen is up: no lock-up report */
 static int testOnWii;           /* (with the script's settings, below) */
 /* The hang alarm asks the lock-up watch to take a test of the launcher's
    batch back to it (1; 2 once taken). */
@@ -150,24 +156,63 @@ static unsigned int netSentKB, netSentRest;
 static int in_lockup_report(void);
 static void lockup_capture(const char *line);
 static void lockup_watch_start(void);
+/* The log's connection is meant to be up: while it is not, its lines are kept
+   (netRing) and it is tried again every 5 s and at the test's end: with the
+   wired USB adapter, IOS's whole network now and then resets itself (-104,
+   then -126 for every new socket, -114) and is back about 20 s later. The log
+   used to give up after 2 s, and the PC took the test for hung (Harvest Moon
+   64, 2026-12-30; the game played on). What went wrong is noted, for the log
+   once there is a connection, or for the next test's log by way of a file on
+   the card. */
+static int netWanted;
+static s32 netSockCopy; /* netSock + 1: has something else written over it? */
+static unsigned long long netRetryAt;
+static char netNotes[3 * 1024];
+static int netNotesLen, netNotesSaid;
+static char netNoteLast[120];
+static unsigned int netNoteSame;
+#define NET_NOTES_FILE "sd:/n64wii/net-notes.txt"
+static unsigned int totalRetraces;
+static void net_note(const char *fmt, ...) {
+    va_list ap;
+    char what[sizeof(netNoteLast)];
+    int left = (int)sizeof(netNotes) - netNotesLen;
+    va_start(ap, fmt);
+    vsnprintf(what, sizeof(what), fmt, ap);
+    va_end(ap);
+    if (strcmp(what, netNoteLast) == 0) {
+        netNoteSame++;
+        return;
+    }
+    if (left < 240) return; /* full */
+    if (netNoteSame) netNotesLen += snprintf(netNotes + netNotesLen, left, "n64rt net note: (%u times more)\n", netNoteSame);
+    netNoteSame = 0;
+    strcpy(netNoteLast, what);
+    netNotesLen += snprintf(netNotes + netNotesLen, sizeof(netNotes) - netNotesLen, "n64rt net note: retrace %u: %s\n",
+                            totalRetraces, what);
+}
 /* A new connection to the PC (netSpec, "a.b.c.d:port") that starts with
    the line hello. The socket, or -1. */
 static s32 net_dial(const char *hello) {
     struct sockaddr_in sa;
     char ip[32];
     char *colon = strrchr(netSpec, ':');
-    s32 sock;
+    s32 sock, r;
     if (colon == NULL || colon - netSpec >= (int)sizeof(ip)) return -1;
     memcpy(ip, netSpec, colon - netSpec);
     ip[colon - netSpec] = 0;
     sock = net_socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
-    if (sock < 0) return -1;
+    if (sock < 0) {
+        net_note("no new socket (%d)", (int)sock);
+        return -1;
+    }
     memset(&sa, 0, sizeof(sa));
     sa.sin_family = AF_INET;
     sa.sin_port = htons(atoi(colon + 1));
     sa.sin_addr.s_addr = inet_addr(ip);
-    if (net_connect(sock, (struct sockaddr *)&sa, sizeof(sa)) < 0 ||
-        net_send(sock, hello, strlen(hello), 0) != (s32)strlen(hello)) {
+    r = net_connect(sock, (struct sockaddr *)&sa, sizeof(sa));
+    if (r < 0 || (r = net_send(sock, hello, strlen(hello), 0)) != (s32)strlen(hello)) {
+        net_note("socket %d: no connection to %s (%d)", (int)sock, netSpec, (int)r);
         net_close(sock);
         return -1;
     }
@@ -194,10 +239,20 @@ static unsigned int netTotal; /* bytes of the log handed to IOS so far */
 static volatile unsigned int netResumes, netResumesLogged, netLost;
 static volatile int netWedgeNow; /* debug ("debugwedge"): the next send hangs until cut off */
 static volatile int netClosedByWatch; /* the lock-up thread closed the stuck socket itself */
+/* What the PC says it has of the log: a line with the number of bytes, as
+   they come in. A stuck connection still has room for a short text log for
+   minutes, so nothing above would notice it. No news of bytes sent for 8 s:
+   a new connection. */
+#define NET_UNCONFIRMED (8ULL * 60750000ULL)
+static unsigned int netAcked, netAckLine;
+static int netAckSeen;
+static unsigned long long netAckTime;
+static int netMuted; /* debug ("debugmute"): sends go nowhere, as on such a connection */
 static void net_drop_locked(void) {
     if (netSock >= 0 && !netClosedByWatch) net_close(netSock);
     netClosedByWatch = 0;
     netSock = -1;
+    netSockCopy = 0;
 }
 #define NET_STUCK (2ULL * 60750000ULL) /* 2 s, in time base ticks */
 #define NET_POLLIN 0x0001 /* IOS's poll flags (libogc's poll.h) */
@@ -223,22 +278,28 @@ static int net_ready(s32 sock, u32 events) {
    when there was no room for 2 s (or the socket failed). */
 static s32 net_send_watched(const void *data, int n) {
     s32 r;
+    unsigned long long since = gettime();
     if (n > 1024) n = 1024;
-    netSendSince = gettime();
+    netSendSince = since;
     if (netWedgeNow) {
         usleep(2100 * 1000); /* debugwedge: as a stuck connection */
         netWedgeNow = 0;
         r = -1;
+    } else if (netMuted) {
+        r = n;
     } else if (!net_ready(netSock, NET_POLLOUT)) {
         r = -1;
     } else {
         r = net_send(netSock, data, n, 0);
     }
     netSendSince = 0;
+    if (r <= 0) net_note("socket %d: a send of %d bytes: %d after %u ms", (int)netSock, n, (int)r,
+                         (unsigned)ticks_to_millisecs(gettime() - since));
     return r;
 }
 static int net_resume_locked(void) {
     int tries;
+    netMuted = 0;
     for (tries = 0; tries < 5; tries++) {
         char hello[64], reply[24];
         int len = 0;
@@ -248,6 +309,7 @@ static int net_resume_locked(void) {
         if (tries) usleep(300 * 1000);
         snprintf(hello, sizeof(hello), "N64RT-NET RESUME %s\n", N64RT_GAME);
         netSock = net_dial(hello);
+        netSockCopy = netSock + 1;
         if (netSock < 0) continue;
         /* The PC's answer: how many bytes of the log it has. */
         while (len < (int)sizeof(reply) - 1) {
@@ -255,7 +317,10 @@ static int net_resume_locked(void) {
             if (r != 1 || reply[len] == '\n') break;
             len++;
         }
-        if (r != 1) continue;
+        if (r != 1) {
+            net_note("socket %d: no answer to the resume (%d)", (int)netSock, (int)r);
+            continue;
+        }
         reply[len] = 0;
         got = strtoul(reply, NULL, 10);
         if (got > netTotal || netTotal - got > NET_RING) {
@@ -271,10 +336,14 @@ static int net_resume_locked(void) {
             got += r;
         }
         if (got < netTotal) continue;
+        netAckLine = 0;
+        netAckTime = gettime();
         netResumes++;
+        net_note("socket %d: connected again, %u bytes of the log in all", (int)netSock, netTotal);
         return 1;
     }
     net_drop_locked();
+    netRetryAt = gettime() + 5ULL * 60750000ULL;
     return 0;
 }
 static void net_flush_locked(void) {
@@ -296,11 +365,40 @@ static void net_flush_locked(void) {
         }
         if (!net_resume_locked()) break;
     }
+    if (netWanted) { /* no connection: kept for the next one */
+        for (; off < netLen; off++) netRing[netTotal++ % NET_RING] = netBuf[off];
+    }
     netLen = 0;
+}
+/* Reads what the PC has confirmed so far. */
+static void net_acks_locked(void) {
+    char buf[64];
+    int i, polls;
+    for (polls = 0; polls < 64 && netSock >= 0; polls++) {
+        struct pollsd p;
+        s32 r;
+        p.socket = netSock;
+        p.events = NET_POLLIN;
+        p.revents = 0;
+        if (net_poll(&p, 1, 0) <= 0 || !(p.revents & NET_POLLIN)) break;
+        r = net_recv(netSock, buf, sizeof(buf), 0);
+        if (r <= 0) break;
+        for (i = 0; i < r; i++) {
+            if (buf[i] >= '0' && buf[i] <= '9') {
+                netAckLine = netAckLine * 10 + (buf[i] - '0');
+            } else if (buf[i] == '\n') {
+                if (netAckLine != netAcked) netAckTime = gettime();
+                netAcked = netAckLine;
+                netAckLine = 0;
+                netAckSeen = 1;
+            }
+        }
+    }
+    if (netAcked >= netTotal) netAckTime = gettime();
 }
 static void net_put_locked(const char *line) {
     int n = strlen(line);
-    if (netSock < 0) return;
+    if (netSock < 0 && !netWanted) return;
     if (netLen + n + 1 > (int)sizeof(netBuf)) net_flush_locked();
     if (n + 1 > (int)sizeof(netBuf)) return;
     memcpy(netBuf + netLen, line, n);
@@ -308,7 +406,7 @@ static void net_put_locked(const char *line) {
     netBuf[netLen++] = '\n';
 }
 void plat_test_sdlog(const char *line, int flush) {
-    if (sdLog == NULL && netSock < 0) return;
+    if (sdLog == NULL && netSock < 0 && !netWanted) return;
     if (in_lockup_report()) {
         lockup_capture(line);
         return;
@@ -326,13 +424,54 @@ void plat_test_sdlog(const char *line, int flush) {
     if (flush) net_flush_locked();
     LWP_MutexUnlock(sdLogLock);
 }
+/* The notes that are not in the log yet, once there is a connection. */
+static void net_notes_locked(void) {
+    while (netNotesSaid < netNotesLen) {
+        char line[200];
+        int n = strcspn(netNotes + netNotesSaid, "\n");
+        snprintf(line, sizeof(line), "%.*s", n, netNotes + netNotesSaid);
+        net_put_locked(line);
+        netNotesSaid += n + 1;
+    }
+}
 static void sdlog_close(void) {
     if (sdLogLock == LWP_MUTEX_NULL) return;
     LWP_MutexLock(sdLogLock);
     if (sdLog != NULL) fclose(sdLog);
     sdLog = NULL;
+    if (netWanted && netSock < 0) {
+        /* The network from the start, as the Homebrew Channel does next. */
+        int tries;
+        s32 r = -1;
+        net_note("the test's end: no connection; the network from the start");
+        net_deinit();
+        for (tries = 0; tries < 20 && r < 0; tries++) {
+            r = net_init();
+            if (r < 0) usleep(500 * 1000);
+        }
+        net_note("network up: %d after %d tries", (int)r, tries);
+        if (r >= 0) net_resume_locked();
+    }
+    net_notes_locked();
     net_put_locked("N64RT-NET END");
     net_flush_locked();
+    if (netAckSeen) {
+        /* Until the PC has it all, on a new connection if need be. */
+        int again;
+        for (again = 0; again < 2; again++) {
+            unsigned long long start = gettime();
+            while (net_acks_locked(), netSock >= 0 && netAcked < netTotal && gettime() - start < NET_STUCK) usleep(20 * 1000);
+            if (netSock < 0 || netAcked >= netTotal || !net_resume_locked()) break;
+        }
+    }
+    if (netWanted && (netSock < 0 || (netAckSeen && netAcked < netTotal))) {
+        FILE *f = fopen(NET_NOTES_FILE, "a");
+        if (f != NULL) {
+            fprintf(f, "%s: the PC has %u of %u bytes of the log\n%s", N64RT_GAME, netAcked, netTotal, netNotes);
+            fclose(f);
+        }
+    }
+    netWanted = 0;
     if (netSock >= 0) {
         net_close(netSock);
         /* Shut the network down before going back to the Homebrew Channel,
@@ -401,7 +540,7 @@ static FILE *net_open_script(void) {
         return NULL;
     }
     if (sdLogLock == LWP_MUTEX_NULL) LWP_MutexInit(&sdLogLock, false);
-    snprintf(hello, sizeof(hello), "N64RT-NET 1 %s\n", N64RT_GAME);
+    snprintf(hello, sizeof(hello), "N64RT-NET 2 %s\n", N64RT_GAME);
     net_send(netSock, hello, strlen(hello), 0);
     for (;;) {
         char *end;
@@ -414,6 +553,8 @@ static FILE *net_open_script(void) {
         if (end != NULL || strncmp(script, "END\n", 4) == 0) {
             len = end != NULL ? end - script + 1 : 0;
             script[len] = 0;
+            netWanted = 1;
+            netSockCopy = netSock + 1;
             plat_log("n64rt net: script from %s, %d bytes; log goes there", netSpec, len);
             return fmemopen(script, len ? len : 1, "r");
         }
@@ -462,46 +603,48 @@ __attribute__((weak)) const int n64rt_count_steps_at_poll = 0;
 void plat_test_poll(void) {}
 #endif
 
-void plat_fatal(const char *fmt, ...) {
-    static char buf[2048];
-    int frames = 0;
-    va_list ap;
+/* The error screen: the text console over whatever the game was showing, and
+   no sound (the last bit of it would go on and on). */
+static volatile int audioPaused;
+static void fatal_open(void) {
+    int i;
     if (!consoleOn && wii_xfb[0] != NULL) {
         /* The screen belongs to GX by now: put the text console back. */
         VIDEO_ClearFrameBuffer(wii_rmode, wii_xfb[0], COLOR_BLACK);
         console_init(wii_xfb[0], 16, 16, wii_rmode->fbWidth - 32, wii_rmode->xfbHeight - 32,
                      wii_rmode->fbWidth * VI_DISPLAY_PIX_SZ);
         VIDEO_SetNextFramebuffer(wii_xfb[0]);
+        VIDEO_SetBlack(false);
         VIDEO_Flush();
     }
+    plat_menu_showing = 1; /* the game's pictures stay off the screen */
     consoleOn = 1;
     screenLog = 1;
-    va_start(ap, fmt);
-    vsnprintf(buf, sizeof(buf), fmt, ap);
-    va_end(ap);
-    OSReport("FATAL: %s\n\nPress any button to return to the loader.\n", buf);
-    {
-        int i; /* no motor left running */
-        for (i = 0; i < 4; i++) {
-            PAD_ControlMotor(i, PAD_MOTOR_STOP_HARD);
-            WPAD_Rumble(i, 0);
-        }
+    audioPaused = 1;
+    for (i = 0; i < 4; i++) { /* no motor left running */
+        PAD_ControlMotor(i, PAD_MOTOR_STOP_HARD);
+        WPAD_Rumble(i, 0);
     }
-    {
-        char line[300];
-        snprintf(line, sizeof(line), "FATAL: %.280s", buf);
-        plat_test_sdlog(line, 1);
-#ifdef N64RT_SCREENSHOTS
-        fatalShown = 1;
-#endif
-    }
+}
+
+/* Waits for a button and goes back to where the game was started from. */
+static void fatal_wait(void) {
+    int frames = 0, i;
+    OSReport("\nPress any button to go back to the %s.\n", fromLauncher ? "launcher" : "loader");
     for (;;) {
         VIDEO_WaitVSync();
         /* After a second (so the button that launched us doesn't count). */
         if (++frames > 60) {
             PAD_ScanPads();
             WPAD_ScanPads();
-            if (PAD_ButtonsDown(0) || WPAD_ButtonsDown(0)) exit(0);
+            for (i = 0; i < 4; i++) {
+                if (!PAD_ButtonsDown(i) && !WPAD_ButtonsDown(i)) continue;
+                if (fromLauncher) {
+                    GX_AbortFrame();
+                    dolboot_run(DOLBOOT_LAUNCHER_PATH, NULL);
+                }
+                exit(0);
+            }
         }
 #ifdef N64RT_SCREENSHOTS
         /* A test over the network: back to the Homebrew Channel after ten
@@ -514,6 +657,25 @@ void plat_fatal(const char *fmt, ...) {
         if (frames == 600) test_back_to_launcher(1, "n64rt test: the fatal error screen; back to the launcher");
 #endif
     }
+}
+
+void plat_fatal(const char *fmt, ...) {
+    static char buf[2048];
+    va_list ap;
+    fatal_open();
+    va_start(ap, fmt);
+    vsnprintf(buf, sizeof(buf), fmt, ap);
+    va_end(ap);
+    OSReport("FATAL: %s\n", buf);
+    {
+        char line[300];
+        snprintf(line, sizeof(line), "FATAL: %.280s", buf);
+        plat_test_sdlog(line, 1);
+#ifdef N64RT_SCREENSHOTS
+        fatalShown = 1;
+#endif
+    }
+    fatal_wait();
 }
 
 /* N64 button bits */
@@ -587,7 +749,32 @@ static volatile int quitRequest;
 static volatile int menuRequest;
 static volatile int audioPaused;
 #ifdef N64RT_SCREENSHOTS
-static int testMenuScript; /* test builds: play a fixed sequence in the menu */
+static int testMenuScript; /* test builds: play a sequence in the menu: 1 the fixed one, else testMenuKeys[this - 2] */
+static char testMenuKeys[16][32];
+static unsigned int testMenuSecs[16]; /* how long to repeat the keys after a '*' */
+static int testMenuUsed, testMenuFrames;
+/* The scripted keys: one every 20 frames, held for 4; "back" once they are
+   all pressed. One count for the menu and its controls page. */
+static int test_menu_keys(void) {
+    const char *keys = testMenuKeys[testMenuScript - 2], *star = strchr(keys, '*');
+    int at = testMenuFrames++ - 20;
+    if (at < 0 || at % 20 >= 4) return 0;
+    if (star != NULL && star[1] && at / 20 >= star - keys) {
+        if (at / 60 >= (int)testMenuSecs[testMenuScript - 2]) return 8;
+        at = 20 * (star + 1 - keys + (at / 20 - (star - keys)) % (int)strlen(star + 1));
+    }
+    at /= 20;
+    if (at >= (int)strlen(keys)) return 8;
+    switch (keys[at]) {
+        case 'u': return 1;
+        case 'd': return 2;
+        case 'a': return 4;
+        case 'b': return 8;
+        case 'l': return 16;
+        case 'r': return 32;
+    }
+    return 0;
+}
 #endif
 static void on_power(void) { quitRequest = QUIT_POWER_OFF; }
 static void on_reset(u32 irq, void *ctx) { (void)irq; (void)ctx; quitRequest = QUIT_TO_LOADER; }
@@ -616,8 +803,11 @@ static int refClock;
        press <frame> <frames> <buttons> [port]   hold buttons, e.g. A or START+A
        stick <frame> <frames> <x> <y> [port]     hold the stick, -80..80
      (port: controller 1-4, default 1)
-       menu  <frame>                        open the settings menu and run a
-                                            fixed sequence in it
+       menu  <frame> [keys]                 open the settings menu and run a
+                                            fixed sequence in it, or press
+                                            these: u d l r a b, - for none
+                                            (then back until it is closed).
+                                            It opens on "Video output"
        set <setting>                        a settings.txt line, e.g. set draw=far
        quit <frame>                         leave as the settings menu's "Exit to
                                             the loader" does
@@ -682,14 +872,30 @@ static int refClock;
                                             moves things by its clock (Turok
                                             2) then moves them as far per
                                             frame on both sides
+       sendfile <path>                      put the last 24 KB of a text file
+                                            on the card into the log (over the
+                                            network: a player's crash report,
+                                            sd:/n64wii/<game>/n64rt-log.txt)
        debughang <frame>                    the main loop stops for good at
                                             that frame, holding the log's
                                             lock (to try the lock-up report)
+       stamp                                every picture's number in its top
+                                            lines, and with fps=60 only the
+                                            in-between ones on the TV, for a
+                                            recording (tools/framedump.py)
+       hands <frame>                        from here on the real controllers
+                                            play, not the script
+       debugmute <frame>                    sends to the PC go nowhere from
+                                            here, until it connects again
        debugwedge <frame>                   the next send to the PC hangs
                                             until cut off (to try the resume)
        debugfatal <frame>                   the fatal error screen at that
                                             frame (a batch test goes back to
                                             the launcher after 10 s)
+       debugcrash <frame>                   the game's thread stores to
+                                            memory that is not there (a trap
+                                            where that does nothing: Dolphin
+                                            without N64RT_STRICT=1)
    Without the file, a default set of frames is dumped. */
 #define TEST_MAX 2048
 typedef struct {
@@ -707,7 +913,12 @@ unsigned int plat_test_pause_tris, plat_test_pause_us; /* script line "gfxpause"
 static unsigned int testFfEnd, testFfDraw; /* script line "fastforward" */
 static unsigned int testDebugHang;        /* script line "debughang" */
 static unsigned int testDebugFatal;       /* script line "debugfatal" */
+static unsigned int testDebugCrash;       /* script line "debugcrash" */
 static unsigned int testDebugWedge;       /* script line "debugwedge" */
+static unsigned int testDebugMute;        /* script line "debugmute" */
+static unsigned int testHands;            /* script line "hands": from this frame on the real controllers count */
+static char testSendFile[4][96];          /* script lines "sendfile" */
+static int testSendFiles;
 /* A test on a real Wii ("sdlog", or a script over the network). */
 static int testOnWii;
 /* Script lines "watch <address> <size> <name>": game state variables whose
@@ -847,6 +1058,14 @@ static void test_load(void) {
             plat_log("n64rt test: flat triangles past the near plane left uncut");
             continue;
         }
+        if (strncmp(line, "stamp", 5) == 0) {
+            extern int plat_test_stamp;
+            extern unsigned int (*n64rt_log_cuts)(void);
+            extern unsigned int plat_test_frame(void);
+            plat_test_stamp = 1;
+            n64rt_log_cuts = plat_test_frame;
+            continue;
+        }
         if (strncmp(line, "fullres", 7) == 0) {
             plat_test_fullres = 1;
             continue;
@@ -866,9 +1085,16 @@ static void test_load(void) {
            log's lock as a hanging send would, to try the lock-up report. */
         if (sscanf(line, "debughang %u", &testDebugHang) == 1) continue;
         if (sscanf(line, "debugfatal %u", &testDebugFatal) == 1) continue;
+        if (sscanf(line, "debugcrash %u", &testDebugCrash) == 1) continue;
         /* Debug: at this frame the next send to the PC hangs until the
            lock-up thread cuts it off, to try the resume. */
         if (sscanf(line, "debugwedge %u", &testDebugWedge) == 1) continue;
+        if (sscanf(line, "debugmute %u", &testDebugMute) == 1) continue;
+        if (sscanf(line, "hands %u", &testHands) == 1) continue;
+        if (testSendFiles < 4 && sscanf(line, "sendfile %95s", testSendFile[testSendFiles]) == 1) {
+            testSendFiles++;
+            continue;
+        }
         if (pokeifCount < POKEIF_MAX) {
             char op[4] = "";
             unsigned int fr, wa, wv, ad, va;
@@ -971,6 +1197,9 @@ static void test_load(void) {
         }
         if (sscanf(line, "menu %u", &e->frame) == 1) {
             e->kind = 'm';
+            e->value = 0;
+            if (testMenuUsed < 16 && sscanf(line, "menu %*u %31s %u", testMenuKeys[testMenuUsed], &testMenuSecs[testMenuUsed]) >= 1)
+                e->value = ++testMenuUsed;
         } else if (sscanf(line, "shot %u", &e->frame) == 1) {
             e->kind = 's';
         } else if (sscanf(line, "press %u %u %63s", &e->frame, &e->length, btn) == 3) {
@@ -1127,6 +1356,7 @@ static void test_watch(void) {
 static void test_apply_input(void) {
     test_watch();
     int i;
+    if (testHands && testFrame >= testHands) return;
     /* Headless runs have no pads attached: the ports the script uses (always
        port 1) are the scripted ones. On a real Wii the other ports are left
        empty too, as in the original's run and Dolphin's: one game
@@ -1152,7 +1382,8 @@ static void test_apply_input(void) {
            value between two retraces. */
         if (e->kind == 'm' && testFrame >= e->frame && !e->length) {
             testEvents[i].length = 1; /* once */
-            testMenuScript = 1;
+            testMenuScript = e->value ? (int)e->value + 1 : 1;
+            testMenuFrames = 0;
             menuRequest = 1;
             continue;
         }
@@ -1234,14 +1465,117 @@ static void stick_xy(const joystick_t *js, int *x, int *y) {
     *y = (int)(cosf(ang) * mag * 80.0f);
 }
 
-/* Controls:
-     Classic Controller   stick, A, B, +=Start, ZL/ZR=Z, L, R, right stick or X/Y=C buttons
-     Remote + Nunchuk     stick, A, B, Z, +=Start, d-pad=C buttons, C=C-down, 1=L, 2=R
-     Remote on its side   d-pad=stick, 2=A, 1=B, +=Start, A=Z, B=C-down, -=C-up
-   HOME on any of them opens the settings menu (which can exit to the loader). */
+/* Controls: what each button of a Wii controller presses on the N64 one. The
+   standard layout is below; a game can have its own (N64RT_OPT_C_PLAY), and
+   the player can change any button in the settings menu ("Controls") or in
+   settings.txt, e.g. gc.l=Z or classic.x=C-right (more than one: A+C-down).
+   HOME, or L + R + Z on a GameCube pad, opens the settings menu, whatever
+   those buttons are set to. */
+enum { PAD_GC, PAD_CLASSIC, PAD_NUNCHUK, PAD_REMOTE, PAD_TYPES };
+#define PAD_INPUTS 20
+typedef struct {
+    const char *key, *name; /* in settings.txt, in the menu */
+    u32 held;               /* the Wii library's button bit; 0: a direction of the second stick */
+    unsigned short n64;     /* standard layout */
+    unsigned short cplay;   /* N64RT_OPT_C_PLAY; 0: as the standard one */
+} PadInput;
+static const char *const padKeys[PAD_TYPES] = { "gc", "classic", "nunchuk", "remote" };
+static const char *const padNames[PAD_TYPES] = { "GameCube controller", "Classic Controller", "Wii Remote + Nunchuk",
+                                                 "Wii Remote on its side (the d-pad is the stick)" };
+/* The second stick's four come last, in this order: up, down, left, right. */
+static const PadInput padInputs[PAD_TYPES][PAD_INPUTS] = {
+    { { "a", "A", PAD_BUTTON_A, N64_A, N64_A | N64_CD },
+      { "b", "B", PAD_BUTTON_B, N64_B, N64_B | N64_CL },
+      { "x", "X", PAD_BUTTON_X, N64_CR },
+      { "y", "Y", PAD_BUTTON_Y, N64_CL, N64_CU },
+      { "l", "L", PAD_TRIGGER_L, N64_Z, N64_L },
+      { "r", "R", PAD_TRIGGER_R, N64_R },
+      { "z", "Z", PAD_TRIGGER_Z, N64_L, N64_Z },
+      { "start", "Start", PAD_BUTTON_START, N64_START },
+      { "up", "D-pad up", PAD_BUTTON_UP, N64_DU },
+      { "down", "D-pad down", PAD_BUTTON_DOWN, N64_DD },
+      { "left", "D-pad left", PAD_BUTTON_LEFT, N64_DL },
+      { "right", "D-pad right", PAD_BUTTON_RIGHT, N64_DR },
+      { "c-up", "C-stick up", 0, N64_CU },
+      { "c-down", "C-stick down", 0, N64_CD },
+      { "c-left", "C-stick left", 0, N64_CL },
+      { "c-right", "C-stick right", 0, N64_CR } },
+    { { "a", "a", WPAD_CLASSIC_BUTTON_A, N64_A, N64_A | N64_CD },
+      { "b", "b", WPAD_CLASSIC_BUTTON_B, N64_B, N64_B | N64_CL },
+      { "x", "x", WPAD_CLASSIC_BUTTON_X, N64_CR },
+      { "y", "y", WPAD_CLASSIC_BUTTON_Y, N64_CL, N64_CU },
+      { "l", "L", WPAD_CLASSIC_BUTTON_FULL_L, N64_L },
+      { "r", "R", WPAD_CLASSIC_BUTTON_FULL_R, N64_R },
+      { "zl", "ZL", WPAD_CLASSIC_BUTTON_ZL, N64_Z },
+      { "zr", "ZR", WPAD_CLASSIC_BUTTON_ZR, N64_Z },
+      { "plus", "+", WPAD_CLASSIC_BUTTON_PLUS, N64_START },
+      { "minus", "-", WPAD_CLASSIC_BUTTON_MINUS, 0 },
+      { "up", "D-pad up", WPAD_CLASSIC_BUTTON_UP, N64_DU },
+      { "down", "D-pad down", WPAD_CLASSIC_BUTTON_DOWN, N64_DD },
+      { "left", "D-pad left", WPAD_CLASSIC_BUTTON_LEFT, N64_DL },
+      { "right", "D-pad right", WPAD_CLASSIC_BUTTON_RIGHT, N64_DR },
+      { "c-up", "Right stick up", 0, N64_CU },
+      { "c-down", "Right stick down", 0, N64_CD },
+      { "c-left", "Right stick left", 0, N64_CL },
+      { "c-right", "Right stick right", 0, N64_CR } },
+    { { "a", "A", WPAD_BUTTON_A, N64_A, N64_A | N64_CD },
+      { "b", "B", WPAD_BUTTON_B, N64_B, N64_B | N64_CU },
+      { "z", "Z (Nunchuk)", WPAD_NUNCHUK_BUTTON_Z, N64_Z, N64_CR },
+      { "c", "C (Nunchuk)", WPAD_NUNCHUK_BUTTON_C, N64_CD, N64_CL },
+      { "plus", "+", WPAD_BUTTON_PLUS, N64_START },
+      { "minus", "-", WPAD_BUTTON_MINUS, 0 },
+      { "1", "1", WPAD_BUTTON_1, N64_L },
+      { "2", "2", WPAD_BUTTON_2, N64_R },
+      { "up", "D-pad up", WPAD_BUTTON_UP, N64_CU, N64_DU },
+      { "down", "D-pad down", WPAD_BUTTON_DOWN, N64_CD, N64_DD },
+      { "left", "D-pad left", WPAD_BUTTON_LEFT, N64_CL, N64_DL },
+      { "right", "D-pad right", WPAD_BUTTON_RIGHT, N64_CR, N64_DR } },
+    { { "2", "2", WPAD_BUTTON_2, N64_A },
+      { "1", "1", WPAD_BUTTON_1, N64_B },
+      { "a", "A", WPAD_BUTTON_A, N64_Z },
+      { "b", "B", WPAD_BUTTON_B, N64_CD },
+      { "plus", "+", WPAD_BUTTON_PLUS, N64_START },
+      { "minus", "-", WPAD_BUTTON_MINUS, N64_CU } },
+};
+static unsigned short padMap[PAD_TYPES][PAD_INPUTS]; /* what each presses now */
+static int padLastType; /* the kind of controller last touched: the one the menu's page is for */
+
+/* This game's own layout, before the player's changes. */
+static unsigned short pad_default(int type, int i) {
+    const PadInput *in = &padInputs[type][i];
+    if ((game_options() & N64RT_OPT_C_PLAY) && in->cplay) return in->cplay;
+    /* (with a Nunchuk the Remote's d-pad is the C buttons, unless the game is
+       played on the d-pad) */
+    if ((game_options() & N64RT_OPT_DPAD_ONLY) && type == PAD_NUNCHUK &&
+        (in->held & (WPAD_BUTTON_UP | WPAD_BUTTON_DOWN | WPAD_BUTTON_LEFT | WPAD_BUTTON_RIGHT)))
+        return in->cplay;
+    return in->n64;
+}
+static void pad_defaults(int type) {
+    int i;
+    for (i = 0; i < PAD_INPUTS && padInputs[type][i].key; i++) padMap[type][i] = pad_default(type, i);
+}
+
+/* The N64 buttons for what is held on a controller of this kind; cx and cy:
+   its second stick, -1, 0 or 1 each. In the settings menu always the standard
+   layout, so that a layout that lacks a button cannot lock the player out. */
+static unsigned short pad_buttons(int type, u32 held, int cx, int cy) {
+    unsigned short b = 0;
+    int i, second = 0;
+    for (i = 0; i < PAD_INPUTS && padInputs[type][i].key; i++) {
+        const PadInput *in = &padInputs[type][i];
+        int on = in->held ? (held & in->held) != 0
+                 : second == 0 ? cy > 0 : second == 1 ? cy < 0 : second == 2 ? cx < 0 : cx > 0;
+        if (!in->held) second++;
+        if (on) b |= plat_menu_showing ? in->n64 : padMap[type][i];
+        if (on) padLastType = type;
+    }
+    return b;
+}
+
 static void scan_wiimote(int chan) {
     u32 type, held;
-    unsigned short b = 0;
+    unsigned short b;
     int x = 0, y = 0, cx = 0, cy = 0;
     struct expansion_t exp;
 
@@ -1253,70 +1587,18 @@ static void scan_wiimote(int chan) {
         WPAD_Expansion(chan, &exp);
         stick_xy(&exp.classic.ljs, &x, &y);
         stick_xy(&exp.classic.rjs, &cx, &cy);
-        if (held & WPAD_CLASSIC_BUTTON_A) b |= N64_A;
-        if (held & WPAD_CLASSIC_BUTTON_B) b |= N64_B;
-        if (held & (WPAD_CLASSIC_BUTTON_ZL | WPAD_CLASSIC_BUTTON_ZR)) b |= N64_Z;
-        if (held & WPAD_CLASSIC_BUTTON_PLUS) b |= N64_START;
-        if (held & WPAD_CLASSIC_BUTTON_FULL_L) b |= N64_L;
-        if (held & WPAD_CLASSIC_BUTTON_FULL_R) b |= N64_R;
-        if (held & WPAD_CLASSIC_BUTTON_UP) b |= N64_DU;
-        if (held & WPAD_CLASSIC_BUTTON_DOWN) b |= N64_DD;
-        if (held & WPAD_CLASSIC_BUTTON_LEFT) b |= N64_DL;
-        if (held & WPAD_CLASSIC_BUTTON_RIGHT) b |= N64_DR;
-        if (held & WPAD_CLASSIC_BUTTON_X) b |= N64_CR;
-        if (held & WPAD_CLASSIC_BUTTON_Y) b |= N64_CL;
-        if (cy > 40) b |= N64_CU;
-        if (cy < -40) b |= N64_CD;
-        if (cx < -40) b |= N64_CL;
-        if (cx > 40) b |= N64_CR;
+        b = pad_buttons(PAD_CLASSIC, held, cx > 40 ? 1 : cx < -40 ? -1 : 0, cy > 40 ? 1 : cy < -40 ? -1 : 0);
     } else if (type == WPAD_EXP_NUNCHUK) {
         WPAD_Expansion(chan, &exp);
         stick_xy(&exp.nunchuk.js, &x, &y);
-        if (game_options() & N64RT_OPT_NUNCHUK_C_PLAY) {
-            if (held & WPAD_BUTTON_A) b |= N64_A | N64_CD;
-            if (held & WPAD_BUTTON_B) b |= N64_B | N64_CU;
-            if (held & WPAD_NUNCHUK_BUTTON_C) b |= N64_CL;
-            if (held & WPAD_NUNCHUK_BUTTON_Z) b |= N64_CR;
-            if (held & WPAD_BUTTON_PLUS) b |= N64_START;
-            if (held & WPAD_BUTTON_UP) b |= N64_DU;
-            if (held & WPAD_BUTTON_DOWN) b |= N64_DD;
-            if (held & WPAD_BUTTON_LEFT) b |= N64_DL;
-            if (held & WPAD_BUTTON_RIGHT) b |= N64_DR;
-            if (held & WPAD_BUTTON_1) b |= N64_L;
-            if (held & WPAD_BUTTON_2) b |= N64_R;
-            goto nunchuk_done;
-        }
-        if (held & WPAD_BUTTON_A) b |= N64_A;
-        if (held & WPAD_BUTTON_B) b |= N64_B;
-        if (held & WPAD_NUNCHUK_BUTTON_Z) b |= N64_Z;
-        if (held & WPAD_NUNCHUK_BUTTON_C) b |= N64_CD;
-        if (held & WPAD_BUTTON_PLUS) b |= N64_START;
-        if (game_options() & N64RT_OPT_DPAD_ONLY) {
-            if (held & WPAD_BUTTON_UP) b |= N64_DU;
-            if (held & WPAD_BUTTON_DOWN) b |= N64_DD;
-            if (held & WPAD_BUTTON_LEFT) b |= N64_DL;
-            if (held & WPAD_BUTTON_RIGHT) b |= N64_DR;
-        } else {
-            if (held & WPAD_BUTTON_UP) b |= N64_CU;
-            if (held & WPAD_BUTTON_DOWN) b |= N64_CD;
-            if (held & WPAD_BUTTON_LEFT) b |= N64_CL;
-            if (held & WPAD_BUTTON_RIGHT) b |= N64_CR;
-        }
-        if (held & WPAD_BUTTON_1) b |= N64_L;
-        if (held & WPAD_BUTTON_2) b |= N64_R;
-    nunchuk_done:;
+        b = pad_buttons(PAD_NUNCHUK, held, 0, 0);
     } else {
         /* Held sideways: the d-pad's "right" points up. */
         if (held & WPAD_BUTTON_RIGHT) y = 80;
         if (held & WPAD_BUTTON_LEFT) y = -80;
         if (held & WPAD_BUTTON_UP) x = -80;
         if (held & WPAD_BUTTON_DOWN) x = 80;
-        if (held & WPAD_BUTTON_2) b |= N64_A;
-        if (held & WPAD_BUTTON_1) b |= N64_B;
-        if (held & WPAD_BUTTON_PLUS) b |= N64_START;
-        if (held & WPAD_BUTTON_A) b |= N64_Z;
-        if (held & WPAD_BUTTON_B) b |= N64_CD;
-        if (held & WPAD_BUTTON_MINUS) b |= N64_CU;
+        b = pad_buttons(PAD_REMOTE, held, 0, 0);
     }
 
     padState[chan].connected = 1;
@@ -1333,8 +1615,8 @@ static void scan_pads(void) {
     u32 connected = PAD_ScanPads();
 
     for (i = 0; i < 4; i++) {
-        u16 held;
-        unsigned short b = 0;
+        u32 held;
+        unsigned short b;
         int cx, cy;
 
         padState[i].connected = (connected >> i) & 1;
@@ -1347,25 +1629,12 @@ static void scan_pads(void) {
 
         held = PAD_ButtonsHeld(i);
         if ((held & (PAD_TRIGGER_L | PAD_TRIGGER_R | PAD_TRIGGER_Z)) == (PAD_TRIGGER_L | PAD_TRIGGER_R | PAD_TRIGGER_Z)) menuRequest = 1;
-        if (held & PAD_BUTTON_A) b |= N64_A;
-        if (held & PAD_BUTTON_B) b |= N64_B;
-        if (held & PAD_TRIGGER_Z) b |= N64_Z;
-        if (held & PAD_BUTTON_START) b |= N64_START;
-        if (held & PAD_BUTTON_UP) b |= N64_DU;
-        if (held & PAD_BUTTON_DOWN) b |= N64_DD;
-        if (held & PAD_BUTTON_LEFT) b |= N64_DL;
-        if (held & PAD_BUTTON_RIGHT) b |= N64_DR;
-        if (held & PAD_TRIGGER_L) b |= N64_L;
-        if (held & PAD_TRIGGER_R) b |= N64_R;
-        if (held & PAD_BUTTON_X) b |= N64_CR;
-        if (held & PAD_BUTTON_Y) b |= N64_CL;
-
+        /* A trigger counts from half way: its click at the end is stiff. */
+        if (PAD_TriggerL(i) > 100) held |= PAD_TRIGGER_L;
+        if (PAD_TriggerR(i) > 100) held |= PAD_TRIGGER_R;
         cx = PAD_SubStickX(i);
         cy = PAD_SubStickY(i);
-        if (cy > 50) b |= N64_CU;
-        if (cy < -50) b |= N64_CD;
-        if (cx < -50) b |= N64_CL;
-        if (cx > 50) b |= N64_CR;
+        b = pad_buttons(PAD_GC, held, cx > 50 ? 1 : cx < -50 ? -1 : 0, cy > 50 ? 1 : cy < -50 ? -1 : 0);
 
         padState[i].buttons = b;
         padState[i].stick_x = (signed char)clamp80(PAD_StickX(i));
@@ -1379,6 +1648,13 @@ static void scan_pads(void) {
 }
 
 void plat_read_pads(PlatPad pads[4]) {
+#ifdef N64RT_SCREENSHOTS
+    if (testDebugCrash && testFrame >= testDebugCrash) {
+        testDebugCrash = 0;
+        *(volatile u32 *)0x10 = 1;
+        __asm__ volatile("trap");
+    }
+#endif
     unsigned int lock = plat_lock();
     memcpy(pads, padShared, sizeof(padShared));
     plat_unlock(lock);
@@ -2045,10 +2321,12 @@ static void *audio_thread(void *arg) {
                      n64rt_audio_active_voices());
 #ifdef N64RT_SCREENSHOTS
             /* (Not every sound library's part of the runtime counts them.) */
-            extern unsigned int n64rt_audio_gaps(unsigned int *samples) __attribute__((weak));
-            unsigned int dry = 0, gaps = n64rt_audio_gaps ? n64rt_audio_gaps(&dry) : 0;
+            extern unsigned int n64rt_audio_gaps(unsigned int *samples, unsigned int *wait, unsigned int *dropped)
+                __attribute__((weak));
+            unsigned int dry = 0, wait = 0, dropped = 0, gaps = n64rt_audio_gaps ? n64rt_audio_gaps(&dry, &wait, &dropped) : 0;
             if (gaps != 0 && peak > 0)
                 plat_log("n64rt audio: %u gaps in the last 250 blocks, %u of %u samples", gaps, dry, 250u * AUDIO_FRAMES);
+            if (peak > 0) plat_log("n64rt audio: heard after %u ms, %u buffers dropped", wait, dropped);
 #endif
             peak = 0;
         }
@@ -2095,7 +2373,10 @@ static void audio_init(void) {
      In every game (experimental):
        fps=60           in-between pictures: a 30 or 20 frames a second game
                         is shown at 60, one retrace later (gfx_f3dex2.c)
-       fps=original     as on the N64 (default) */
+       fps=original     as on the N64 (default)
+       gc.l=Z           what a button presses (gc, classic, nunchuk, remote;
+                        the buttons' names: padInputs, n64Buttons). Only the
+                        ones the player changed are saved. */
 /* Defined by the games that offer options; read through a weak reference so
    that a default here cannot be folded in as 0. */
 extern const int n64rt_game_options __attribute__((weak));
@@ -2125,6 +2406,8 @@ static void apply_aspect(void) {
    to the settings those use (run-tests.sh writes aspect=stretch); a test's
    "set" lines come after. The settings menu saves to settings-test.txt. */
 static void test_settings(void) {
+    int t;
+    for (t = 0; t < PAD_TYPES; t++) pad_defaults(t);
     want240p = 0;
     fullSpeed = 0;
     aspectSetting = 2;
@@ -2136,6 +2419,56 @@ static void test_settings(void) {
     if (strrchr(settingsPath, '/') != NULL && strlen(settingsPath) + 6 < sizeof(settingsPath))
         strcpy(strrchr(settingsPath, '/') + 1, "settings-test.txt");
     plat_log("n64rt test: the card's settings.txt left out (video auto, aspect stretch, speed and fps original)");
+}
+
+/* The N64's buttons by name, in the order the menu steps through them. */
+static const struct {
+    const char *name;
+    unsigned short bit;
+} n64Buttons[] = { { "none", 0 },        { "A", N64_A },           { "B", N64_B },
+                   { "Z", N64_Z },       { "L", N64_L },           { "R", N64_R },
+                   { "Start", N64_START }, { "C-up", N64_CU },     { "C-down", N64_CD },
+                   { "C-left", N64_CL }, { "C-right", N64_CR },    { "D-pad-up", N64_DU },
+                   { "D-pad-down", N64_DD }, { "D-pad-left", N64_DL }, { "D-pad-right", N64_DR } };
+#define N64_BUTTONS (int)(sizeof(n64Buttons) / sizeof(n64Buttons[0]))
+static const char *n64_names(unsigned short bits, char *out, size_t size) {
+    int i;
+    out[0] = 0;
+    if (bits == 0) return n64Buttons[0].name;
+    for (i = 1; i < N64_BUTTONS; i++) {
+        size_t n = strlen(out);
+        if (bits & n64Buttons[i].bit) snprintf(out + n, size - n, "%s%s", n ? "+" : "", n64Buttons[i].name);
+    }
+    return out;
+}
+
+/* A line of the controls, "<controller>.<button>=<N64 button>[+...]"; 0 if it
+   is not one, or not a known one. */
+static int apply_control(const char *line) {
+    const char *dot = strchr(line, '.'), *eq = strchr(line, '=');
+    int t, i, k;
+    if (dot == NULL || eq == NULL || dot > eq) return 0;
+    for (t = 0; t < PAD_TYPES; t++)
+        if (strlen(padKeys[t]) == (size_t)(dot - line) && strncmp(line, padKeys[t], dot - line) == 0) break;
+    if (t == PAD_TYPES) return 0;
+    for (i = 0; i < PAD_INPUTS && padInputs[t][i].key; i++) {
+        unsigned short bits = 0;
+        const char *p = eq + 1;
+        if (strlen(padInputs[t][i].key) != (size_t)(eq - dot - 1) || strncmp(dot + 1, padInputs[t][i].key, eq - dot - 1) != 0)
+            continue;
+        for (;;) {
+            size_t n = strcspn(p, "+");
+            for (k = 0; k < N64_BUTTONS; k++)
+                if (strlen(n64Buttons[k].name) == n && strncasecmp(p, n64Buttons[k].name, n) == 0) break;
+            if (k == N64_BUTTONS) return 0;
+            bits |= n64Buttons[k].bit;
+            if (p[n] == 0) break;
+            p += n + 1;
+        }
+        padMap[t][i] = bits;
+        return 1;
+    }
+    return 0;
 }
 
 /* One line of settings.txt (also a test script's "set" line). */
@@ -2168,13 +2501,28 @@ static void apply_setting(const char *line) {
                 n64rt_opt_interp = 1;
                 plat_test_shot_mid = 2;
             }
+#ifdef N64RT_SCREENSHOTS
+            else if (strcmp(line, "controls=log") == 0) {
+                /* tests: what every button of every controller presses */
+                char names[80];
+                int t, i;
+                for (t = 0; t < PAD_TYPES; t++)
+                    for (i = 0; i < PAD_INPUTS && padInputs[t][i].key; i++)
+                        plat_log("n64rt test: %s.%s=%s", padKeys[t], padInputs[t][i].key,
+                                 n64_names(padMap[t][i], names, sizeof(names)));
+            }
+#endif
+            else if (apply_control(line)) {
+            }
             else if (line[0] && line[0] != '#') plat_log("n64rt: settings: ignoring \"%s\"", line);
 }
 
 static void load_settings(void) {
-    char line[64];
+    char line[96];
     FILE *f;
+    int t;
 
+    for (t = 0; t < PAD_TYPES; t++) pad_defaults(t);
     f = settingsPath[0] ? fopen(settingsPath, "r") : NULL;
 #ifdef N64RT_SCREENSHOTS
     /* A test over the network does not use the player's settings (see
@@ -2212,6 +2560,14 @@ static void save_settings(void) {
         static const char *const rumbles[] = { "off", "on", "all" };
         fprintf(f, "rumble=%s\n", rumbles[rumbleSetting]);
     }
+    {
+        char names[80];
+        int t, i;
+        for (t = 0; t < PAD_TYPES; t++)
+            for (i = 0; i < PAD_INPUTS && padInputs[t][i].key; i++)
+                if (padMap[t][i] != pad_default(t, i))
+                    fprintf(f, "%s.%s=%s\n", padKeys[t], padInputs[t][i].key, n64_names(padMap[t][i], names, sizeof(names)));
+    }
     fclose(f);
 }
 
@@ -2219,7 +2575,7 @@ int plat_smooth_240p(void) { return want240p == 1; }
 
 /* Switch between the console's own mode and the single-field ("double
    strike") 240-line mode for this TV system. */
-static void apply_video_mode(void) {
+static int apply_video_mode(void) {
     GXRModeObj *m = preferredMode;
     if (want240p) {
         switch (preferredMode->viTVMode >> 2) {
@@ -2229,7 +2585,7 @@ static void apply_video_mode(void) {
             default: m = &TVNtsc240Ds; break;
         }
     }
-    if (m == wii_rmode) return;
+    if (m == wii_rmode) return 0;
     wii_rmode = m;
     VIDEO_SetBlack(true);
     VIDEO_Configure(m);
@@ -2238,6 +2594,7 @@ static void apply_video_mode(void) {
     VIDEO_WaitVSync();
     VIDEO_SetBlack(false);
     VIDEO_Flush();
+    return 1;
 }
 
 /* ------------------------------------------------------------------ */
@@ -2252,7 +2609,7 @@ void plat_gfx_mode_changed(void);
 void plat_gfx_dump_xfb(const unsigned char *xfb, unsigned int label);
 #endif
 
-enum { MENU_VIDEO, MENU_ASPECT, MENU_SPEED, MENU_FPS, MENU_SPLIT, MENU_DRAW, MENU_RUMBLE, MENU_RESUME, MENU_EXIT,
+enum { MENU_VIDEO, MENU_ASPECT, MENU_SPEED, MENU_FPS, MENU_SPLIT, MENU_DRAW, MENU_RUMBLE, MENU_CONTROLS, MENU_RESUME, MENU_EXIT,
        MENU_COUNT };
 
 /* Items this game shows (the speed and the game's own options are optional). */
@@ -2264,16 +2621,150 @@ static int menu_shown(int i) {
     return 1;
 }
 
+/* The menu's text, drawn here and not by the library's console: its letters
+   are 16 lines tall, which in a 240-line mode is twice as tall on the TV as in
+   the others. There every two lines are drawn as one, grey where only one of
+   them is lit, so the menu looks the same in all modes. Also used by the
+   freeze report, so nothing here may wait for anything. */
+#define MENU_ROWS 28
+#define MENU_COLS 76
+extern unsigned char console_font_8x16[]; /* libogc's */
+static char menuText[MENU_ROWS][MENU_COLS], menuShown[MENU_ROWS][MENU_COLS];
+static void text_open(void) { /* an empty screen */
+    VIDEO_ClearFrameBuffer(wii_rmode, menuXfb, COLOR_BLACK);
+    memset(menuShown, ' ', sizeof(menuShown));
+    memset(menuText, ' ', sizeof(menuText));
+}
+static void text_clear(void) { memset(menuText, ' ', sizeof(menuText)); }
+static void text_show(void) { /* the letters that changed */
+    int half = wii_rmode->xfbHeight <= 288, stride = wii_rmode->fbWidth / 2, row, col, x, y;
+    for (row = 0; row < MENU_ROWS; row++) {
+        for (col = 0; col < MENU_COLS; col++) {
+            const unsigned char *g = &console_font_8x16[16 * (unsigned char)menuText[row][col]];
+            volatile u32 *to = (volatile u32 *)menuXfb + ((16 + 16 * row) >> half) * stride + 8 + 4 * col;
+            if (menuShown[row][col] == menuText[row][col]) continue;
+            menuShown[row][col] = menuText[row][col];
+            for (y = 0; y < 16 >> half; y++, to += stride) {
+                unsigned int a = half ? (y ? g[2 * y - 1] : 0) : g[y], b = half ? g[2 * y] : g[y];
+                for (x = 0; x < 4; x++) {
+                    static const unsigned char luma[3] = { 16, 150, 235 };
+                    int l = 7 - 2 * x, k = l - 1;
+                    to[x] = (u32)luma[(a >> l & 1) + (b >> l & 1)] << 24 | 0x00800080u |
+                            (u32)luma[(a >> k & 1) + (b >> k & 1)] << 8;
+                }
+            }
+        }
+    }
+}
+static void menu_line(int row, const char *fmt, ...) {
+    char line[MENU_COLS + 1];
+    va_list ap;
+    int n;
+    if (row < 0 || row >= MENU_ROWS) return;
+    va_start(ap, fmt);
+    n = vsnprintf(line, sizeof(line) - 3, fmt, ap); /* (from the third column) */
+    va_end(ap);
+    if (n > (int)sizeof(line) - 4) n = sizeof(line) - 4;
+    if (n > 0) memcpy(&menuText[row][3], line, n);
+}
+
+/* What the main loop is doing and that it still moves: for the lock-up reports
+   (the one below, and the tests' own). */
+static volatile unsigned int mainBeat, mainStarted;
+static const char *volatile mainStep = "starting";
+#define MAIN_STEP(name) (mainStep = (name))
+static KThread *mainKThread;
+
+/* Tony Hawk stood still on a player's Wii as the settings menu closed, with no
+   crash screen, as nothing had crashed (2026-12-30): a photo of the TV said
+   nothing. So a thread above all others looks every second whether the main
+   loop moves, and after 10 s puts on the TV where it stands. If it goes on
+   after all (a slow SD card), the game's picture comes back. */
+extern unsigned int plat_gfx_hang_count(void);
+static int freezeUp;
+static void freeze_report(int seconds) {
+    int row = 9, n = 0, k;
+    text_open();
+    menu_line(2, "The game has stopped.  " N64RT_GAME ", build " N64RT_VERSION);
+    menu_line(4, "For %d s at: %s", seconds, mainStep);
+    menu_line(5, "retrace %u, video %s, frame rate %s, GPU stops %u%s%s", totalRetraces,
+              want240p == 2 ? "240p-sharp" : want240p ? "240p" : "auto", n64rt_opt_interp ? "60" : "original",
+              plat_gfx_hang_count(), plat_gpu_waiting ? ", waits for the GPU" : "", plat_gfx_busy ? ", drawing" : "");
+    if (mainKThread != NULL) {
+        u32 *sp = (u32 *)mainKThread->ctx.gpr[1];
+        char where[80];
+        menu_line(7, "pc %08x  lr %08x  called from", (unsigned)mainKThread->ctx.pc, (unsigned)mainKThread->ctx.lr);
+        for (k = 0; k < 24; k++) {
+            u32 *next;
+            if ((u32)sp < 0x80000000u || (u32)sp >= 0x81800000u || ((u32)sp & 3)) break;
+            next = (u32 *)sp[0];
+            if ((u32)next < 0x80000000u || (u32)next >= 0x81800000u || ((u32)next & 3)) break;
+            n += snprintf(where + n, sizeof(where) - n, "%08x  ", (unsigned)next[1]);
+            if (k % 6 == 5) {
+                menu_line(row++, "%s", where);
+                n = 0;
+            }
+            sp = next;
+        }
+        if (n) menu_line(row++, "%s", where);
+    }
+    menu_line(row + 1, "Please take a photo of this screen and send it to the project's");
+    menu_line(row + 2, "issue page on GitHub, with what you were doing.");
+    menu_line(row + 4, "Reset button on the Wii: back to the Wii Menu.");
+    text_show();
+    VIDEO_SetNextFramebuffer(menuXfb);
+    VIDEO_SetBlack(false);
+    VIDEO_Flush();
+}
+static void *freeze_watch(void *arg) {
+    unsigned int last = 0;
+    int still = 0, menuWas = 0;
+    (void)arg;
+    for (;;) {
+        usleep(1000 * 1000);
+        if (!mainStarted || fatalShown) continue;
+#ifdef N64RT_SCREENSHOTS
+        /* The tests' own report does this; screenshots take the main loop long. */
+        if (!testDebugHang && !(testHands && testFrame >= testHands)) continue;
+#endif
+        if (mainBeat != last) {
+            last = mainBeat;
+            still = 0;
+            if (freezeUp) {
+                extern void *plat_gfx_last_xfb(void);
+                freezeUp = 0;
+                plat_menu_showing = menuWas;
+                if (menuWas) text_open(); /* (its text returns at the next press) */
+                else VIDEO_SetNextFramebuffer(plat_gfx_last_xfb());
+                VIDEO_Flush();
+            }
+        } else if (++still == 10) {
+            freezeUp = 1;
+            menuWas = plat_menu_showing;
+            plat_menu_showing = 1; /* the game's pictures stay off the screen */
+            audioPaused = 1;
+            freeze_report(still);
+#ifdef N64RT_SCREENSHOTS
+            plat_gfx_dump_xfb((const unsigned char *)menuXfb, 900004);
+#endif
+        }
+        if (freezeUp && quitRequest != QUIT_NONE)
+            SYS_ResetSystem(quitRequest == QUIT_POWER_OFF ? SYS_POWEROFF : SYS_RETURNTOMENU, 0, 0);
+    }
+    return NULL;
+}
+
 static void menu_draw(int sel) {
-    static const char *const aspects[] = { "Auto (side bars on 16:9 TVs)", "4:3, always side bars",
-                                           "Stretch to fill the screen" };
+    const char *const aspects[] = { CONF_GetAspectRatio() == CONF_ASPECT_16_9 ? "Auto (side bars: the Wii is set to 16:9)"
+                                                                              : "Auto (whole screen: the Wii is set to 4:3)",
+                                    "Side bars always (for 16:9 TVs)", "Stretch to fill the screen" };
     const char *values[MENU_COUNT];
     static const char *const labels[MENU_COUNT] = { "Video output", "Picture shape", "Game speed", "Frame rate",
-                                                    "Split screen", "Draw distance", "Rumble",
+                                                    "Split screen", "Draw distance", "Rumble", "Controls",
                                                     "Back to the game", "Exit to the loader" };
     int i, row = 4;
-    values[MENU_VIDEO] = want240p == 2 ? "240p, sharp (for CRT TVs)"
-                       : want240p ? "240p (N64-style, for CRT TVs)"
+    values[MENU_VIDEO] = want240p == 2 ? "240p, sharp edges (for CRT TVs)"
+                       : want240p ? "240p, smoothed edges (for CRT TVs)"
                        : CAN_240P ? "Console setting (480i / 480p / 576i)" : "Console setting (480i on the N64: no 240p)";
     values[MENU_ASPECT] = aspects[aspectSetting];
     values[MENU_SPEED] = fullSpeed ? "Double (60 steps a second)" : "Original (30 steps a second)";
@@ -2284,37 +2775,190 @@ static void menu_draw(int sel) {
                         : !n64rt_contpak_linked ? "On"
                         : rumbleSetting == 1 ? "On (not controller 1: it has the Controller Pak)"
                         : "On, controller 1 too (no Controller Pak)";
+    values[MENU_CONTROLS] = "What each button does";
     values[MENU_RESUME] = values[MENU_EXIT] = "";
 
-    printf("\x1b[2J\x1b[2;4HSettings\n");
+    text_clear();
+    menu_line(2, "Settings        " N64RT_GAME ", build " N64RT_VERSION);
     for (i = 0; i < MENU_COUNT; i++) {
         if (!menu_shown(i)) continue;
         if (i == MENU_RESUME) row++; /* a gap before the actions */
-        printf("\x1b[%d;4H%s %-18s %s", row++, i == sel ? ">" : " ", labels[i], values[i]);
+        menu_line(row++, "%s %-18s %s", i == sel ? ">" : " ", labels[i], values[i]);
     }
-    printf("\x1b[%d;4HUp/Down: choose    A: change    B: back to the game", row + 1);
-    if (sel == MENU_SPEED) {
-        printf("\x1b[%d;4HDouble runs the whole game twice as fast, not just smoother.", row + 3);
+    menu_line(row + 1, "Up/Down: choose    A: change    B: back to the game");
+    if (sel == MENU_ASPECT) {
+        menu_line(row + 3, "Side bars keep the picture 4:3 on a widescreen TV. On a 4:3 TV");
+        menu_line(row + 4, "they squeeze it: choose Auto there.");
+    } else if (sel == MENU_SPEED) {
+        menu_line(row + 3, "Double runs the whole game twice as fast, not just smoother.");
     } else if (sel == MENU_FPS) {
-        printf("\x1b[%d;4H60 adds pictures between the game's own, for smoother motion.", row + 3);
-        printf("\x1b[%d;4HThe game runs at its usual speed; the picture is 1/60 s later.", row + 4);
+        menu_line(row + 3, "60 adds pictures between the game's own, for smoother motion.");
+        menu_line(row + 4, "The game runs at its usual speed; the picture is 1/60 s later.");
     } else if (sel == MENU_SPLIT) {
-        printf("\x1b[%d;4HThe N64 drew fewer pictures a second in split screen (15 or 20);", row + 3);
-        printf("\x1b[%d;4HSmooth draws 30. The game runs at the same speed either way.", row + 4);
+        menu_line(row + 3, "The N64 drew fewer pictures a second in split screen (15 or 20);");
+        menu_line(row + 4, "Smooth draws 30. The game runs at the same speed either way.");
     } else if (sel == MENU_DRAW) {
-        printf("\x1b[%d;4HFar draws scenery and objects further ahead (less pop-in).", row + 3);
+        menu_line(row + 3, "Far draws scenery and objects further ahead (less pop-in).");
     } else if (sel == MENU_RUMBLE && n64rt_contpak_linked) {
-        printf("\x1b[%d;4HOn the N64 a controller held a Rumble Pak or a Controller Pak.", row + 3);
-        printf("\x1b[%d;4HThis game can save to the Controller Pak in controller 1; rumble", row + 4);
-        printf("\x1b[%d;4Hthere too takes it out (its saves come back when set back).", row + 5);
+        menu_line(row + 3, "On the N64 a controller held a Rumble Pak or a Controller Pak.");
+        menu_line(row + 4, "This game can save to the Controller Pak in controller 1; rumble");
+        menu_line(row + 5, "there too takes it out (its saves come back when set back).");
     }
-    fflush(stdout);
+    text_show();
+}
+
+/* The controls page: the buttons of one kind of controller, the one last
+   used, and what each presses on the N64 one. Two rows more: the game's own
+   layout, and back. */
+static int control_count(int type) {
+    int n = 0;
+    while (n < PAD_INPUTS && padInputs[type][n].key) n++;
+    return n;
+}
+static void controls_draw(int type, int sel) {
+    int n = control_count(type), list, top, i, first = 4;
+    char names[80];
+    list = MENU_ROWS - first - 5;
+    if (list > n + 2) list = n + 2;
+    top = sel - list / 2;
+    if (top > n + 2 - list) top = n + 2 - list;
+    if (top < 0) top = 0;
+    text_clear();
+    menu_line(first - 2, "Controls: %s", padNames[type]);
+    for (i = top; i < top + list; i++) {
+        const char *mark = i == sel ? ">" : " ";
+        if (i < n)
+            menu_line(first + i - top, "%s %-18s N64 %s%s", mark, padInputs[type][i].name,
+                      n64_names(padMap[type][i], names, sizeof(names)), padMap[type][i] != pad_default(type, i) ? "  (changed)" : "");
+        else menu_line(first + i - top, "%s %s", mark, i == n ? "Put the original layout back" : "Back");
+    }
+    menu_line(first + list + 1, "Up/Down: button    Left/Right or A: what it does    B: back");
+    menu_line(first + list + 2, "Another kind of controller: press a button on it.");
+    text_show();
+}
+
+/* The next (or previous) thing a button can press: nothing, one N64 button,
+   or, where the game's own layout has two together, those. */
+static unsigned short control_step(int type, int i, int dir) {
+    unsigned short own = pad_default(type, i), now = padMap[type][i];
+    int k, count = N64_BUTTONS, at = 0;
+    int pair = own != 0 && (own & (own - 1)) != 0;
+    for (k = 0; k < count; k++)
+        if (n64Buttons[k].bit == now) at = k;
+    if (pair && now == own) at = count;
+    if (pair) count++;
+    at = (at + dir + count) % count;
+    return at == N64_BUTTONS ? own : n64Buttons[at].bit;
+}
+
+#ifdef N64RT_SCREENSHOTS
+/* The menus hold up the main loop: its log lines on their way while one is
+   open. And what is pressed there, for a run played by hand. */
+static void net_flush_now(void);
+static void menu_alive(const char *where, int sel, int now, int pressed) {
+    static unsigned int n;
+    if (pressed)
+        plat_log("n64rt menu: %s, line %d, keys %02x, pressed %02x, controller kind %d", where, sel, now, pressed, padLastType);
+    if (++n % 30 == 0) net_flush_now();
+}
+#endif
+
+/* Where the menus take a stick to be pushed: -1, 0 or 1 on this axis. It
+   counts from 40 and until it is back under 25, so one push is one step; and
+   as a stick let go swings past the middle, the other direction does not
+   count for a sixth of a second after (the mark was a line off, and A then
+   changed another setting than the one meant). */
+static int menu_stick(int pad, int axis, int v) {
+    static struct { signed char dir, last; unsigned char quiet; } st[4][2], *s;
+    int d = v > 40 ? 1 : v < -40 ? -1 : 0;
+    s = &st[pad][axis];
+    if (s->quiet) s->quiet--;
+    if (s->dir && v * s->dir < 25) {
+        s->last = s->dir;
+        s->dir = 0;
+        s->quiet = 10;
+    }
+    if (!s->dir && d && !(s->quiet && d != s->last)) s->dir = d;
+    return s->dir;
+}
+
+/* The menu's buttons, from every controller: 1 up, 2 down, 4 A or Start,
+   8 B, 16 left, 32 right. Up and down: the stick, the d-pad, or C-up/C-down
+   (a Wii Remote's d-pad when a Nunchuk is plugged in). */
+static int menu_keys(void) {
+    int i, now = 0;
+    for (i = 0; i < 4; i++) {
+        int x = padState[i].stick_x, y = padState[i].stick_y;
+        if (!padState[i].connected) continue;
+        /* One direction at a time: the one it is pushed further in. */
+        x = menu_stick(i, 0, abs(x) > abs(y) ? x : 0);
+        y = menu_stick(i, 1, abs(y) >= abs(padState[i].stick_x) ? y : 0);
+        if (y > 0 || (padState[i].buttons & (N64_DU | N64_CU))) now |= 1;
+        if (y < 0 || (padState[i].buttons & (N64_DD | N64_CD))) now |= 2;
+        if (padState[i].buttons & (N64_A | N64_START)) now |= 4;
+        if (padState[i].buttons & N64_B) now |= 8;
+        if (x < 0 || (padState[i].buttons & (N64_DL | N64_CL))) now |= 16;
+        if (x > 0 || (padState[i].buttons & (N64_DR | N64_CR))) now |= 32;
+    }
+    return now;
+}
+
+static void run_controls(void) {
+    int sel = 0, type = padLastType, prev = ~0, held = 0;
+#ifdef N64RT_SCREENSHOTS
+    int frames = 0;
+#endif
+    controls_draw(type, sel);
+    while (quitRequest == QUIT_NONE) {
+        int now, pressed, n;
+        VIDEO_WaitVSync();
+        mainBeat++;
+        scan_pads();
+        now = menu_keys();
+#ifdef N64RT_SCREENSHOTS
+        if (testMenuScript > 1) {
+            now = test_menu_keys();
+        } else if (testMenuScript) {
+            /* down to the fifth button, one step on, a screenshot, back */
+            static const struct { int at, keys; } seq[] = { { 10, 2 }, { 20, 2 }, { 30, 2 }, { 40, 2 }, { 50, 32 }, { 90, 8 } };
+            unsigned k;
+            now = 0;
+            for (k = 0; k < sizeof(seq) / sizeof(seq[0]); k++)
+                if (frames >= seq[k].at && frames < seq[k].at + 4) now = seq[k].keys;
+            if (frames == 70) plat_gfx_dump_xfb((const unsigned char *)menuXfb, 900002);
+            frames++;
+        }
+#endif
+        if (prev == ~0) prev = now;
+        pressed = now & ~prev;
+        /* A direction held down repeats: the lists are long. */
+        held = now != 0 && now == prev ? held + 1 : 0;
+#ifdef N64RT_SCREENSHOTS
+        menu_alive("controls", sel, now, pressed);
+#endif
+        if (held >= 24 && held % 6 == 0) pressed |= now & (1 | 2 | 16 | 32);
+        prev = now;
+        if (type != padLastType) {
+            type = padLastType;
+            sel = 0;
+            controls_draw(type, sel);
+            continue; /* that press only turned to its page */
+        }
+        if (!pressed) continue;
+        n = control_count(type);
+        if (pressed & 1) sel = (sel + n + 1) % (n + 2);
+        if (pressed & 2) sel = (sel + 1) % (n + 2);
+        if (pressed & 8) return;
+        if (sel < n && (pressed & (4 | 32))) padMap[type][sel] = control_step(type, sel, 1);
+        else if (sel < n && (pressed & 16)) padMap[type][sel] = control_step(type, sel, -1);
+        else if (sel == n && (pressed & 4)) pad_defaults(type);
+        else if (sel == n + 1 && (pressed & 4)) return;
+        controls_draw(type, sel);
+    }
 }
 
 static void run_menu(void) {
-    int sel = 0, prev = ~0, open = 1, frames = 0;
-    int w = wii_rmode->fbWidth, h = wii_rmode->xfbHeight;
-    void *fb = menuXfb;
+    int sel = 0, prev = ~0, open = 1, frames = 0, changed;
 
     plat_menu_showing = 1;
     audioPaused = 1;
@@ -2323,44 +2967,33 @@ static void run_menu(void) {
         viBlackOn = 0;
         VIDEO_SetBlack(false);
     }
-    VIDEO_ClearFrameBuffer(wii_rmode, fb, COLOR_BLACK);
-    console_init(fb, 16, 16, w - 32, h - 32, w * VI_DISPLAY_PIX_SZ);
-    consoleOn = 1;
-    VIDEO_SetNextFramebuffer(fb);
-    VIDEO_Flush();
+    text_open();
     menu_draw(sel);
+    VIDEO_SetNextFramebuffer(menuXfb);
+    VIDEO_Flush();
 
     while (open && quitRequest == QUIT_NONE) {
-        int i, now = 0, pressed;
+        int now, pressed;
         VIDEO_WaitVSync();
+        mainBeat++;
         scan_pads();
-        for (i = 0; i < 4; i++) {
-            if (!padState[i].connected) continue;
-            /* Up and down: the stick, the d-pad, or C-up/C-down (a Wii
-               Remote's d-pad when a Nunchuk is plugged in). */
-            unsigned short cu = (game_options() & N64RT_OPT_NUNCHUK_C_PLAY) ? 0 : N64_CU; /* there A is C-down */
-            unsigned short cd = cu ? N64_CD : 0;
-            if (padState[i].stick_y > 40 || (padState[i].buttons & (N64_DU | cu))) now |= 1;
-            if (padState[i].stick_y < -40 || (padState[i].buttons & (N64_DD | cd))) now |= 2;
-            if (padState[i].buttons & (N64_A | N64_START)) now |= 4;
-            if (padState[i].buttons & N64_B) now |= 8;
-        }
+        now = menu_keys();
 #ifdef N64RT_SCREENSHOTS
-        if (testMenuScript) {
+        if (testMenuScript > 1) {
+            now = test_menu_keys();
+        } else if (testMenuScript) {
             /* down, change (240p), down, change (aspect), down, change (speed),
-               screenshot, then change video back and close */
+               screenshot, then change video back, up to the controls page
+               (past the top: exit, back, controls) and close */
             static const struct { int at, keys; } seq[] = { { 20, 4 }, { 40, 2 }, { 60, 4 }, { 80, 2 },
                                                            { 100, 4 }, { 160, 1 }, { 180, 1 }, { 200, 4 },
-                                                           { 220, 8 } };
+                                                           { 210, 4 }, { 220, 1 }, { 230, 1 }, { 240, 1 },
+                                                           { 250, 4 }, { 270, 8 } };
             unsigned k;
             now = 0;
             for (k = 0; k < sizeof(seq) / sizeof(seq[0]); k++)
                 if (frames >= seq[k].at && frames < seq[k].at + 4) now = seq[k].keys;
-            if (frames == 130) {
-                consoleOn = 0; /* keep the dump's own log lines off the screen */
-                plat_gfx_dump_xfb((const unsigned char *)fb, 900001);
-                consoleOn = 1;
-            }
+            if (frames == 130) plat_gfx_dump_xfb((const unsigned char *)menuXfb, 900001);
         }
 #endif
         (void)frames;
@@ -2368,6 +3001,9 @@ static void run_menu(void) {
         if (prev == ~0) prev = now; /* ignore whatever was held when the menu opened */
         pressed = now & ~prev;
         prev = now;
+#ifdef N64RT_SCREENSHOTS
+        menu_alive("settings", sel, now, pressed);
+#endif
         if (!pressed) continue;
 
         if (pressed & 1) {
@@ -2391,6 +3027,12 @@ static void run_menu(void) {
                     /* off -> on -> (controller 1 too, where it has a Controller Pak) -> off */
                     rumbleSetting = rumbleSetting == 0 ? 1 : rumbleSetting == 1 && n64rt_contpak_linked ? 2 : 0;
                     break;
+                case MENU_CONTROLS:
+                    MAIN_STEP("the controls page");
+                    run_controls();
+                    MAIN_STEP("the settings menu");
+                    prev = ~0; /* what closed it is still held */
+                    break;
                 case MENU_RESUME: open = 0; break;
                 case MENU_EXIT: quitRequest = QUIT_TO_LOADER; break;
             }
@@ -2398,10 +3040,14 @@ static void run_menu(void) {
         menu_draw(sel);
     }
 
+    MAIN_STEP("saving the settings");
     save_settings();
-    consoleOn = 0;
+    MAIN_STEP("closing the settings menu");
     apply_aspect();
-    apply_video_mode();
+    /* Black until the game's first frame in a new mode: its last one has the
+       old one's lines. */
+    VIDEO_ClearFrameBuffer(wii_rmode_full, menuXfb, COLOR_BLACK);
+    changed = apply_video_mode();
     plat_gfx_mode_changed();
     plat_log("n64rt: settings: video %s, aspect %d, speed %s", want240p == 2 ? "240p-sharp" : want240p ? "240p" : "auto", aspectSetting,
              fullSpeed ? "double" : "original");
@@ -2409,7 +3055,7 @@ static void run_menu(void) {
     audioPaused = 0;
     plat_menu_showing = 0;
     /* Back to the game's picture (its next frame would switch anyway). */
-    {
+    if (!changed) {
         extern void *plat_gfx_last_xfb(void);
         VIDEO_SetNextFramebuffer(plat_gfx_last_xfb());
         VIDEO_Flush();
@@ -2426,10 +3072,12 @@ static void run_menu(void) {
    A new frame on the screen counts too: Banjo-Kazooie's clock stands still
    in its pause menu, which took a game left paused for 10 s for a frozen
    one (found 2026-12-24). */
-extern unsigned int plat_gfx_hang_count(void);
 extern unsigned int n64rt_frames_shown;
 static int lastRandState;
 static unsigned int lastFramesShown;
+#ifdef N64RT_SCREENSHOTS
+static unsigned long long lastProgress;
+#endif
 
 static void stall_watchdog(void) {
     int i;
@@ -2438,6 +3086,9 @@ static void stall_watchdog(void) {
         lastRandState = n64rt_rand_state;
         lastFramesShown = n64rt_frames_shown;
         stallRetraces = 0;
+#ifdef N64RT_SCREENSHOTS
+        lastProgress = gettime();
+#endif
         return;
     }
     if (++stallRetraces >= 540) {
@@ -2445,6 +3096,15 @@ static void stall_watchdog(void) {
         if (n64rt_sample_threads) n64rt_sample_threads();
     }
     if (stallRetraces != 600) return;
+#ifdef N64RT_SCREENSHOTS
+    /* Fast-forward's retraces are shorter than real ones: Scooby-Doo was
+       taken for stopped while a new Controller Pak was written to the card. */
+    if (gettime() - lastProgress < 10ULL * 60750000ULL) {
+        stallRetraces = 599;
+        return;
+    }
+#endif
+    plat_report("---- stopped: %s, build %s", N64RT_GAME, N64RT_VERSION);
     plat_report("Game logic stopped: no progress for 10 s (retrace %u, GPU lock-ups so far %u).", totalRetraces,
                 plat_gfx_hang_count());
     for (i = 0; i < 4; i++) {
@@ -2465,47 +3125,134 @@ static void stall_watchdog(void) {
                padState[0].buttons);
 }
 
-#ifdef N64RT_SCREENSHOTS
-/* Test builds: a CPU exception (a crash on real hardware) is logged with
-   where it happened, for addr2line, instead of only on libogc's panic
-   screen, which headless runs never show. */
+/* A CPU exception (an access to memory that is not there, mostly) used to end
+   on the Wii library's own screen of numbers, which is gone with a button.
+   Now what it says is on a screen a player can read and in the report file on
+   the SD card, with the build, so that it can be traced to a line of the
+   source (wii/tools/crash-lines.sh). */
 #include <tuxedo/ppc/exception.h>
-static void test_panic(unsigned exid, PPCContext *ctx) {
-    u32 dar, *sp;
-    int i;
-    __asm__ volatile("mfspr %0, 19" : "=r"(dar));
-    plat_log("n64rt crash: exception %u at pc %08x lr %08x (data address %08x, msr %08x)", exid, (unsigned)ctx->pc,
-             (unsigned)ctx->lr, (unsigned)dar, (unsigned)ctx->msr);
-    plat_log("n64rt crash: r1 %08x r3 %08x r4 %08x r5 %08x r31 %08x ctr %08x thread %08x", (unsigned)ctx->gpr[1],
-             (unsigned)ctx->gpr[3], (unsigned)ctx->gpr[4], (unsigned)ctx->gpr[5], (unsigned)ctx->gpr[31],
-             (unsigned)ctx->ctr, (unsigned)LWP_GetSelf());
+static PPCExcptPanicFn libraryPanic;
+static volatile int crashed;
+static char crashText[2048];
+static int crashLen;
+static void crash_line(const char *fmt, ...) {
+    va_list ap;
+    int left = (int)sizeof(crashText) - crashLen, n;
+    if (left <= 1) return;
+    va_start(ap, fmt);
+    n = vsnprintf(crashText + crashLen, left, fmt, ap);
+    va_end(ap);
+    crashLen += n < left ? n : left - 1;
+}
+/* (either of the Wii's two memories: the threads' stacks are in the second) */
+static int in_ram(u32 a) { return ((a >= 0x80000000u && a < 0x817ffff0u) || (a >= 0x90000000u && a < 0x93fffff0u)) && !(a & 3); }
+
+/* Goes on from the exception, on a stack of its own, as the thread that
+   crashed: the SD card needs interrupts and threads, which the exception's
+   handler does not have. */
+static u8 crashStack[32 * 1024] ATTRIBUTE_ALIGN(32);
+static void crash_screen(void) {
+    char when[32] = "";
+    time_t now = time(NULL);
+    FILE *f;
+    int saved = 0;
+    LWP_SetThreadPriority(LWP_THREAD_NULL, 120); /* over the game's other threads */
+    strftime(when, sizeof(when), "%Y-%m-%d %H:%M", localtime(&now));
+    fatal_open();
+    OSReport("\x1b[2J\nThe game crashed (%s, build %s).\n\n%s\n", N64RT_GAME, N64RT_VERSION, crashText);
+#ifdef N64RT_SCREENSHOTS
+    /* Test builds: the same for the log (logcheck.py). Not from the handler:
+       with its interrupts off, neither the network nor the SD card answers
+       (a test on the Wii hung there, 2026-12-30). */
+    fatalShown = 1;
     {
         extern void n64rt_report_current_thread(void) __attribute__((weak));
+        char line[96], *from = crashText;
+        while (*from) {
+            int n = strcspn(from, "\n");
+            snprintf(line, sizeof(line), "%.*s", n, from);
+            plat_log("n64rt crash: %s", line);
+            from += n + (from[n] != 0);
+        }
         if (n64rt_report_current_thread != NULL) n64rt_report_current_thread();
+        plat_test_sdlog("n64rt crash: end of report", 1);
     }
+#endif
+    f = reportPath[0] ? fopen(reportPath, "a") : NULL;
+    if (f != NULL) {
+        fprintf(f, "---- crash: %s, build %s, %s, retrace %u, video %s, fps %s, GPU lock-ups %u\n%s\n", N64RT_GAME, N64RT_VERSION,
+                when, totalRetraces, want240p == 2 ? "240p-sharp" : want240p ? "240p" : "auto",
+                n64rt_opt_interp ? "60" : "original", plat_gfx_hang_count(), crashText);
+        saved = fclose(f) == 0;
+    }
+    if (saved)
+        OSReport("This was also written to %s.\nPlease send that file, and say what you were doing,\n"
+                 "to the project's issue page on GitHub.\n", reportPath);
+    else OSReport("It could not be written to the SD card: please send a photo of this\nscreen instead.\n");
+#ifdef N64RT_SCREENSHOTS
+    consoleOn = 0;
+    plat_gfx_dump_xfb((const unsigned char *)wii_xfb[0], 900003);
+    consoleOn = 1;
+#endif
+    fatal_wait();
+}
+
+static void crash_panic(unsigned exid, PPCContext *ctx) {
+    static const char *const names[] = { "", "reset", "machine check", "bad memory access", "bad jump", "", "misaligned access",
+                                         "bad instruction" };
+    u32 dar, *sp;
+    int i;
+    if (crashed) { /* the report itself crashed: the library's screen after all */
+        if (libraryPanic != NULL) libraryPanic(exid, ctx);
+        for (;;) {
+        }
+    }
+    crashed = 1;
+    __asm__ volatile("mfspr %0, 19" : "=r"(dar));
+    crash_line("exception %u (%s) at pc %08x lr %08x\n(data address %08x, msr %08x)\n", exid,
+               exid < sizeof(names) / sizeof(names[0]) ? names[exid] : "", (unsigned)ctx->pc, (unsigned)ctx->lr, (unsigned)dar,
+               (unsigned)ctx->msr);
+    for (i = 0; i < 32; i++) crash_line("r%-2d %08x%s", i, (unsigned)ctx->gpr[i], i % 5 == 4 || i == 31 ? "\n" : "  ");
     sp = (u32 *)ctx->gpr[1];
-    if ((u32)sp >= 0x80000000u && (u32)sp < 0x817ffff0u && !((u32)sp & 3))
-        plat_log("n64rt crash: stack %08x %08x %08x %08x %08x %08x %08x %08x", sp[-4], sp[-3], sp[-2], sp[-1], sp[0],
-                 sp[1], sp[2], sp[3]);
-    for (i = 0; i < 12 && (u32)sp >= 0x80000000u && (u32)sp < 0x81800000u && !((u32)sp & 3); i++) {
+    crash_line("called from");
+    for (i = 0; i < 21 && in_ram((u32)sp); i++) {
         u32 *next = (u32 *)sp[0];
-        if ((u32)next < 0x80000000u || (u32)next >= 0x81800000u) break;
-        plat_log("n64rt crash: called from %08x", (unsigned)next[1]);
+        if (!in_ram((u32)next)) break;
+        crash_line(" %08x%s", (unsigned)next[1], i % 6 == 5 && i < 20 ? "\n           " : "");
         sp = next;
     }
-    plat_test_sdlog("n64rt crash: end of report", 1); /* test builds: onto the SD card */
-    if (testOnWii && *(volatile u32 *)0x80001804 == 0x53545542u && *(volatile u32 *)0x80001808 == 0x48415858u) {
-        /* A test on the Wii: after a few seconds, back to the Homebrew
-           Channel through its reload stub ("STUBHAXX" at 0x80001804), as
-           exit() would, so the next test can be sent (or the launcher's
-           batch go on when it is started again). */
-        for (i = 0; i < 200000000; i++) __asm__ volatile("nop");
-        ((void (*)(void))0x80001800)();
-    }
-    for (;;) {
-    }
-}
+    crash_line("\n");
+    /* In an interrupt (its handlers run with interrupts off, on the
+       exceptions' own stack) there is no thread to go on as. */
+    {
+        extern u8 *__ppc_excpt_sp; /* that stack's top (libogc) */
+        u32 top = (u32)__ppc_excpt_sp;
+        if (ctx->gpr[1] <= top && ctx->gpr[1] > top - 16 * 1024 && libraryPanic != NULL) {
+#ifdef N64RT_SCREENSHOTS
+            SYS_Report("n64rt crash: in an interrupt: %s\n", crashText);
+            if (testOnWii && *(volatile u32 *)0x80001804 == 0x53545542u && *(volatile u32 *)0x80001808 == 0x48415858u) {
+                /* A test on the Wii: after a few seconds, back to the Homebrew
+                   Channel through its reload stub ("STUBHAXX" at 0x80001804),
+                   as exit() would, so the next test can be sent. */
+                for (i = 0; i < 200000000; i++) __asm__ volatile("nop");
+                ((void (*)(void))0x80001800)();
+            }
 #endif
+            libraryPanic(exid, ctx);
+        }
+    }
+    __asm__ volatile("mr %0,2" : "=r"(ctx->gpr[2])); /* the small data areas */
+    __asm__ volatile("mr %0,13" : "=r"(ctx->gpr[13]));
+    ctx->gpr[1] = ((u32)crashStack + sizeof(crashStack) - 64) & ~15u;
+    *(u32 *)ctx->gpr[1] = 0;
+    ctx->lr = 0;
+    ctx->pc = (u32)crash_screen;
+    ctx->msr |= 0x8002u; /* interrupts on, and an exception can be recovered from */
+}
+static void crash_catch(void) {
+    libraryPanic = PPCExcptCurPanicFn;
+    PPCExcptCurPanicFn = crash_panic;
+}
 
 #ifdef N64RT_SCREENSHOTS
 /* A test on the Wii (over the network, or from the launcher's test batch on
@@ -2520,12 +3267,7 @@ static void test_panic(unsigned exid, PPCContext *ctx) {
    connected to the PC (BattleTanx and others: sent right
    after the last one went back to the channel), so until the main loop
    runs it allows 90 s (the network's start-up retries take up to 30). */
-static volatile unsigned int mainBeat, mainStarted;
 static syswd_t hangAlarm;
-/* What the main loop is doing, for the lock-up report. */
-static const char *volatile mainStep = "starting";
-#define MAIN_STEP(name) (mainStep = (name))
-static KThread *mainKThread;
 
 /* The lock-up report (tests over the network): a thread above the main
    loop's priority finds it stuck for 8 s and sends what it was doing, where
@@ -2684,9 +3426,54 @@ static void hang_watch_start(void) {
     if (SYS_CreateAlarm(&hangAlarm) == 0) SYS_SetPeriodicAlarm(hangAlarm, &t, &t, hang_check, NULL);
 }
 static void net_flush_now(void) {
-    if (netSock < 0 || sdLogLock == LWP_MUTEX_NULL) return;
+    static int oldNotes;
+    if (!netWanted || sdLogLock == LWP_MUTEX_NULL) return;
+    if (!oldNotes) { /* an earlier test's, that had no connection left */
+        FILE *f = fopen(NET_NOTES_FILE, "r");
+        char line[200];
+        oldNotes = 1;
+        if (f != NULL) {
+            while (fgets(line, sizeof(line), f) != NULL) {
+                line[strcspn(line, "\n")] = 0;
+                plat_log("n64rt net: from an earlier test: %s", line);
+            }
+            fclose(f);
+            remove(NET_NOTES_FILE);
+        }
+        {
+            int i;
+            for (i = 0; i < testSendFiles; i++) {
+                f = fopen(testSendFile[i], "r");
+                plat_log("SENDFILE %s%s", testSendFile[i], f == NULL ? ": not there" : "");
+                if (f == NULL) continue;
+                if (fseek(f, 0, SEEK_END) == 0 && ftell(f) > 24 * 1024) {
+                    fseek(f, -24 * 1024, SEEK_END);
+                    fgets(line, sizeof(line), f);
+                } else {
+                    rewind(f);
+                }
+                while (fgets(line, sizeof(line), f) != NULL) {
+                    line[strcspn(line, "\r\n")] = 0;
+                    plat_log("SENDFILE | %s", line);
+                }
+                fclose(f);
+            }
+        }
+    }
     LWP_MutexLock(sdLogLock);
+    if (netSock + 1 != netSockCopy) {
+        net_note("the socket's number was %d, now %d: written over?", (int)netSockCopy - 1, (int)netSock);
+        netSock = netSockCopy - 1;
+    }
+    net_acks_locked();
     net_flush_locked();
+    if (netSock < 0) {
+        if (gettime() > netRetryAt) net_resume_locked();
+    } else if (netAckSeen && netAcked < netTotal && gettime() - netAckTime > NET_UNCONFIRMED) {
+        net_note("socket %d: the PC has %u of %u bytes, no news of more for 8 s", (int)netSock, netAcked, netTotal);
+        net_resume_locked();
+    }
+    if (netSock >= 0) net_notes_locked();
     LWP_MutexUnlock(sdLogLock);
     if (netResumes != netResumesLogged) {
         netResumesLogged = netResumes;
@@ -2800,9 +3587,7 @@ int main(int argc, char **argv) {
 #ifdef N64RT_SCREENSHOTS
     hang_watch_start();
 #endif
-#ifdef N64RT_SCREENSHOTS
-    PPCExcptCurPanicFn = test_panic;
-#endif
+    crash_catch();
 #ifdef N64RT_PROFILE
     profile_start();
 #endif
@@ -2814,7 +3599,7 @@ int main(int argc, char **argv) {
     SYS_SetResetCallback(on_reset);
     WPAD_SetPowerButtonCallback(on_wiimote_power);
 
-    preferredMode = wii_rmode = VIDEO_GetPreferredMode(NULL);
+    preferredMode = wii_rmode = wii_rmode_full = VIDEO_GetPreferredMode(NULL);
     wii_xfb[0] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(wii_rmode));
     wii_xfb[1] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(wii_rmode));
     {
@@ -2840,6 +3625,7 @@ int main(int argc, char **argv) {
     load_settings();
 #ifdef N64RT_SCREENSHOTS
     test_load();
+    apply_aspect(); /* its "set aspect=" from the start, not from the first menu on */
     save_selftest();
 #endif
 
@@ -2899,22 +3685,24 @@ int main(int argc, char **argv) {
 
 #ifdef N64RT_SCREENSHOTS
     if (testFfEnd > 0) ff_start();
+#endif
     mainKThread = KThreadGetSelf();
     mainStarted = 1;
-#endif
+    {
+        static lwp_t watch;
+        LWP_CreateThread(&watch, freeze_watch, NULL, NULL, 16 * 1024, 121);
+    }
     for (;;) {
         int busy = !fullSpeed && phase;
         phase ^= 1;
-#ifdef N64RT_SCREENSHOTS
         MAIN_STEP("waiting for the retrace");
+#ifdef N64RT_SCREENSHOTS
         if (n64rt_fast_forward)
             ff_wait();
         else
 #endif
             VIDEO_WaitVSync();
-#ifdef N64RT_SCREENSHOTS
         MAIN_STEP("the retrace's graphics");
-#endif
         plat_gfx_retrace();
         apply_vi_black();
         /* The game works out "just pressed" afresh at every retrace, and a
@@ -2936,10 +3724,9 @@ int main(int argc, char **argv) {
 #endif
             publish_pads();
         }
-#ifdef N64RT_SCREENSHOTS
         MAIN_STEP("the game's retrace (n64rt_retrace)");
-#endif
         n64rt_retrace(busy);
+        mainBeat++;
 #ifdef N64RT_PROFILE
         if (totalRetraces % N64RT_PROFILE_EVERY == 0) profile_report();
 #endif
@@ -2947,13 +3734,16 @@ int main(int argc, char **argv) {
         if (!COUNT_AT_POLL) test_count_step();
         test_count_stall();
         if (n64rt_fast_forward && testFrame >= testFfEnd) ff_stop();
-        mainBeat++;
         if (testOnWii) clock_hold();
         MAIN_STEP("sending the log");
         if (totalRetraces % 60 == 0) net_flush_now();
         if (testDebugWedge && testFrame >= testDebugWedge) {
             testDebugWedge = 0;
             netWedgeNow = 1;
+        }
+        if (testDebugMute && testFrame >= testDebugMute) {
+            testDebugMute = 0;
+            netMuted = 1;
         }
         if (testDebugFatal && testFrame >= testDebugFatal) plat_fatal("debugfatal (script) at frame %u", testFrame);
         if (testDebugHang && testFrame >= testDebugHang) {
@@ -2985,14 +3775,10 @@ int main(int argc, char **argv) {
 #endif
         stall_watchdog();
         apply_motors(0);
-#ifdef N64RT_SCREENSHOTS
         MAIN_STEP("saving");
-#endif
         if (saveDirty && totalRetraces - saveLastRetrace >= SAVE_FLUSH_RETRACES) save_flush();
         if (menuRequest) {
-#ifdef N64RT_SCREENSHOTS
             MAIN_STEP("the settings menu");
-#endif
             run_menu();
             stallRetraces = 0;
         }

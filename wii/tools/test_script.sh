@@ -11,6 +11,7 @@
 #   +far     draw=far
 #   +speed   three of its screenshots only, the first, the middle and the last:
 #            for the frame rate on the Wii, which stalls while it writes one
+#   +stamp   every picture's number in its top lines (tools/framedump.py)
 # e.g. speed-4p+240p+60fps. A variant runs the port only (the original has no
 # such settings) and is written to wii/out/variants/<game>/.
 set -euo pipefail
@@ -31,8 +32,9 @@ for v in "${variants[@]}"; do
     60fps) sets+=("set fps=60"); labels+=", 60 fps" ;;
     smooth) sets+=("set split=smooth"); labels+=", smooth split screen" ;;
     far) sets+=("set draw=far"); labels+=", far drawing" ;;
+    stamp) sets+=("stamp"); labels+=", numbered" ;;
     speed) speed=1; labels+=", three screenshots" ;;
-    *) echo "test_script.sh: no variant \"$v\" (240p, 60fps, smooth, far, speed)" >&2; exit 1 ;;
+    *) echo "test_script.sh: no variant \"$v\" (240p, 60fps, smooth, far, speed, stamp)" >&2; exit 1 ;;
     esac
 done
 out="$wii/out/variants/$game/$name.txt"

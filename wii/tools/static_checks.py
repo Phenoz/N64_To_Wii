@@ -163,6 +163,14 @@ Checks:
                  a level started). Fix: make the local static under
                  TARGET_WII if every caller copies the value at once.
 
+  block-addr     The address of a variable declared in an inner block, kept in
+                 something that outlives the block. The N64's stack still had
+                 the values; GCC gives the place to another variable, or never
+                 writes them at all: Pilotwings 64's reverb, eight sections
+                 listed in an array inside an if, was read as all zeros. Fix:
+                 make the variable static under TARGET_WII. (GCC's own
+                 -Wdangling-pointer says nothing if a call follows.)
+
   two-names      One N64 address reached under two names in the same file:
                  a field, index or offset of one variable lands on another
                  variable (or both names are at one address). The decomp
@@ -1470,6 +1478,64 @@ if bv:
                    f"{m[2]} ({frel}) takes parameter {i + 1} as a {t} by value; its address is taken in "
                    f"{rel}:{code.count(chr(10), 0, m.start(2)) + 1}: {how}")
 
+# --- block-addr ------------------------------------------------------------------
+block_var = re.compile(r"(?:^|(?<=[;{}]))\s*(static\s+)?((?:(?:const|volatile|struct|union|unsigned|signed|register)\s+)*[A-Za-z_]\w*(?:\s+|\s*\*+\s*))"
+                       r"((?:\w+\s*(?:\[[^\]]*\]\s*)*(?:=\s*(?:\{[^;]*\}|[^;{},]*))?\s*,\s*\**\s*)*\w+\s*(?:\[[^\]]*\]\s*)*(?:=[^;]*)?);", re.S)
+for f in sources:
+    rel = os.path.relpath(f, decomp)
+    text = re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: "\n" * m[0].count("\n"), "".join(wii_lines(f)), flags=re.S)
+    text = re.sub(r'"(?:\\.|[^"\\\n])*"', lambda m: '"' + " " * (len(m[0]) - 2) + '"', text)
+    text = re.sub(r"(?m)^[ \t]*#[^\n]*", lambda m: " " * len(m[0]), text)
+    opened = []
+    for b in re.finditer(r"[{}]", text):
+        if b[0] == "{":
+            # (an initialiser's braces are no block)
+            opened.append((b.end(), not text[:b.start()].rstrip().endswith(("=", ",", "{", "(")) or None))
+            continue
+        if not opened:
+            continue
+        start, block = opened.pop()
+        outer = [o for o, is_block in opened if is_block]
+        if not block or not outer:
+            continue
+        inside, after = text[start:b.start()], text[b.end():]
+        # The block's own text, without the blocks in it (their variables are looked at there).
+        own, depth = [], 0
+        for i, c in enumerate(inside):
+            depth -= c == "}"
+            own.append(c if depth == 0 or c == "\n" else " ")
+            depth += c == "{"
+        names = {}
+        for d in block_var.finditer("".join(own)):
+            if d[1] or re.match(r"\s*(return|goto|case|else|extern|typedef)\b", d[2]):
+                continue
+            for n in re.finditer(r"(?:^|,)\s*\**\s*([A-Za-z_]\w*)\s*(\[)?", re.sub(r"\{[^{}]*\}|\([^()]*\)", "0", d[3])):
+                names[n[1]] = bool(n[2])
+        # What is left of the function after the block.
+        depth, end = len(outer), len(after)
+        for m in re.finditer(r"[{}]", after):
+            depth += 1 if m[0] == "{" else -1
+            if depth == 0:
+                end = m.start()
+                break
+        for n, array in names.items():
+            for m in re.finditer(r"(?<![\w.>])((?:\*\s*)?[A-Za-z_][\w.\[\]>-]*)\s*=\s*(?:\(\s*\w[\w\s]*\**\s*\)\s*)?(&\s*)?" + n + r"\b(\s*\[[^\]]*\])*\s*;", inside):
+                # (&name[i] of a pointer is the place it points to, not its own)
+                if not (array if m[3] and m[2] else m[2] or (array and not m[3])):
+                    continue
+                to = re.match(r"\*?\s*(\w+)", m[1])[1]
+                before = inside[:m.start()]
+                # Declared in the block itself: here, or before.
+                if to in names or re.search(r"[\w*]\s*$", before) or \
+                        re.search(r"[;{}]\s*(?:(?:struct|union|const)\s+)?[A-Za-z_]\w*[\s*]+(?:[^;(){}]*,\s*\**\s*)?" + to + r"\s*(?:\[[^\]]*\]\s*)*[;=,]", ";" + before):
+                    continue
+                if re.search(r"(?<![\w.>])" + re.escape(m[1]) + r"\s*=(?!=)", inside[m.end():]):
+                    continue  # (set back before the block ends)
+                local = m[1] == to and re.search(r"[\w*]\s*\**\s*\b" + to + r"\s*(?:=[^;]*)?[;,]", text[outer[0]:start])
+                if local and not re.search(r"\b" + to + r"\b(?!\s*=(?!=))", after[:end]):
+                    continue
+                report("block-addr", rel, n, f"{rel}:{text.count(chr(10), 0, start + m.start()) + 1}: {' '.join(m[0].split())[:90]} ({n} is gone after the block)")
+
 # --- options that keep GCC from reading more into the code than the N64 did ----
 makefile = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), game, "Makefile")
 options = " ".join(line for line in open(makefile) if not line.lstrip().startswith("#")).split()
@@ -1479,7 +1545,7 @@ for check, option in (("loop-option", "-fno-aggressive-loop-optimizations"), ("w
 
 # --- result --------------------------------------------------------------------
 new = [r for r in reports if (r[0], r[1], r[2]) not in reviewed]
-for check in ("overlay-call", "dropped-arg", "arg-order", "arg-count", "param-type", "return-type", "struct-arg", "lost-result", "callback-type", "struct-pointer", "no-return", "stack-varargs", "local-addr", "short-array", "small-local", "placement", "endless-loop", "loop-option", "wrap-option", "two-names", "side-by-side"):
+for check in ("overlay-call", "dropped-arg", "arg-order", "arg-count", "param-type", "return-type", "struct-arg", "lost-result", "callback-type", "struct-pointer", "no-return", "stack-varargs", "local-addr", "block-addr", "short-array", "small-local", "placement", "endless-loop", "loop-option", "wrap-option", "two-names", "side-by-side"):
     items = [r for r in new if r[0] == check]
     if items:
         print(f"== {check}: {len(items)}")

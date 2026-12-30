@@ -89,8 +89,8 @@ void bt2_debug_80078D50(void) __asm__("func_80078D50");
 void bt2_debug_80078D50(void) {}
 
 /* n_audio synthesizer internals that libmus's custom effects code refers to
-   (n_syn_custom_fx): the runtime's synthesizer has its own reverb and
-   envelopes, so these are never reached. */
+   (n_syn_custom_fx): the runtime's synthesizer runs the reverb and the
+   envelopes itself, so these do nothing. */
 s32 alFxParam(void *fx, s32 paramID, void *param) { (void)fx; (void)paramID; (void)param; return 0; }
 s32 alFxParamHdl(void *fx, s32 paramID, void *param) { (void)fx; (void)paramID; (void)param; return 0; }
 void alN_PVoiceNew(void *pv, void *dma, void *client) { (void)pv; (void)dma; (void)client; }

@@ -87,3 +87,12 @@ does on the N64.
 111 functions run beside the original's in frames of the tests, none different;
 399 with made-up arguments, 22 different, each looked at: values the game
 never has.
+
+## The music's speed (2026-12-29)
+
+libmus's audio thread makes buffers of 552 samples, one and a half retraces,
+and skips one when the audio interface is full (`osAiGetStatus`, bit 31). The
+runtime never said so: 1.5 times too much was mixed, the music ran that much
+too fast, a third of it was dropped and the rest was heard 0.37 s late. The
+runtime answers as the N64 does now (`wii/n64rt/ai_fifo.h`). `notecompare.py`
+on test `walk`: 0.95 of the original's notes (0.78 before), heard after 48 ms.

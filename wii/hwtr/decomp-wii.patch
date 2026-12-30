@@ -562,7 +562,7 @@ index ccc9b2b..7096ead 100644
  }
 +#endif
 diff --git a/src/snd_driver.c b/src/snd_driver.c
-index a0aa87f..20e9d6c 100644
+index a0aa87f..2e0bc2a 100644
 --- a/src/snd_driver.c
 +++ b/src/snd_driver.c
 @@ -1964,6 +1964,13 @@ void SndSyn_Init(N_ALSynth *g, ALSynConfig *c) {
@@ -597,7 +597,7 @@ index a0aa87f..20e9d6c 100644
  void SndFx_UseCustomConfig(ALSynConfig *c) {
      c->fxType = AL_FX_CUSTOM;
      c->params = gSndFxBigRoomParams;
-@@ -2118,9 +2128,11 @@ s32 SndFx_SelectPreset(s32 preset) {
+@@ -2118,9 +2128,15 @@ s32 SndFx_SelectPreset(s32 preset) {
      if (preset >= gSndFxPresetCount) {
          return 1;
      } else {
@@ -605,6 +605,10 @@ index a0aa87f..20e9d6c 100644
          SndFx_SetParams((s32 *)gSndFxPresets[preset]);
          mb = gSndFxSyn->auxBus;
          alFxParam(mb->fx, AL_FILTER_SET_SOURCE, mb);
++#else
++        /* The Wii's mixer runs the reverb itself (wii/n64rt/audio_naudio.c). */
++        extern void n64rt_audio_fx_load(const s32 *params);
++        n64rt_audio_fx_load((s32 *)gSndFxPresets[preset]);
 +#endif
          return 0;
      }

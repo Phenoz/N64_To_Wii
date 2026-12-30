@@ -226,6 +226,17 @@ next menu state: 13, which the N64 finds in the register because the branch
 before had put it there. On the Wii the state was whatever r3 held, for a
 skater whose profile has its `unkC` set. Written out under `TARGET_WII`.
 
+## The skater's shadow (fixed 2026-12-30)
+
+The game squashes the skater's model onto the ground and draws it at one fixed
+depth (primitive depth 0, the nearest), so that where it lies over itself only
+the first layer counts. Then a clear sheet over the same ground writes the
+ground's own depth back, with no depth test, and the skater is drawn. The sheet
+did nothing on the Wii (GX writes no depth with the test off), and since the
+runtime takes primitive depth seriously (2026-12-27) the shoes and the board
+were behind the shadow while rolling, in every video mode; the tests passed,
+as it is a spot of 30 pixels. Now as the original, on the Wii too.
+
 ## The function check (2026-12-27; PORTING.md, step 3)
 
 385 functions run beside the original's in frames of the tests, none

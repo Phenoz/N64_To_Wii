@@ -10,7 +10,12 @@
    libmus has its own reverb set-up on top of alInit(); that part is not
    reproduced: the mixer's built-in reverb is used whatever effect is chosen. */
 void CustomInit(ALGlobals *g, ALSynConfig *c) { alInit(g, c); }
-int ChangeCustomEffect(s32 type) { (void)type; return 0; }
+extern void n64rt_audio_fx_type(int type);
+int ChangeCustomEffect(s32 type) { /* libmus's list: libultra's, by their types */
+    if (type >= 6) return 1;
+    n64rt_audio_fx_type(type);
+    return 0;
+}
 
 /* ---- RSP microcode: only its identity matters --------------------
    Tasks point at these to say which microcode they are for. */

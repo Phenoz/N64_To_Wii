@@ -93,7 +93,7 @@ WII_OBJS := $(BUILD)/rt$(VARIANT)/plat_wii.o $(BUILD)/rt$(VARIANT)/gfx_gx.o $(BU
 WII_CFLAGS = -g -O2 -Wall $(WII_EXTRA) -DN64RT_GAME='"elmonj"' -DN64RT_PADS_EVERY_RETRACE $(MACHDEP) -I$(DEVKITPRO)/libogc/include -I$(RT)
 # The main loop's step count: the test clock (game.conf).
 TICK_ADDR := 0x80106C7C
-RT_DEFS := -DN64RT_GAME_ENTRY=elmonj_entry -DN64RT_AUDIO_CLASSIC -DN64RT_VI_SIZE -DN64RT_CONT_EVENT_ONLY -DN64RT_EDGE_BLEND $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
+RT_DEFS := -DN64RT_GAME_ENTRY=elmonj_entry -DN64RT_AUDIO_CLASSIC -DN64RT_FX_CHUNK=184 -DN64RT_VI_SIZE -DN64RT_CONT_EVENT_ONLY -DN64RT_EDGE_BLEND $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
 
 # The decomp has libultra's sine and cosine under their long names only; the
 # camera functions would get the C library's, whose results differ slightly.
@@ -111,7 +111,7 @@ package: $(TARGET).elf
 	@rm -rf dist && mkdir -p dist/n64wii/elmonj
 	@cp $(TARGET).dol dist/n64wii/elmonj/boot.dol
 	@printf "Put your own Sesame Street: Elmo's Number Journey (USA) ROM here, named elmonj.z64 (big-endian .z64).\n" > dist/n64wii/elmonj/README.txt
-	@cp package/meta.xml dist/n64wii/elmonj/
+	@$(PUT_META) dist/n64wii/elmonj/meta.xml
 	@echo packaged dist/
 
 # The variables the Wii objects define go to their N64 addresses (none: the

@@ -78,7 +78,7 @@ TICK_ADDR := 0x800E1BBC
 # The game's microcode does no near clipping (F3DEX.NoN).
 # N64RT_CPU_FRAMES: notices, menus and the loading screen are painted by the
 # processor (ddgq_stubs.c, ddgq_painted).
-RT_DEFS := -DN64RT_GAME_ENTRY=ddgq_entry -DN64RT_CPU_FRAMES -DN64RT_GAME_FX -DN64RT_UCODE_NON -DN64RT_AUDIO_CLASSIC -DN64RT_RAM_SIZE=0x800000 \
+RT_DEFS := -DN64RT_GAME_ENTRY=ddgq_entry -DN64RT_CPU_FRAMES -DN64RT_UCODE_NON -DN64RT_AUDIO_CLASSIC -DN64RT_RAM_SIZE=0x800000 \
            $(if $(TICK_ADDR),-DN64RT_TICK_ADDR=$(TICK_ADDR))
 
 LDFLAGS := -g $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map -L$(DEVKITPRO)/libogc/lib/wii
@@ -95,7 +95,7 @@ package: $(TARGET).elf
 	@rm -rf dist && mkdir -p dist/n64wii/ddgq
 	@cp $(TARGET).dol dist/n64wii/ddgq/boot.dol
 	@printf "Put your own Donald Duck: Goin' Quackers (USA) ROM here, named ddgq.z64 (big-endian .z64).\n" > dist/n64wii/ddgq/README.txt
-	@cp package/meta.xml dist/n64wii/ddgq/
+	@$(PUT_META) dist/n64wii/ddgq/meta.xml
 	@echo packaged dist/
 
 N64_FIXED_RANGES := 80004000-80800000

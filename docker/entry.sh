@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs inside the Docker image (Dockerfile): builds every supported ROM in
-# /roms and puts the SD card's contents in /roms/sd-card.
+# /roms and puts the SD card's contents in /roms/sd-card (and what the builds
+# printed in /roms/logs).
 #
 #   docker run --rm -it --pull always -v n64towii:/work -v "<your ROM folder>":/roms ghcr.io/phenoz/n64towii
 #
@@ -27,7 +28,9 @@ ln -sfn /opt/devkitpro "$w/toolchain/devkitpro"
 ln -sfn /opt/venv "$w/.venv"
 
 status=0
-N64WII_SD=/roms/sd-card "$w/setup.sh" /roms "$@" || status=$?
+N64WII_SD=/roms/sd-card N64WII_LOGS=/roms/logs "$w/setup.sh" /roms "$@" || status=$?
 # The files belong to whoever owns the ROM folder, not to the container's root.
-[ ! -d /roms/sd-card ] || chown -R "$(stat -c %u:%g /roms)" /roms/sd-card
+for d in sd-card logs; do
+    [ ! -d "/roms/$d" ] || chown -R "$(stat -c %u:%g /roms)" "/roms/$d"
+done
 exit "$status"
